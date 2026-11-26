@@ -1,10 +1,10 @@
 package findings
 
 import "exocomp/types"
+import utils_fs "exocomp/utils/fs"
 import utils_sandbox "exocomp/utils/sandbox"
 import "encoding/json"
 import "fmt"
-import "os"
 import "path/filepath"
 
 func WriteFinding(playground string, finding types.Finding) error {
@@ -19,7 +19,7 @@ func WriteFinding(playground string, finding types.Finding) error {
 
 			if err1 == nil {
 
-				err2 := os.WriteFile(resolved, buffer, 0666)
+				err2 := utils_fs.WriteFileAtomic(resolved, buffer, 0600)
 
 				if err2 == nil {
 					return nil

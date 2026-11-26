@@ -33,7 +33,7 @@ func createTestFinding() types.Finding {
 		Title:      "Authentication bypass",
 		Severity:   types.FindingSeverityHigh,
 		Status:     types.FindingStatusCandidate,
-		Confidence: types.FindingConfidenceUnverified,
+		Confidence: types.ConfidenceUnverified,
 		ProofBasis: types.FindingProofBasisStaticUnexecuted,
 		CreatedAt:  now,
 		UpdatedAt:  now,
