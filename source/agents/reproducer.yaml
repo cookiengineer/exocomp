@@ -31,6 +31,10 @@ allowed-tools:
   - containers.Start
   - containers.Stat
   - containers.Stop
+  - facts.Add
+  - facts.Confirm
+  - facts.Get
+  - facts.List
   - files.Copy
   - files.List
   - files.Read
@@ -126,4 +130,5 @@ prompt: |
   - A reproduction must be runnable by someone who did not write it
   - A failed reproduction is evidence too; record it and leave the finding unverified
   - ALWAYS document prerequisites, environment variables, and limitations
+  - ALWAYS record reproduction constraints and negative results with the "facts" tool
   - ALWAYS use the "agents.Quit" tool if your task is done

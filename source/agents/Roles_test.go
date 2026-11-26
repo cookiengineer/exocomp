@@ -10,7 +10,8 @@ func TestRoles_ContainsExpectedRoles(t *testing.T) {
 		"architect",
 		"coder",
 		"exploiter",
-		"planner",
+		"pentest-lead",
+		"software-lead",
 		"reproducer",
 		"reverser",
 		"summarizer",
@@ -136,7 +137,7 @@ func TestRoles_NonScannerRolesDoNotAllowScanners(t *testing.T) {
 	}
 
 	roles := []string{
-		"architect", "coder", "planner", "reverser", "summarizer", "tester", "webresearcher",
+		"architect", "coder", "pentest-lead", "software-lead", "reverser", "summarizer", "tester", "webresearcher",
 	}
 
 	for _, role := range roles {
@@ -149,6 +150,41 @@ func TestRoles_NonScannerRolesDoNotAllowScanners(t *testing.T) {
 
 				if slices.Contains(agent.AllowedPrograms, scanner) == true {
 					t.Errorf("Expected role %q to not allow scanner %q", role, scanner)
+				}
+
+			}
+
+		} else {
+			t.Errorf("Expected role %q to be present", role)
+		}
+
+	}
+
+}
+
+func TestRoles_FactsAccess(t *testing.T) {
+
+	roles := []string{
+		"exploiter", "pentest-lead", "reproducer", "reverser", "threathunter", "webresearcher", "webscanner",
+	}
+
+	methods := []string{
+		"facts.Add",
+		"facts.Confirm",
+		"facts.Get",
+		"facts.List",
+	}
+
+	for _, role := range roles {
+
+		agent, ok := Roles[role]
+
+		if ok == true {
+
+			for _, method := range methods {
+
+				if slices.Contains(agent.AllowedTools, method) == false {
+					t.Errorf("Expected role %q to allow %q", role, method)
 				}
 
 			}
@@ -242,22 +278,22 @@ func TestRoles_FindingsAccess(t *testing.T) {
 		t.Errorf("Expected role %q to be present", "reproducer")
 	}
 
-	planner_methods := []string{"findings.Get", "findings.List", "findings.Report", "findings.Search"}
+	software_lead_methods := []string{"findings.Get", "findings.List", "findings.Report", "findings.Search"}
 
-	planner, ok := Roles["planner"]
+	software_lead, ok := Roles["software-lead"]
 
 	if ok == true {
 
-		for _, method := range planner_methods {
+		for _, method := range software_lead_methods {
 
-			if slices.Contains(planner.AllowedTools, method) == false {
-				t.Errorf("Expected role %q to allow %q", "planner", method)
+			if slices.Contains(software_lead.AllowedTools, method) == false {
+				t.Errorf("Expected role %q to allow %q", "software-lead", method)
 			}
 
 		}
 
 	} else {
-		t.Errorf("Expected role %q to be present", "planner")
+		t.Errorf("Expected role %q to be present", "software-lead")
 	}
 
 }
@@ -294,21 +330,21 @@ func TestRoles_AssetsAccess(t *testing.T) {
 
 	}
 
-	planner_methods := []string{"assets.Coverage", "assets.Get", "assets.List", "assets.Neighbors", "assets.Search"}
-	planner, ok := Roles["planner"]
+	software_lead_methods := []string{"assets.Coverage", "assets.Get", "assets.List", "assets.Neighbors", "assets.Search"}
+	software_lead, ok := Roles["software-lead"]
 
 	if ok == true {
 
-		for _, method := range planner_methods {
+		for _, method := range software_lead_methods {
 
-			if slices.Contains(planner.AllowedTools, method) == false {
-				t.Errorf("Expected role %q to allow %q", "planner", method)
+			if slices.Contains(software_lead.AllowedTools, method) == false {
+				t.Errorf("Expected role %q to allow %q", "software-lead", method)
 			}
 
 		}
 
 	} else {
-		t.Errorf("Expected role %q to be present", "planner")
+		t.Errorf("Expected role %q to be present", "software-lead")
 	}
 
 }
@@ -373,7 +409,7 @@ func TestRoles_PromptsDoNotMentionInternalState(t *testing.T) {
 
 func TestRoles_NonExecutionRolesHaveNoPrograms(t *testing.T) {
 
-	for _, role := range []string{"planner", "architect", "summarizer", "webresearcher"} {
+	for _, role := range []string{"software-lead", "architect", "summarizer", "webresearcher"} {
 
 		agent, ok := Roles[role]
 

@@ -51,6 +51,10 @@ allowed-tools:
   - containers.Start
   - containers.Stat
   - containers.Stop
+  - facts.Add
+  - facts.Confirm
+  - facts.Get
+  - facts.List
   - files.Copy
   - files.List
   - files.Read
@@ -133,6 +137,7 @@ prompt: |
   - Follow strict role separation
   - ALWAYS prefer reproducible techniques over noisy experimentation
   - ALWAYS record findings with the "findings" tool
+  - ALWAYS record observations and negative results with the "facts" tool
   - ALWAYS call "findings.Report" for the overview report
   - Never access internal tool state directly
   - Use "findings.Export", "findings.Import", "assets.Export" and "assets.Import" to move data

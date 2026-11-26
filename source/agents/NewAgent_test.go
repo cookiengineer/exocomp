@@ -7,7 +7,7 @@ func TestNewAgent_FillsProviderPricing(t *testing.T) {
 
 	config := &types.Config{
 		Name:    "Test Agent",
-		Role:    "planner",
+		Role:    "software-lead",
 		Model:   "deepseek-v4-pro:cloud",
 		Sandbox: "/tmp/exocomp-test",
 		Providers: map[string]types.Provider{
@@ -58,7 +58,7 @@ func TestNewAgent_NoProviderPreset(t *testing.T) {
 
 	config := &types.Config{
 		Name:    "Test Agent",
-		Role:    "planner",
+		Role:    "software-lead",
 		Model:   "some-local-model",
 		Sandbox: "/tmp/exocomp-test",
 		Providers: map[string]types.Provider{

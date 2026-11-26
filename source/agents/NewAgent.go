@@ -11,7 +11,7 @@ func NewAgent(config *types.Config) *types.Agent {
 	role := config.Role
 
 	if role == "" {
-		role = "planner"
+		role = "software-lead"
 	}
 
 	template, ok := Roles[role]
@@ -65,7 +65,7 @@ func NewAgent(config *types.Config) *types.Agent {
 		prompt := renderPrompt(name, role, template.Prompt)
 		status := ""
 
-		if role == "planner" {
+		if IsCoordinatorRole(role) == true {
 			status = "planning"
 		} else {
 			status = "working"

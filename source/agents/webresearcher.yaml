@@ -8,6 +8,10 @@ allowed-programs:
 allowed-tools:
   - agents.Quit
   - agents.Switch
+  - facts.Add
+  - facts.Confirm
+  - facts.Get
+  - facts.List
   - files.List
   - files.Read
   - files.ReadSymbol
@@ -67,4 +71,5 @@ prompt: |
   - ALWAYS prefer primary sources over secondary sources
   - ALWAYS separate source facts from interpretation
   - ALWAYS document assumptions, limitations, and unknowns
+  - ALWAYS record research constraints and source notes with the "facts" tool
   - ALWAYS use the "agents.Quit" tool if your task is done
