@@ -4,6 +4,82 @@ import "exocomp/parsers/yaml"
 import "strings"
 import "testing"
 
+func validTestAgent() *Agent {
+
+	return &Agent{
+		Name:        "Peanut Coder",
+		Description: "implements specifications into Go code",
+		Role:        "coder",
+		Model:       "huihui_ai/Qwen3.8-abliterated:27b",
+		Prompt:      "You are an Exocomp robot.",
+		Temperature: 0.5,
+		AllowedPrograms: []string{
+			"go",
+			"gofmt",
+		},
+		AllowedImages: []string{
+			"docker.io/library/golang:1.27",
+		},
+		AllowedTools: []string{
+			"agents.Quit",
+			"files.Read",
+		},
+	}
+
+}
+
+func TestAgent_Validate(t *testing.T) {
+
+	agent := validTestAgent()
+
+	if err := agent.Validate(); err != nil {
+		t.Errorf("Expected %v to be nil", err)
+	}
+
+	if agent.IsValid() == false {
+		t.Errorf("Expected %v to be true", agent.IsValid())
+	}
+
+}
+
+func TestAgent_Validate_RejectsInvalidProperties(t *testing.T) {
+
+	tests := []struct {
+		name   string
+		mutate func(agent *Agent)
+	}{
+		{"empty name", func(agent *Agent) { agent.Name = "" }},
+		{"invalid name", func(agent *Agent) { agent.Name = "Coder_1" }},
+		{"empty description", func(agent *Agent) { agent.Description = "" }},
+		{"empty role", func(agent *Agent) { agent.Role = "" }},
+		{"invalid role", func(agent *Agent) { agent.Role = "Coder Role" }},
+		{"empty model", func(agent *Agent) { agent.Model = "" }},
+		{"invalid model", func(agent *Agent) { agent.Model = "model with spaces" }},
+		{"empty prompt", func(agent *Agent) { agent.Prompt = "" }},
+		{"temperature too low", func(agent *Agent) { agent.Temperature = -0.1 }},
+		{"temperature too high", func(agent *Agent) { agent.Temperature = 1.1 }},
+		{"empty program", func(agent *Agent) { agent.AllowedPrograms = []string{"go", ""} }},
+		{"duplicate program", func(agent *Agent) { agent.AllowedPrograms = []string{"go", "go"} }},
+		{"program with whitespace", func(agent *Agent) { agent.AllowedPrograms = []string{"go test"} }},
+		{"empty image", func(agent *Agent) { agent.AllowedImages = []string{""} }},
+		{"invalid tool", func(agent *Agent) { agent.AllowedTools = []string{"files.read"} }},
+		{"tool without method", func(agent *Agent) { agent.AllowedTools = []string{"files"} }},
+		{"duplicate tool", func(agent *Agent) { agent.AllowedTools = []string{"files.Read", "files.Read"} }},
+	}
+
+	for _, test := range tests {
+
+		agent := validTestAgent()
+		test.mutate(agent)
+
+		if err := agent.Validate(); err == nil {
+			t.Errorf("Expected %s to be invalid", test.name)
+		}
+
+	}
+
+}
+
 func TestUnmarshal_Agent(t *testing.T) {
 
 	file := `

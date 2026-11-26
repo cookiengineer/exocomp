@@ -121,22 +121,22 @@
 		"type": "function",
 		"function": {
 			"name": "agents.Hire",
-			"description": "Spawn a new contractor agent subprocess that works on a task inside a sandbox. Returns the new agent's unique name, which is required for agents.Wait, agents.Steer, agents.Trace and agents.Fire.",
+			"description": "Spawn exactly one new contractor agent subprocess that works on a task inside a sandbox. Returns the generated agent name. Immediately call agents.Wait with that name and a bounded timeout to collect the work report. Do not hire another agent for the same task while the first one is still working.",
 			"parameters": {
 				"type": "object",
 				"properties": {
 					"role": {
 						"type": "string",
-						"description": "The agent role, one of agents.Roles, e.g. \"architect\", \"coder\" or \"tester\".",
+						"description": "The agent role, one of the non-coordinator roles returned by agents.Roles, e.g. \"architect\", \"coder\" or \"tester\".",
 						"enum": ["architect", "coder", "exploiter", "reproducer", "reverser", "summarizer", "tester", "threathunter", "webresearcher", "webscanner"]
 					},
 					"prompt": {
 						"type": "string",
-						"description": "The complete task instructions. Be explicit about which files and symbols to create or change, and instruct the agent to call agents.Quit when done."
+						"description": "The complete, self-contained task instructions. Name the files and symbols to create or change, state the sandbox path, and require the agent to call agents.Quit with \"my work is done\" and a short work report when finished."
 					},
 					"sandbox": {
 						"type": "string",
-						"description": "Relative folder path the agent may read and write, e.g. \"./utils\". Omit or use \".\" for the current sandbox."
+						"description": "Relative folder path the agent may read and write, e.g. \"./utils\". Use a distinct folder per contractor. Omit or use \".\" for the current sandbox."
 					}
 				},
 				"required": ["role", "prompt"]

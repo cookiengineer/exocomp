@@ -30,7 +30,7 @@ func readAgents(tool *Agents) error {
 
 					if ext == ".yaml" {
 
-						agent_path := filepath.Join(tool.Playground, "agents", agent_filename)
+						agent_path := filepath.Join(resolved, agent_filename)
 						agent_stat, err1 := os.Stat(agent_path)
 
 						if err1 == nil && agent_stat.IsDir() == false {
@@ -43,8 +43,14 @@ func readAgents(tool *Agents) error {
 
 								if err3 == nil {
 
-									if agent.IsValid() == true {
-										agents_roles.SetRole(agent.Role, agent)
+									if err4 := agent.Validate(); err4 == nil {
+
+										if agents_roles.SetRole(agent.Role, agent) == false {
+											errors = append(errors, fmt.Errorf("agents.Read: Cannot register agent \"%s\" from \"%s\"", agent_name, agent_filename))
+										}
+
+									} else {
+										errors = append(errors, fmt.Errorf("agents.Read: Invalid agent \"%s\" from \"%s\": %s", agent_name, agent_filename, err4.Error()))
 									}
 
 								} else {
@@ -75,6 +81,8 @@ func readAgents(tool *Agents) error {
 					return nil
 				}
 
+			} else if os.IsNotExist(err1) == true {
+				return nil
 			} else {
 				return fmt.Errorf("agents.Read: Cannot list agents folder.")
 			}

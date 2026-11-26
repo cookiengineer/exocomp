@@ -4,6 +4,8 @@ import "exocomp/parsers/yaml"
 import "exocomp/schemas"
 import utils_fmt "exocomp/utils/fmt"
 import "encoding/json"
+import "fmt"
+import "strings"
 
 type Agent struct {
 	Name            string             `json:"name" yaml:"name"`
@@ -89,23 +91,47 @@ func (agent *Agent) HasTools() bool {
 }
 
 func (agent *Agent) IsValid() bool {
+	return agent.Validate() == nil
+}
 
-	tmp_name := utils_fmt.FormatAgentName(agent.Name)
-	tmp_description := utils_fmt.FormatASCII(agent.Description)
-	tmp_role := utils_fmt.FormatAgentRole(agent.Role)
-	tmp_model := utils_fmt.FormatAgentModel(agent.Model)
-	tmp_prompt := utils_fmt.FormatASCII(agent.Prompt)
-	tmp_sandbox := utils_fmt.FormatFilePath(agent.Sandbox)
+// Validate checks every property of an agent template that is loaded from a
+// playground before it is allowed to replace a built-in role.
+func (agent *Agent) Validate() error {
 
-	if tmp_name == agent.Name &&
-		tmp_description == agent.Description &&
-		tmp_role == agent.Role &&
-		tmp_model == agent.Model &&
-		tmp_prompt == agent.Prompt &&
-		tmp_sandbox == agent.Sandbox {
-		return true
+	if agent == nil {
+		return fmt.Errorf("types.Agent.Validate: Agent is nil.")
+	} else if strings.TrimSpace(agent.Name) == "" {
+		return fmt.Errorf("types.Agent.Validate: Agent name must not be empty.")
+	} else if utils_fmt.FormatAgentName(agent.Name) != agent.Name {
+		return fmt.Errorf("types.Agent.Validate: Agent name %q contains invalid characters.", agent.Name)
+	} else if strings.TrimSpace(agent.Description) == "" {
+		return fmt.Errorf("types.Agent.Validate: Agent description must not be empty.")
+	} else if utils_fmt.FormatASCII(agent.Description) != agent.Description {
+		return fmt.Errorf("types.Agent.Validate: Agent description contains invalid characters.")
+	} else if strings.TrimSpace(agent.Role) == "" {
+		return fmt.Errorf("types.Agent.Validate: Agent role must not be empty.")
+	} else if utils_fmt.FormatAgentRole(agent.Role) != agent.Role {
+		return fmt.Errorf("types.Agent.Validate: Agent role %q contains invalid characters.", agent.Role)
+	} else if strings.TrimSpace(agent.Model) == "" {
+		return fmt.Errorf("types.Agent.Validate: Agent model must not be empty.")
+	} else if utils_fmt.FormatAgentModel(agent.Model) != agent.Model {
+		return fmt.Errorf("types.Agent.Validate: Agent model %q contains invalid characters.", agent.Model)
+	} else if strings.TrimSpace(agent.Prompt) == "" {
+		return fmt.Errorf("types.Agent.Validate: Agent prompt must not be empty.")
+	} else if utils_fmt.FormatASCII(agent.Prompt) != agent.Prompt {
+		return fmt.Errorf("types.Agent.Validate: Agent prompt contains invalid characters.")
+	} else if agent.Temperature < 0.0 || agent.Temperature > 1.0 {
+		return fmt.Errorf("types.Agent.Validate: Agent temperature %.2f must be between 0.0 and 1.0.", agent.Temperature)
+	} else if utils_fmt.FormatFilePath(agent.Sandbox) != agent.Sandbox {
+		return fmt.Errorf("types.Agent.Validate: Agent sandbox %q contains invalid characters.", agent.Sandbox)
+	} else if validateAgentList(agent.AllowedPrograms) == false {
+		return fmt.Errorf("types.Agent.Validate: Allowed programs must not contain empty, untrimmed, whitespace or duplicate entries.")
+	} else if validateAgentList(agent.AllowedImages) == false {
+		return fmt.Errorf("types.Agent.Validate: Allowed images must not contain empty, untrimmed, whitespace or duplicate entries.")
+	} else if validateAgentTools(agent.AllowedTools) == false {
+		return fmt.Errorf("types.Agent.Validate: Allowed tools must not contain empty, untrimmed, duplicate or invalid \"namespace.Method\" entries.")
 	} else {
-		return false
+		return nil
 	}
 
 }

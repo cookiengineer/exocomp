@@ -2,22 +2,29 @@ package fmt
 
 import "strings"
 
+// FormatAgentModel keeps the characters that are commonly used by local and
+// hosted model names, such as namespace separators, version dots, tags and
+// provider aliases.
 func FormatAgentModel(input string) string {
 
-	formatted := make([]byte, 0)
+	input = strings.TrimSpace(input)
 
-	for i := 0; i < len(input); i++ {
+	formatted := strings.Builder{}
 
-		chr := byte(input[i])
+	for _, chr := range input {
 
 		if chr >= 'a' && chr <= 'z' {
-			formatted = append(formatted, byte(chr))
-		} else if chr == '-' || chr == ':' {
-			formatted = append(formatted, byte(chr))
+			formatted.WriteRune(chr)
+		} else if chr >= 'A' && chr <= 'Z' {
+			formatted.WriteRune(chr)
+		} else if chr >= '0' && chr <= '9' {
+			formatted.WriteRune(chr)
+		} else if chr == '-' || chr == '_' || chr == '.' || chr == '/' || chr == ':' {
+			formatted.WriteRune(chr)
 		}
 
 	}
 
-	return strings.ToLower(string(formatted))
+	return formatted.String()
 
 }

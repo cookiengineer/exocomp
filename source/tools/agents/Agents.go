@@ -43,6 +43,7 @@ type Agents struct {
 	IdleTimeout time.Duration
 	OnQuit      func(report string, success bool)
 	OnSwitch    func(role string) (string, error)
+	readError   error
 	mutex       *sync.Mutex
 	contents    map[string]*types.Agent
 	processes   map[string]*agentProcess
@@ -67,7 +68,7 @@ func NewAgents(methods []string, playground string, sandbox string, model string
 	}
 
 	// NOTE: readAgents() allowed only at bootup time
-	readAgents(agents)
+	agents.readError = readAgents(agents)
 
 	return agents
 
@@ -772,7 +773,7 @@ func (tool *Agents) Hire(role string, prompt string, sandbox string) (string, er
 		}
 
 	} else {
-		return "", fmt.Errorf("agents.Hire: Agent \"%s\" was already hired in the past. Pick a different name.", name)
+		return "", fmt.Errorf("agents.Hire: Generated agent name \"%s\" is already in use. Please retry agents.Hire.", name)
 	}
 
 }
@@ -810,6 +811,10 @@ func (tool *Agents) List() (string, error) {
 
 		for l := 0; l < len(lines); l++ {
 			result = append(result, lines[l])
+		}
+
+		if tool.readError != nil {
+			result = append(result, fmt.Sprintf("- Warning: %s", tool.readError.Error()))
 		}
 
 		return strings.Join(result, "\n"), nil
@@ -863,6 +868,10 @@ func (tool *Agents) Roles() (string, error) {
 
 	for l := 0; l < len(lines); l++ {
 		result = append(result, lines[l])
+	}
+
+	if tool.readError != nil {
+		result = append(result, fmt.Sprintf("- Warning: %s", tool.readError.Error()))
 	}
 
 	return strings.Join(result, "\n"), nil
