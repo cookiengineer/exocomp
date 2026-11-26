@@ -30,7 +30,7 @@ cd /path/to/exocomp;
 make quick;
 
 cd /path/to/project;
-/path/to/exocomp/build/<operating-system>/exocomp-web web --role=planner --url="http://ollama_server_ip:11434/v1";
+/path/to/exocomp/build/<operating-system>/exocomp-web web --role=software-lead --url="http://ollama_server_ip:11434/v1";
 ```
 
 ## llama.cpp
@@ -45,7 +45,7 @@ cd /path/to/exocomp;
 make quick;
 
 cd /path/to/project;
-/path/to/exocomp/build/<operating-system>/exocomp-web web --role=planner;
+/path/to/exocomp/build/<operating-system>/exocomp-web web --role=software-lead;
 ```
 
 Server parameters for a machine with less than 48 GB of VRAM:
@@ -78,5 +78,5 @@ The example container listens on `5000`; a default vLLM server uses `8000`.
 
 ```bash
 cd /path/to/project;
-/path/to/exocomp/build/<operating-system>/exocomp-web web --role=planner --url="http://vllm_server_ip:5000/v1";
+/path/to/exocomp/build/<operating-system>/exocomp-web web --role=software-lead --url="http://vllm_server_ip:5000/v1";
 ```

@@ -2,7 +2,7 @@
 
 A tool call is an exchange between the model and
 [engine.Session](../source/engine/Session.go). Tool names are always
-`namespace.Method` (for example `files.Read` or `agents.Await`).
+`namespace.Method` (for example `files.Read` or `agents.Wait`).
 
 ## 1. Assistant Requests a Tool Call
 
@@ -67,7 +67,7 @@ These calls block inside `CallTool` until an external event resolves them:
 
 | Tool | Waits for |
 |:-----|:----------|
-| `agents.Await` | The hired agent to finish and return a work report. |
+| `agents.Wait` | One or all named hired agents to finish, or the timeout to expire. |
 | `humans.Ask` | A free-form answer. |
 | `humans.Choose` | One selected choice. |
 | `humans.AskPermission` | A capability decision. |

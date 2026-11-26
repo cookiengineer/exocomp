@@ -20,30 +20,32 @@ current working directory. `--temperature` accepts `0.1` through `1.0`.
 
 ```bash
 exocomp terminal --role=architect --model="codestral:22b" --temperature=0.5;
-exocomp-web web --role=planner --model="codestral:22b" --temperature=0.7;
+exocomp-web web --role=software-lead --model="codestral:22b" --temperature=0.7;
 ```
 
-The default role is `planner`.
+The default role is `software-lead`. For authorized pentest engagements use
+`--role=pentest-lead`; that role scopes the engagement, hires the pentest
+contractors, records findings and facts, and exports the final report.
 
 ## Multi-Agent Usage
 
-The planner can hire contractor subprocesses through the
+The software-lead can hire contractor subprocesses through the
 [Agents](../source/tools/agents/Agents.go) tool. Every child runs
 `exocomp-agent` with its own sandbox and inherits the parent's playground.
 
 ```text
-planner        sandbox /path/to/project                 playground /path/to/project
+software-lead        sandbox /path/to/project                 playground /path/to/project
 |-> architect  sandbox /path/to/project                 playground /path/to/project
 |-> coder      sandbox /path/to/project/utils           playground /path/to/project
 |-> tester     sandbox /path/to/project/utils           playground /path/to/project
 |-> coder      sandbox /path/to/project/cmds/fibonacci  playground /path/to/project
 ```
 
-The planner spawns the children behind the scenes:
+The software-lead spawns the children behind the scenes:
 
 ```bash
 cd /path/to/project;
-exocomp-web web --role=planner;
+exocomp-web web --role=software-lead;
 
 # child processes
 exocomp-agent --role="architect" --playground="/path/to/project" --sandbox="/path/to/project" --prompt="Implement a utils package and specify the CalculateFibonacci method signature.";
@@ -52,11 +54,11 @@ exocomp-agent --role="tester" --playground="/path/to/project" --sandbox="/path/t
 exocomp-agent --role="coder" --playground="/path/to/project" --sandbox="/path/to/project/cmds/fibonacci" --prompt="Implement a main.go that calculates fibonacci numbers. Use the first CLI parameter as the step or sequence argument.";
 ```
 
-In the TTY frontend, the left sidebar lists the planner and every hired agent.
+In the TTY frontend, the left sidebar lists the software-lead and every hired agent.
 `Ctrl+Up/Down` switches the displayed history and `Alt+Up/Down` scrolls the
 transcript. The composer follows the selected agent, so a hired agent can be
 helped manually. Messages sent while it is busy are queued behind its current
 request. `agents.Fire` is the hard stop.
 
-The planner looks for `exocomp-agent` next to its own binary first, then on
+The software-lead looks for `exocomp-agent` next to its own binary first, then on
 `PATH`. Set `EXOCOMP_AGENT` to override the lookup during development.

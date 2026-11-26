@@ -16,14 +16,14 @@ Successful responses use `application/json`.
 
 | Verb | Route | Request | Response |
 |:-----|:------|:--------|:---------|
-| `GET` | `/api/session/agent` | optional `?name=` | [types.Agent](../source/types/Agent.go); empty `name` selects the planner |
-| `GET` | `/api/session/agents` | | `[]*types.Agent` (planner and hired agents) |
+| `GET` | `/api/session/agent` | optional `?name=` | [types.Agent](../source/types/Agent.go); empty `name` selects the software-lead |
+| `GET` | `/api/session/agents` | | `[]*types.Agent` (software-lead and hired agents) |
 | `GET` | `/api/session/bugs` | | `map[path]map[symbol]`[types.Bug](../source/types/Bug.go) |
 | `GET` | `/api/session/changelog` | | `map[path]map[symbol][]`[types.ChangelogEntry](../source/types/ChangelogEntry.go) |
 | `GET` | `/api/session/requirements` | | `map[path]map[symbol]`[types.Requirement](../source/types/Requirement.go) |
 | `GET` | `/api/session/findings` | | `[]`[types.FindingSummary](../source/types/FindingSummary.go) |
 | `GET` | `/api/session/config` | | [types.Config](../source/types/Config.go) |
-| `GET` | `/api/session/config/{name}` | path `{name}` | [types.Config](../source/types/Config.go) for the planner or a hired agent |
+| `GET` | `/api/session/config/{name}` | path `{name}` | [types.Config](../source/types/Config.go) for the software-lead or a hired agent |
 | `GET` | `/api/session/console` | | `[]types.ConsoleMessage` |
 | `GET` | `/api/session/tools` | | `[]schemas.Tool` |
 

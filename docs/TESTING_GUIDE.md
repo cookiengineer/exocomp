@@ -45,7 +45,7 @@ available, but the source test suite is not fully lint-clean yet.
   func TestFiles_Read(t *testing.T)             { ... }
   func TestFiles_ReadSymbol(t *testing.T)       { ... }
   func TestBugs_Add(t *testing.T)               { ... }
-  func TestAgents_Inquire(t *testing.T)         { ... }
+  func TestAgents_Trace(t *testing.T)           { ... }
   func TestPrograms_ExecuteWithoutPermission(t *testing.T) { ... }
   func TestHumans_Call_ArgumentValidation(t *testing.T)    { ... }
   ```
@@ -194,7 +194,7 @@ Repeat the same check for `Write` with the same paths.
 
 ## Blocking and Concurrency Tools
 
-Tools whose methods block (`humans.Ask`, `humans.Choose`, `agents.Await`) use a
+Tools whose methods block (`humans.Ask`, `humans.Choose`, `agents.Wait`) use a
 goroutine plus a polling helper, bounded by a deadline:
 
 ```go

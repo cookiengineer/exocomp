@@ -39,6 +39,7 @@ source/
     bugs/          bugs.*          discovered bug reports
     changelog/     changelog.*     development changelog
     containers/    containers.*    podman containers
+    facts/         facts.*         observations, negative results and constraints
     files/         files.*         sandboxed file and folder access
     findings/      findings.*      findings, evidence and reports
     humans/        humans.*        questions and capabilities
@@ -49,7 +50,7 @@ source/
     websites/      websites.*      Reader Mode fetching
     testdata/      Fake binaries used by tests
     testutil/      Shared test binaries and sandbox helpers
-  types/         Shared types (Agent, Config, Asset, Bug, Finding, ...)
+  types/         Shared types (Agent, Config, Asset, Bug, Fact, Finding, ...)
   schemas/       Wire types (Message, ToolCall, ChatRequest/Response, ...)
   utils/         Shared helpers (api, ast, bytes, capabilities, chat, cli,
                  findings, fmt, fs, http, landlock, podman, rand, sandbox,
@@ -78,11 +79,11 @@ parser.
 
 ## Process Hierarchy and Sandboxing
 
-Communication between the human, the planner and contractor agents is a strict
+Communication between the human, the software-lead and contractor agents is a strict
 subprocess tree:
 
 ```text
-planner        (exocomp-web web | exocomp terminal, playground == sandbox == project root)
+software-lead        (exocomp-web web | exocomp terminal, playground == sandbox == project root)
 |-> architect  (exocomp-agent, sandbox == project root)
 |-> coder      (exocomp-agent, sandbox == project/utils)
 |-> tester     (exocomp-agent, sandbox == project/utils)
@@ -259,7 +260,7 @@ JSON on `stdout`. `stderr` is free-form logging. Every line is formatted as
 
 The child emits `schemas.Message:` lines for every system, assistant and tool
 message it produces. The parent appends them to the child's
-`types.Agent.Messages` so the planner can inspect and summarize the work. The
+`types.Agent.Messages` so the software-lead can inspect and summarize the work. The
 `types.ContextUsage:` line doubles as a liveness heartbeat.
 
 `stdin` is the reverse channel. It accepts one `schemas.Message` JSON object per
@@ -270,7 +271,7 @@ guidance rather than a preemptive interrupt. Use `agents.Fire` to stop a child.
 The TTY renders two sidebars: agents on the left and session state
 (`CHANGELOG`/`OPEN BUGS`) on the right. `Ctrl+Up/Down` cycles the selected agent
 and `Alt+Up/Down` scrolls the transcript. The composer sends to the selected
-agent; the planner remains `Session.Agent` and is never replaced for viewing.
+agent; the software-lead remains `Session.Agent` and is never replaced for viewing.
 
 Both UI frontends read agent state through `engine.Session` snapshot methods:
 `GetAgents`, `GetAgent`, `GetAgentInfo` and `GetAgentMessages`. The web routes
@@ -304,10 +305,10 @@ The reader goroutine owns the child's stdout. It reads lines without a
 finalizes `Status` to `finished` or `failed`, closes the process `done` channel
 and removes the process from the running map.
 
-`agents.Await(name)` blocks on `done` until the child finishes and returns the
-`agents.Quit: Work Report` or a terminal error. It deliberately does not retry:
-polling would fill the planner's context with identical "still working"
-messages.
+`agents.Wait(names, mode, timeout_seconds)` waits for any or all named children
+with a bounded timeout and returns their status and work reports. A zero timeout
+returns an immediate status snapshot. `agents.Trace(name, limit)` returns the
+recent assistant and tool steps without an extra summarizer call.
 
 `agents.Fire(name)` cancels the child context, waits for `done` and marks the
 agent `fired`.
@@ -355,6 +356,13 @@ registers them on the `Session` keyed by namespace (the part before the first
   the tool. `findings.Import` parses nuclei JSONL artifacts and creates candidate
   findings. `findings.Export` copies findings, evidence, reports or stored scan
   artifacts into `./work`.
+- `facts.*` stores observations, negative results and constraints under
+  `<playground>/.exocomp/facts/index.json`. Observed facts require evidence;
+  inferred and unverified facts do not. The store is append-only and separate
+  from assets and findings.
+- State stores use a per-store advisory lock and atomic file replacement so
+  multiple agent processes can write the same playground concurrently without
+  losing assets, findings or facts.
 - `assets.*` stores a deduplicated inventory under
   `<playground>/.exocomp/assets/index.json`. `assets.Import` parses httpx,
   naabu, subfinder, dnsx, tlsx, katana, gobuster and urlfinder artifacts.
@@ -371,7 +379,7 @@ tool, for example `tools/files/Files.json`.
 Role separation is enforced by capability, not by the prompt alone. An architect
 has `files.Read` but not `files.Write` and records output with
 `requirements.Define*`. A coder gets `files.Write`, `changelog.*` and
-`programs.Execute`. A tester writes unit tests and `bugs.*` reports. `planner`,
+`programs.Execute`. A tester writes unit tests and `bugs.*` reports. `software-lead`,
 `architect`, `summarizer` and `webresearcher` have no allowed programs and no
 `programs.*` tools, so they cannot execute code.
 
@@ -388,7 +396,7 @@ files.Stat: stat /home/alice/projects/secret/...: no such file or directory
 `utils_sandbox.ResolvePath` and `utils_sandbox.SanitizePath` resolve every path
 to an absolute location internally, so passing `err.Error()` back to the model
 leaks the host layout. The same applies to `os.Executable()` paths in
-`agents.Hire`, the `/tmp/...` temp dir in `agents.Inquire`, and `net/http` dial
+`agents.Hire`, the temporary files used by agent state tools, and `net/http` dial
 errors in `websites.*`.
 
 ### Rules
@@ -434,12 +442,12 @@ request/response loop:
 2. `ReceiveChatResponse` appends the assistant message. If it contains
    `tool_calls`, each is executed through `CallTool` and the loop recurses into
    `inferChatCompletions`.
-   - `agents.Await` blocks until the hired agent finishes.
+   - `agents.Wait` blocks until the named agents finish or the timeout expires.
    - `humans.Ask` and `humans.Choose` block until a human answers. The answer is
      submitted through `/api/session/calltool` as a `humans.Answer` and appends
      the correct message with `Role="tool"`.
 3. `Recovery` snapshots the session and agents to `<playground>/.exocomp/`, so a
-   planner can be restored across restarts.
+   software-lead can be restored across restarts.
 
 ## Utility Ownership
 
@@ -448,7 +456,8 @@ request/response loop:
 | `types` | Wire and data types such as `Capability`, `Config` and `Question`. Must not import `utils/capabilities`. |
 | `utils/capabilities` | Capability validation, normalization, canonical paths, path and network matching, and the capability `Set`. |
 | `utils/chat` | Tool-call `Arguments` accessors, tool-call discovery, retry and token-estimation helpers. |
-| `utils/findings` | Finding and asset IDs, text limits, redaction, sorting, query matching, evidence storage, index persistence and report rendering. |
+| `utils/findings` | Finding, asset and fact IDs, text limits, redaction, sorting, query matching, evidence storage, index persistence, state locks and report rendering. |
+| `utils/fs` | Atomic file replacement and cross-process advisory locks. |
 | `utils/http` | MIME content types and the HTTP handler helper. |
 | `utils/sandbox` | Sandbox path validation and process execution. |
 | `utils/shell` | Generic shell parsing, formatting, terminal filtering, process groups, signals and shell environments. |
