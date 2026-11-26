@@ -87,8 +87,12 @@ func TestAgents_Roles(t *testing.T) {
 			t.Errorf("Expected coder role to be available, got %s", result)
 		}
 
-		if strings.Contains(result, "Role: \"planner\"") == true {
-			t.Errorf("Expected planner role to be excluded, got %s", result)
+		if strings.Contains(result, "Role: \"software-lead\"") == true {
+			t.Errorf("Expected software-lead role to be excluded, got %s", result)
+		}
+
+		if strings.Contains(result, "Role: \"pentest-lead\"") == true {
+			t.Errorf("Expected pentest-lead role to be excluded, got %s", result)
 		}
 
 	} else {
@@ -107,31 +111,106 @@ func TestAgents_Roles(t *testing.T) {
 
 }
 
-func TestAgents_Inquire(t *testing.T) {
+func TestAgents_Trace(t *testing.T) {
 
-	tool := newTestAgents(t, "quit")
-	name := hireTestAgent(t, tool, "quit")
+	tool := newTestAgents(t, "args")
+	name := hireTestAgent(t, tool, "args")
 
-	_, err0 := tool.Await(name)
+	_, err0 := tool.await(name)
 
 	if err0 != nil {
 		t.Fatalf("Expected %v to be nil", err0)
 	}
 
-	t.Setenv("EXOCOMP_FAKE_SCENARIO", "summarize")
-
-	result, err1 := tool.Inquire(name)
+	result, err1 := tool.Trace(name, 20)
 
 	if err1 != nil {
 		t.Errorf("Expected %v to be nil", err1)
 	}
 
-	if strings.Contains(result, "agents.Inquire: Summary of already finished agent") == false {
-		t.Errorf("Expected summary of finished agent, got %s", result)
+	if strings.Contains(result, "agents.Trace:") == false {
+		t.Errorf("Expected a trace header, got %s", result)
 	}
 
-	if strings.Contains(result, "The agent implemented the feature successfully.") == false {
-		t.Errorf("Expected summarized content, got %s", result)
+	if strings.Contains(result, "args:") == false {
+		t.Errorf("Expected the tool message in the trace, got %s", result)
+	}
+
+}
+
+func TestAgents_Wait(t *testing.T) {
+
+	tool := newTestAgents(t, "quit")
+	name := hireTestAgent(t, tool, "quit")
+
+	result, err0 := tool.Wait([]string{name}, "all", 60)
+
+	if err0 != nil {
+		t.Fatalf("Expected %v to be nil", err0)
+	}
+
+	if strings.Contains(result, "agents.Wait:") == false {
+		t.Errorf("Expected a wait header, got %s", result)
+	}
+
+	if strings.Contains(result, "Status: finished") == false {
+		t.Errorf("Expected a finished agent, got %s", result)
+	}
+
+}
+
+func TestAgents_WaitCall(t *testing.T) {
+
+	tool := newTestAgents(t, "quit")
+	name := hireTestAgent(t, tool, "quit")
+
+	result, err0 := tool.Call("Wait", map[string]any{
+		"names":           []any{name},
+		"mode":            "all",
+		"timeout_seconds": float64(60),
+	})
+
+	if err0 != nil {
+		t.Fatalf("Expected %v to be nil", err0)
+	}
+
+	if strings.Contains(result, "Status: finished") == false {
+		t.Errorf("Expected a finished agent, got %s", result)
+	}
+
+}
+
+func TestAgents_WaitTimeout(t *testing.T) {
+
+	tool := newTestAgents(t, "hang")
+	name := hireTestAgent(t, tool, "hang")
+
+	result, err0 := tool.Wait([]string{name}, "any", 1)
+
+	if err0 != nil {
+		t.Fatalf("Expected %v to be nil", err0)
+	}
+
+	if strings.Contains(result, "timed_out=true") == false {
+		t.Errorf("Expected a timeout, got %s", result)
+	}
+
+	_, err1 := tool.Fire(name)
+
+	if err1 != nil {
+		t.Errorf("Expected %v to be nil", err1)
+	}
+
+}
+
+func TestAgents_WaitUnknownAgent(t *testing.T) {
+
+	tool := newTestAgents(t, "quit")
+
+	_, err0 := tool.Wait([]string{"Missing Agent"}, "all", 0)
+
+	if err0 == nil {
+		t.Errorf("Expected an unknown agent to fail")
 	}
 
 }

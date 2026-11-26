@@ -17,7 +17,7 @@ func newTestAgents(t *testing.T, scenario string) *Agents {
 	t.Setenv("EXOCOMP_AGENT", testutil.BuildFakeAgent(t))
 	t.Setenv("EXOCOMP_FAKE_SCENARIO", scenario)
 
-	return NewAgents([]string{"Hire", "Await", "Fire", "Quit"}, playground, sandbox, "huihui_ai/Qwen3.8-abliterated:27b", url, false)
+	return NewAgents([]string{"Hire", "Wait", "Steer", "Trace", "Fire", "Quit"}, playground, sandbox, "huihui_ai/Qwen3.8-abliterated:27b", url, false)
 
 }
 
@@ -48,7 +48,7 @@ func TestAgents_Hire_Arguments(t *testing.T) {
 	tool := newTestAgents(t, "args")
 	name := hireTestAgent(t, tool, "args")
 
-	_, err0 := tool.Await(name)
+	_, err0 := tool.await(name)
 
 	if err0 != nil {
 		t.Errorf("Expected %v to be nil", err0)
@@ -110,7 +110,7 @@ func TestAgents_HireAndAwait_WorkReport(t *testing.T) {
 	tool := newTestAgents(t, "quit")
 	name := hireTestAgent(t, tool, "quit")
 
-	report, err0 := tool.Await(name)
+	report, err0 := tool.await(name)
 
 	if err0 != nil {
 		t.Errorf("Expected %v to be nil", err0)
@@ -137,7 +137,7 @@ func TestAgents_HireAndAwait_LargeMessage(t *testing.T) {
 	tool := newTestAgents(t, "large")
 	name := hireTestAgent(t, tool, "large")
 
-	report, err0 := tool.Await(name)
+	report, err0 := tool.await(name)
 
 	if err0 != nil {
 		t.Errorf("Expected %v to be nil", err0)
@@ -179,7 +179,7 @@ func TestAgents_Await_IdleTimeout(t *testing.T) {
 	name := hireTestAgent(t, tool, "hang")
 
 	start := time.Now()
-	_, err0 := tool.Await(name)
+	_, err0 := tool.await(name)
 	elapsed := time.Since(start)
 
 	if err0 == nil {
@@ -234,7 +234,7 @@ func TestAgents_Await_NeverFinished(t *testing.T) {
 	tool := newTestAgents(t, "noquit")
 	name := hireTestAgent(t, tool, "noquit")
 
-	_, err0 := tool.Await(name)
+	_, err0 := tool.await(name)
 
 	if err0 == nil {
 		t.Errorf("Expected a non-nil error for an agent without a work report")

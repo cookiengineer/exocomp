@@ -5,6 +5,7 @@ import "exocomp/schemas"
 import "exocomp/types"
 import utils_chat "exocomp/utils/chat"
 import utils_cli "exocomp/utils/cli"
+import utils_findings "exocomp/utils/findings"
 import utils_fmt "exocomp/utils/fmt"
 import utils_rand "exocomp/utils/rand"
 import utils_sandbox "exocomp/utils/sandbox"
@@ -80,12 +81,69 @@ func (tool *Agents) Call(method string, arguments map[string]any) (string, error
 
 	if tool.HasMethod(method) == true {
 
-		if method == "Await" {
+		if method == "Wait" {
+
+			names := make([]string, 0)
+
+			if raw, ok1 := arguments["names"].([]any); ok1 == true {
+
+				for _, value := range raw {
+
+					if name, ok2 := value.(string); ok2 == true {
+						names = append(names, name)
+					} else {
+						return "", fmt.Errorf("agents.%s: %s", method, "Invalid parameter \"names\" is not an array of strings.")
+					}
+
+				}
+
+				mode := "all"
+
+				if value, ok2 := arguments["mode"].(string); ok2 == true {
+					mode = value
+				}
+
+				timeout_seconds := 60
+
+				if value, ok2 := arguments["timeout_seconds"].(float64); ok2 == true {
+					timeout_seconds = int(value)
+				}
+
+				return tool.Wait(names, mode, timeout_seconds)
+
+			} else {
+				return "", fmt.Errorf("agents.%s: %s", method, "Invalid parameter \"names\" is not an array of strings.")
+			}
+
+		} else if method == "Steer" {
+
+			name, ok1 := arguments["name"].(string)
+			message, ok2 := arguments["message"].(string)
+
+			if ok1 == true && ok2 == true {
+				return tool.Steer(utils_fmt.FormatAgentName(name), message)
+			} else if ok1 == true && ok2 == false {
+				return "", fmt.Errorf("agents.%s: %s", method, "Invalid parameter \"message\" is not a string.")
+			} else if ok1 == false && ok2 == true {
+				return "", fmt.Errorf("agents.%s: %s", method, "Invalid parameter \"name\" is not a string.")
+			} else {
+				return "", fmt.Errorf("agents.%s: %s", method, "Invalid parameters.")
+			}
+
+		} else if method == "Trace" {
 
 			name, ok1 := arguments["name"].(string)
 
 			if ok1 == true {
-				return tool.Await(utils_fmt.FormatAgentName(name))
+
+				limit := 20
+
+				if value, ok2 := arguments["limit"].(float64); ok2 == true {
+					limit = int(value)
+				}
+
+				return tool.Trace(utils_fmt.FormatAgentName(name), limit)
+
 			} else {
 				return "", fmt.Errorf("agents.%s: %s", method, "Invalid parameter \"name\" is not a string.")
 			}
@@ -114,9 +172,9 @@ func (tool *Agents) Call(method string, arguments map[string]any) (string, error
 			prompt, ok2 := arguments["prompt"].(string)
 			sandbox, ok3 := arguments["sandbox"].(string)
 
-			if ok1 == true && role == "planner" {
+			if ok1 == true && agents_roles.IsCoordinatorRole(utils_fmt.FormatAgentRole(role)) == true {
 
-				return "", fmt.Errorf("agents.%s: %s", method, "Invalid parameter \"role\" can not be \"planner\".")
+				return "", fmt.Errorf("agents.%s: %s", method, "Invalid parameter \"role\" is reserved for the main session.")
 
 			} else if ok1 == true && ok2 == true && ok3 == true {
 
@@ -148,16 +206,6 @@ func (tool *Agents) Call(method string, arguments map[string]any) (string, error
 
 			if ok1 == true {
 				return tool.Fire(utils_fmt.FormatAgentName(name))
-			} else {
-				return "", fmt.Errorf("agents.%s: %s", method, "Invalid parameter \"name\" is not a string.")
-			}
-
-		} else if method == "Inquire" {
-
-			name, ok1 := arguments["name"].(string)
-
-			if ok1 == true {
-				return tool.Inquire(utils_fmt.FormatAgentName(name))
 			} else {
 				return "", fmt.Errorf("agents.%s: %s", method, "Invalid parameter \"name\" is not a string.")
 			}
@@ -235,7 +283,7 @@ func (tool *Agents) Schemas() []schemas.Tool {
 
 				for role, _ := range agents_roles.Roles {
 
-					if schema.Function.Name == fmt.Sprintf("%s.%s", tool.Name(), "Hire") && role == "planner" {
+					if schema.Function.Name == fmt.Sprintf("%s.%s", tool.Name(), "Hire") && agents_roles.IsCoordinatorRole(role) == true {
 						continue
 					}
 
@@ -268,12 +316,167 @@ func (tool *Agents) Schemas() []schemas.Tool {
 
 }
 
-// NOTE: Await blocks until the hired agent finished its work. This is
-// deliberate: the planner model would otherwise poll in a hot loop and
+// NOTE: Wait blocks until the named agents finish or the timeout expires.
+// This is deliberate: the software-lead model would otherwise poll in a hot loop and
 // blow up its limited context window with identical "still working" tool
 // messages. The lifecycle guarantees the done channel always closes
 // (reader EOF -> cmd.Wait() -> finalize, forced by the liveness watchdog).
-func (tool *Agents) Await(name string) (string, error) {
+func (tool *Agents) Wait(names []string, mode string, timeout_seconds int) (string, error) {
+
+	normalized, normalized_mode, normalized_timeout, err0 := normalizeWaitRequest(tool, names, mode, timeout_seconds)
+
+	if err0 == nil {
+		return tool.waitForAgents(normalized, normalized_mode, normalized_timeout)
+	} else {
+		return "", err0
+	}
+
+}
+
+func (tool *Agents) waitForAgents(names []string, mode string, timeout_seconds int) (string, error) {
+
+	deadline := time.Now().Add(time.Duration(timeout_seconds) * time.Second)
+	timed_out := false
+
+	for {
+
+		tool.mutex.Lock()
+
+		finished := 0
+
+		for _, name := range names {
+
+			if agentIsFinished(tool.contents[name]) == true {
+				finished++
+			}
+
+		}
+
+		tool.mutex.Unlock()
+
+		if mode == "any" && finished > 0 {
+
+			break
+
+		} else if mode == "all" && finished == len(names) {
+
+			break
+
+		}
+
+		if timeout_seconds == 0 {
+
+			break
+
+		} else if time.Now().After(deadline) == true {
+
+			timed_out = true
+			break
+
+		}
+
+		time.Sleep(100 * time.Millisecond)
+
+	}
+
+	tool.mutex.Lock()
+	defer tool.mutex.Unlock()
+
+	finished := 0
+	lines := make([]string, 0, len(names))
+
+	for _, name := range names {
+
+		agent, ok := tool.contents[name]
+
+		if ok == true {
+
+			if agentIsFinished(agent) == true {
+				finished++
+			}
+
+			status := agent.Status
+
+			if status == "" {
+				status = "unknown"
+			}
+
+			report := getAgentWorkReport(agent)
+
+			if report != "" {
+
+				report = utils_findings.LimitText(utils_findings.RedactSecrets(report), 4096)
+				lines = append(lines, fmt.Sprintf("- Name: \"%s\", Role: %s, Status: %s, Report: %s", name, agent.Role, status, report))
+
+			} else if agentIsFinished(agent) == true {
+
+				lines = append(lines, fmt.Sprintf("- Name: \"%s\", Role: %s, Status: %s, Report: none", name, agent.Role, status))
+
+			} else {
+
+				last := strings.ReplaceAll(formatAgentTrace(agent, 1), "\n", " ")
+				lines = append(lines, fmt.Sprintf("- Name: \"%s\", Role: %s, Status: %s, Last: %s", name, agent.Role, status, last))
+
+			}
+
+		}
+
+	}
+
+	result := make([]string, 0)
+	result = append(result, fmt.Sprintf("agents.Wait: %d agents, mode=%s, timed_out=%t, %d finished.", len(names), mode, timed_out, finished))
+	result = append(result, lines...)
+
+	return strings.Join(result, "\n"), nil
+
+}
+
+func (tool *Agents) Steer(name string, content string) (string, error) {
+
+	result, err0 := tool.SendMessage(name, content)
+
+	if err0 == nil {
+		return strings.Replace(result, "agents.SendMessage:", "agents.Steer:", 1), nil
+	} else {
+		return "", fmt.Errorf("agents.Steer: %s", err0.Error())
+	}
+
+}
+
+func (tool *Agents) Trace(name string, limit int) (string, error) {
+
+	if limit <= 0 {
+		limit = 20
+	} else if limit > 100 {
+		limit = 100
+	}
+
+	tool.mutex.Lock()
+	defer tool.mutex.Unlock()
+
+	agent, ok := tool.contents[name]
+
+	if ok == true {
+
+		status := agent.Status
+
+		if status == "" {
+			status = "unknown"
+		}
+
+		result := make([]string, 0)
+		result = append(result, fmt.Sprintf("agents.Trace: \"%s\" (%s, %s)", name, agent.Role, status))
+		result = append(result, formatAgentTrace(agent, limit))
+
+		return strings.Join(result, "\n"), nil
+
+	} else {
+		return "", fmt.Errorf("agents.Trace: Agent \"%s\" didn't work for us!", name)
+	}
+
+}
+
+func (tool *Agents) await(name string) (string, error) {
 
 	tool.mutex.Lock()
 	process, running := tool.processes[name]
@@ -301,20 +504,20 @@ func (tool *Agents) Await(name string) (string, error) {
 
 		if report != "" {
 
-			return fmt.Sprintf("agents.Await: Agent \"%s\"'s Work Report\n===%s\n===", name, report), nil
+			return fmt.Sprintf("agents.Wait: Agent \"%s\"'s Work Report\n===%s\n===", name, report), nil
 
 		} else {
 
 			if status == "fired" {
-				return "", fmt.Errorf("agents.Await: Agent \"%s\" was fired!", name)
+				return "", fmt.Errorf("agents.Wait: Agent \"%s\" was fired!", name)
 			} else {
-				return "", fmt.Errorf("agents.Await: Agent \"%s\" never finished with a work report!", name)
+				return "", fmt.Errorf("agents.Wait: Agent \"%s\" never finished with a work report!", name)
 			}
 
 		}
 
 	} else {
-		return "", fmt.Errorf("agents.Await: Agent \"%s\" didn't work for us!", name)
+		return "", fmt.Errorf("agents.Wait: Agent \"%s\" didn't work for us!", name)
 	}
 
 }
@@ -574,62 +777,6 @@ func (tool *Agents) Hire(role string, prompt string, sandbox string) (string, er
 
 }
 
-func (tool *Agents) Inquire(name string) (string, error) {
-
-	tool.mutex.Lock()
-	agent, ok0 := tool.contents[name]
-	tool.mutex.Unlock()
-
-	if ok0 == true {
-
-		tool.mutex.Lock()
-		messages := utils_chat.SummarizeMessages(agent.Messages, true, true, false)
-		tool.mutex.Unlock()
-
-		prompt := strings.Join([]string{
-			"Please summarize the following conversation, the latest messages are the newest ones.",
-			"",
-			messages,
-		}, "\n")
-
-		summary, err0 := tool.summarizeMessages(prompt)
-
-		if err0 == nil {
-
-			tool.mutex.Lock()
-			_, ok1 := tool.processes[name]
-			tool.mutex.Unlock()
-
-			if ok1 == true {
-
-				result := strings.Join([]string{
-					fmt.Sprintf("agents.Inquire: Summary of currently working agent \"%s\"'s work report:", name),
-					strings.TrimSpace(summary),
-				}, "\n")
-
-				return result, nil
-
-			} else {
-
-				result := strings.Join([]string{
-					fmt.Sprintf("agents.Inquire: Summary of already finished agent \"%s\"'s work report:", name),
-					strings.TrimSpace(summary),
-				}, "\n")
-
-				return result, nil
-
-			}
-
-		} else {
-			return "", fmt.Errorf("agents.Inquire: Failed to summarize agent \"%s\"'s work report!", name)
-		}
-
-	} else {
-		return "", fmt.Errorf("agents.Inquire: Agent \"%s\" didn't work for us!", name)
-	}
-
-}
-
 func (tool *Agents) List() (string, error) {
 
 	len_content := 0
@@ -703,7 +850,7 @@ func (tool *Agents) Roles() (string, error) {
 
 	for _, template := range agents_roles.Roles {
 
-		if template.Role != "planner" {
+		if agents_roles.IsCoordinatorRole(template.Role) == false {
 			lines = append(lines, fmt.Sprintf("- Role: \"%s\", Description: %s", template.Role, template.Description))
 		}
 

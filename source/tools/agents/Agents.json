@@ -2,14 +2,73 @@
 	{
 		"type": "function",
 		"function": {
-			"name": "agents.Await",
-			"description": "Block until a previously hired agent finishes, then return its work report. Use after agents.Hire. If the agent already finished, its last work report is returned immediately.",
+			"name": "agents.Wait",
+			"description": "Wait until one (mode=any) or all (mode=all) named agents finish, or until the timeout. Returns status and work reports for finished agents and last tool activity for working agents. timeout_seconds=0 returns immediately.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"names": {
+						"type": "array",
+						"items": {"type": "string"},
+						"description": "Agent names, exactly as returned by agents.Hire or listed by agents.List."
+					},
+					"mode": {
+						"type": "string",
+						"enum": ["any", "all"],
+						"default": "all",
+						"description": "Wait for any finished agent or for all named agents."
+					},
+					"timeout_seconds": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 300,
+						"default": 60,
+						"description": "Maximum time to wait. Zero returns the current status immediately."
+					}
+				},
+				"required": ["names"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "agents.Steer",
+			"description": "Send a corrective message to a running agent. The message is queued behind the agent's current request; use agents.Fire to stop it immediately.",
 			"parameters": {
 				"type": "object",
 				"properties": {
 					"name": {
 						"type": "string",
-						"description": "The agent's unique name, exactly as returned by agents.Hire or listed by agents.List, e.g. \"Zorb Florb\"."
+						"description": "The agent's unique name, exactly as returned by agents.Hire or listed by agents.List."
+					},
+					"message": {
+						"type": "string",
+						"description": "The corrective instruction to queue for the running agent."
+					}
+				},
+				"required": ["name", "message"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "agents.Trace",
+			"description": "Return the most recent assistant and tool steps of an agent as a compact, redacted trace.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The agent's unique name, exactly as returned by agents.Hire or listed by agents.List."
+					},
+					"limit": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100,
+						"default": 20,
+						"description": "Maximum number of recent steps to return."
 					}
 				},
 				"required": ["name"]
@@ -51,7 +110,7 @@
 					"role": {
 						"type": "string",
 						"description": "The agent role to switch to, one of agents.Roles, e.g. \"architect\", \"coder\" or \"tester\".",
-						"enum": ["architect", "coder", "exploiter", "planner", "reproducer", "reverser", "summarizer", "tester", "threathunter", "webresearcher", "webscanner"]
+						"enum": ["architect", "coder", "exploiter", "pentest-lead", "software-lead", "reproducer", "reverser", "summarizer", "tester", "threathunter", "webresearcher", "webscanner"]
 					}
 				},
 				"required": ["role"]
@@ -62,7 +121,7 @@
 		"type": "function",
 		"function": {
 			"name": "agents.Hire",
-			"description": "Spawn a new contractor agent subprocess that works on a task inside a sandbox. Returns the new agent's unique name, which is required for agents.Await, agents.Fire and agents.Inquire.",
+			"description": "Spawn a new contractor agent subprocess that works on a task inside a sandbox. Returns the new agent's unique name, which is required for agents.Wait, agents.Steer, agents.Trace and agents.Fire.",
 			"parameters": {
 				"type": "object",
 				"properties": {
@@ -89,23 +148,6 @@
 		"function": {
 			"name": "agents.Fire",
 			"description": "Kill a currently running agent and mark it as fired. Use on agents that are stuck or no longer needed.",
-			"parameters": {
-				"type": "object",
-				"properties": {
-					"name": {
-						"type": "string",
-						"description": "The agent's unique name, exactly as returned by agents.Hire or listed by agents.List."
-					}
-				},
-				"required": ["name"]
-			}
-		}
-	},
-	{
-		"type": "function",
-		"function": {
-			"name": "agents.Inquire",
-			"description": "Summarize a hired agent's current work report without waiting for it to finish.",
 			"parameters": {
 				"type": "object",
 				"properties": {

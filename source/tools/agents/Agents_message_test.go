@@ -18,7 +18,7 @@ func TestAgents_SendMessage(t *testing.T) {
 		t.Errorf("Expected a send confirmation, got %s", result1)
 	}
 
-	_, err2 := tool.Await(name)
+	_, err2 := tool.await(name)
 
 	if err2 != nil {
 		t.Fatalf("Expected %v to be nil", err2)
@@ -57,6 +57,49 @@ func TestAgents_SendMessage(t *testing.T) {
 
 	if err3 == nil {
 		t.Errorf("Expected sending to a finished agent to fail")
+	}
+
+}
+
+func TestAgents_Steer(t *testing.T) {
+
+	tool := newTestAgents(t, "input")
+	name := hireTestAgent(t, tool, "input")
+
+	result, err0 := tool.Steer(name, "focus on the admin endpoint")
+
+	if err0 != nil {
+		t.Errorf("Expected %v to be nil", err0)
+	}
+
+	if strings.Contains(result, "agents.Steer: Message sent to agent") == false {
+		t.Errorf("Expected a steer confirmation, got %s", result)
+	}
+
+	_, err1 := tool.await(name)
+
+	if err1 != nil {
+		t.Fatalf("Expected %v to be nil", err1)
+	}
+
+	agent := tool.GetAgentSnapshot(name)
+
+	if agent == nil {
+		t.Fatalf("Expected agent %s to exist", name)
+	}
+
+	found := false
+
+	for _, message := range agent.Messages {
+
+		if message.Content == "focus on the admin endpoint" {
+			found = true
+		}
+
+	}
+
+	if found == false {
+		t.Errorf("Expected the steer message in the agent history")
 	}
 
 }

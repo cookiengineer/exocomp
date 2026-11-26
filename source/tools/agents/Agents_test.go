@@ -101,7 +101,7 @@ func TestAgents_Hire(t *testing.T) {
 	sandbox := filepath.Join(playground, "agents")
 	model := "huihui_ai/Qwen3.8-abliterated:27b"
 	url, _ := net_url.Parse("http://localhost:11434/v1")
-	tool := NewAgents([]string{"Hire", "Await", "Fire", "Quit"}, playground, sandbox, model, url, true)
+	tool := NewAgents([]string{"Hire", "Wait", "Steer", "Trace", "Fire", "Quit"}, playground, sandbox, model, url, true)
 
 	if tool != nil {
 
