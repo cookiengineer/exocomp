@@ -5,9 +5,11 @@ import utils_findings "exocomp/utils/findings"
 import "crypto/sha256"
 import "encoding/hex"
 import "encoding/json"
+import "fmt"
 import "os"
 import "path/filepath"
 import "strings"
+import "sync"
 import "testing"
 
 func newTestFindings(t *testing.T) (*Findings, string) {
@@ -441,6 +443,61 @@ func TestFindings_MarshalJSON(t *testing.T) {
 		t.Errorf("Expected %v to be nil", err0)
 	} else if strings.Contains(string(buffer), "Authentication bypass") == false {
 		t.Errorf("Expected index JSON to contain finding")
+	}
+
+}
+
+func TestFindings_AddConcurrentTools(t *testing.T) {
+
+	playground := t.TempDir()
+	sandbox := filepath.Join(playground, "sandbox")
+
+	if err := os.MkdirAll(sandbox, 0755); err != nil {
+		t.Fatalf("Expected %v to be nil", err)
+	}
+
+	workers := 4
+	per_worker := 25
+	wait_group := sync.WaitGroup{}
+
+	for worker := 0; worker < workers; worker++ {
+
+		wait_group.Add(1)
+
+		go func(index int) {
+
+			defer wait_group.Done()
+
+			tool := NewFindings([]string{"Add"}, playground, sandbox, "Peanut Webscanner")
+
+			for number := 0; number < per_worker; number++ {
+
+				title := fmt.Sprintf("Concurrent finding %d", index*per_worker+number)
+
+				_, err := tool.Add(utils_chat.Arguments{
+					"title":    title,
+					"severity": "medium",
+				})
+
+				if err != nil {
+					t.Errorf("Expected %v to be nil", err)
+				}
+
+			}
+
+		}(worker)
+
+	}
+
+	wait_group.Wait()
+
+	reader := NewFindings([]string{"List"}, playground, sandbox, "Peanut Reproducer")
+	identifiers := reader.GetContentIdentifiers()
+
+	expected := workers * per_worker
+
+	if len(identifiers) != expected {
+		t.Errorf("Expected %d findings, got %d", expected, len(identifiers))
 	}
 
 }

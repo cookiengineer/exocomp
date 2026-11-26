@@ -42,7 +42,7 @@ func nucleiImportLineToResult(line nucleiImportLine, scan_id string) nucleiImpor
 		AssetIDs:     make([]string, 0),
 		Endpoint:     utils_findings.LimitText(utils_findings.RedactSecrets(endpoint), findingsMaxEndpoint),
 		Status:       types.FindingStatusCandidate,
-		Confidence:   types.FindingConfidenceUnverified,
+		Confidence:   types.ConfidenceUnverified,
 		ProofBasis:   types.FindingProofBasisStaticUnexecuted,
 		Evidence:     make([]types.FindingEvidence, 0),
 		SourceScanID: utils_findings.LimitText(scan_id, findingsMaxIdentifier),

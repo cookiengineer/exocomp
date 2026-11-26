@@ -1,0 +1,121 @@
+[
+	{
+		"type": "function",
+		"function": {
+			"name": "facts.Add",
+			"description": "Record an observation, negative result, constraint or hypothesis that is not an asset or a finding. Use observed only with evidence.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"summary": {
+						"type": "string",
+						"description": "One-line fact summary, e.g. \"TCP 445 is filtered from the attack sandbox\"."
+					},
+					"detail": {
+						"type": "string",
+						"description": "Optional supporting detail, command context or reasoning."
+					},
+					"confidence": {
+						"type": "string",
+						"enum": ["observed", "inferred", "unverified"],
+						"description": "Optional confidence. Defaults to inferred. Observed requires evidence."
+					},
+					"evidence": {
+						"type": "string",
+						"description": "Optional evidence excerpt such as a command and its relevant output."
+					},
+					"asset_ids": {
+						"type": "array",
+						"items": {"type": "string"},
+						"description": "Optional asset identifiers this fact refers to."
+					},
+					"finding_ids": {
+						"type": "array",
+						"items": {"type": "string"},
+						"description": "Optional finding identifiers this fact refers to."
+					},
+					"tags": {
+						"type": "array",
+						"items": {"type": "string"},
+						"description": "Optional tags such as \"waf\", \"blocked\" or \"tooling\"."
+					}
+				},
+				"required": ["summary"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "facts.List",
+			"description": "List facts with compact summaries, newest first. Filter by text, confidence, asset or finding.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"query": {
+						"type": "string",
+						"description": "Optional case-insensitive search text."
+					},
+					"confidence": {
+						"type": "string",
+						"enum": ["observed", "inferred", "unverified"],
+						"description": "Optional confidence filter."
+					},
+					"asset_id": {
+						"type": "string",
+						"description": "Optional asset identifier filter."
+					},
+					"finding_id": {
+						"type": "string",
+						"description": "Optional finding identifier filter."
+					},
+					"limit": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 200,
+						"description": "Maximum number of facts to return. Defaults to 50."
+					}
+				},
+				"required": []
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "facts.Get",
+			"description": "Return one fact as structured JSON.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Fact identifier, e.g. \"fct_4a91c2e0\"."
+					}
+				},
+				"required": ["id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "facts.Confirm",
+			"description": "Upgrade a fact to observed confidence. Requires evidence, either from the argument or already attached to the fact.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Fact identifier."
+					},
+					"evidence": {
+						"type": "string",
+						"description": "Optional confirmation evidence. Required when the fact has no evidence yet."
+					}
+				},
+				"required": ["id"]
+			}
+		}
+	}
+]

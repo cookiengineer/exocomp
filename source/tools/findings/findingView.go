@@ -14,7 +14,7 @@ type findingView struct {
 	Endpoint        string                  `json:"endpoint"`
 	Parameter       string                  `json:"parameter"`
 	Status          types.FindingStatus     `json:"status"`
-	Confidence      types.FindingConfidence `json:"confidence"`
+	Confidence      types.Confidence        `json:"confidence"`
 	ProofBasis      types.FindingProofBasis `json:"proof_basis"`
 	Preconditions   string                  `json:"preconditions"`
 	Evidence        []findingEvidenceView   `json:"evidence"`

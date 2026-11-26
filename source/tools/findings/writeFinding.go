@@ -9,9 +9,18 @@ func writeFinding(tool *Findings, finding types.Finding) error {
 
 	if err0 == nil {
 
-		tool.contents[finding.ID] = types.FindingSummaryFromFinding(finding)
+		return utils_findings.WithStateLock(tool.Playground, "findings", func() error {
 
-		return writeFindingsIndex(tool)
+			if err1 := readFindingsIndex(tool); err1 == nil {
+
+				tool.contents[finding.ID] = types.FindingSummaryFromFinding(finding)
+				return writeFindingsIndex(tool)
+
+			} else {
+				return err1
+			}
+
+		})
 
 	} else {
 		return err0

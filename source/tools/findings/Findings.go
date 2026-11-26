@@ -237,7 +237,7 @@ func (tool *Findings) Add(arguments utils_chat.Arguments) (string, error) {
 			Title:      utils_findings.LimitText(utils_findings.RedactSecrets(title), findingsMaxTitle),
 			Severity:   types.FindingSeverity(strings.ToLower(strings.TrimSpace(severity_value))),
 			Status:     types.FindingStatusCandidate,
-			Confidence: types.FindingConfidenceUnverified,
+			Confidence: types.ConfidenceUnverified,
 			ProofBasis: types.FindingProofBasisStaticUnexecuted,
 			AssetIDs:   make([]string, 0),
 			Evidence:   make([]types.FindingEvidence, 0),
@@ -519,7 +519,7 @@ func (tool *Findings) List(arguments utils_chat.Arguments) (string, error) {
 
 		if has_status == false || types.FindingStatus(strings.ToLower(strings.TrimSpace(status_filter))).IsValid() == true {
 
-			if has_confidence == false || types.FindingConfidence(strings.ToLower(strings.TrimSpace(confidence_filter))).IsValid() == true {
+			if has_confidence == false || types.Confidence(strings.ToLower(strings.TrimSpace(confidence_filter))).IsValid() == true {
 
 				tool.mutex.Lock()
 				err0 := readFindingsIndex(tool)
@@ -675,7 +675,7 @@ func (tool *Findings) Retest(id string, arguments utils_chat.Arguments) (string,
 							return "", fmt.Errorf("findings.Retest: Verified findings require evidence.")
 						}
 
-						finding.Confidence = types.FindingConfidenceObserved
+						finding.Confidence = types.ConfidenceObserved
 						finding.VerifiedAt = schemas.NewDatetime()
 
 						if tool.AgentName != "" {
@@ -978,7 +978,7 @@ func (tool *Findings) Verify(id string, arguments utils_chat.Arguments) (string,
 					}
 
 					finding.Status = types.FindingStatusVerified
-					finding.Confidence = types.FindingConfidenceObserved
+					finding.Confidence = types.ConfidenceObserved
 					finding.ProofBasis = proof_basis
 					finding.VerifiedAt = schemas.NewDatetime()
 					finding.UpdatedAt = schemas.NewDatetime()

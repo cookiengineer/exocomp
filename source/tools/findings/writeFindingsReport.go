@@ -1,8 +1,8 @@
 package findings
 
+import utils_fs "exocomp/utils/fs"
 import utils_sandbox "exocomp/utils/sandbox"
 import "fmt"
-import "os"
 import "path/filepath"
 
 func writeFindingsReport(tool *Findings, report string) error {
@@ -11,7 +11,7 @@ func writeFindingsReport(tool *Findings, report string) error {
 
 	if err0 == nil {
 
-		if err1 := os.WriteFile(resolved, []byte(report), 0666); err1 == nil {
+		if err1 := utils_fs.WriteFileAtomic(resolved, []byte(report), 0600); err1 == nil {
 			return nil
 		} else {
 			return fmt.Errorf("Cannot write findings report.")
