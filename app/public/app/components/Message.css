@@ -1,6 +1,10 @@
 
 /*
  * Message component - a single chat message.
+ *
+ * The <article> is the only bordered, padded and tinted surface of a message.
+ * Collapsible <details> entries inside it stay flat so that a message never
+ * shows two left borders or double padding.
  */
 
 body {
@@ -28,7 +32,7 @@ message-list article {
 }
 
 message-list article[data-role="system"] {
-	border-left: 0px;
+	border-left-color: var(--message-system);
 }
 
 message-list article[data-role="assistant"] {
@@ -41,87 +45,14 @@ message-list article[data-role="assistant"]::before {
 	content: "AI";
 	font-family: "cantarell";
 	font-size: 16px;
-	font-weight: normal;
+	font-weight: bold;
 	line-height: 24px;
 	color: var(--message-assistant-label);
 }
 
-message-list article[data-role="assistant"] > details.reasoning {
-	margin: 0px 0px 1em 0px;
-	padding: 8px 12px;
-	border-left: 4px solid var(--message-reasoning);
-	border-radius: 4px;
-	background: var(--feedback-thinking-background);
-}
-
-message-list article[data-role="assistant"] > details.reasoning > summary {
-	cursor: pointer;
-	font-family: "cantarell";
-	font-size: 16px;
-	font-weight: normal;
-	color: var(--message-reasoning);
-}
-
-message-list article[data-role="assistant"] > details.reasoning > summary::before {
-	content: "\25B8 ";
-}
-
-message-list article[data-role="assistant"] > details.reasoning[open] > summary::before {
-	content: "\25BE ";
-}
-
-message-list article[data-role="assistant"] > details.reasoning > *:not(summary) {
-	margin-top: 8px;
-	color: var(--text-muted);
-	font-size: 16px;
-	line-height: 22px;
-}
-
-message-list article[data-role="assistant"] > details.reasoning:last-child {
-	margin-bottom: 0px;
-}
-
 message-list article[data-role="tool"] {
 	background: var(--background-raised);
-	border-left: 0px;
-}
-
-message-list article[data-role="tool"] > pre,
-message-list article[data-role="tool"] > details > summary > pre {
-	display: inline-block;
-	width: auto;
-	max-width: 100%;
-	margin: 0px;
-	padding: 0px;
-	font-family: "vera-mono";
-	font-size: 16px;
-	font-weight: normal;
-	line-height: 24px;
-	text-align: left;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	vertical-align: middle;
-}
-
-message-list article[data-role="tool"] > details > summary {
-	cursor: pointer;
-}
-
-message-list article[data-role="tool"] > details[open] > summary > pre {
-	font-weight: bold;
-}
-
-message-list article[data-role="tool"] > details > pre {
-	display: block;
-	width: 100%;
-	margin: 1em 0px 0px 0px;
-	padding: 0px;
-	font-family: "vera-mono";
-	font-size: 16px;
-	font-weight: normal;
-	line-height: 24px;
-	text-align: left;
-	overflow: auto;
+	border-left-color: var(--message-tool);
 }
 
 message-list article[data-role="user"] {
@@ -134,7 +65,7 @@ message-list article[data-role="user"]::before {
 	content: "User";
 	font-family: "cantarell";
 	font-size: 16px;
-	font-weight: normal;
+	font-weight: bold;
 	line-height: 24px;
 	color: var(--message-user);
 }
@@ -164,6 +95,11 @@ message-list article > ul:last-child {
 
 message-list article > ul > li::before {
 	content: " - ";
+	color: var(--markdown-list-item);
+}
+
+message-list article > ol > li::marker {
+	color: var(--markdown-list-enumeration);
 }
 
 message-list article > pre {
@@ -236,37 +172,17 @@ message-list article[data-role="user"] > pre {
 	box-sizing: border-box;
 }
 
-message-list article > ul > li::before {
-	color: var(--markdown-list-item);
-}
-
-message-list article > ol > li::marker {
-	color: var(--markdown-list-enumeration);
-}
-
-/* Collapsible system, reasoning, tool and tool-call entries. */
+/* Collapsible system, reasoning, tool and tool-call entries stay flat. */
 message-list article > details.message-collapse {
 	margin: 0px 0px 1em 0px;
-	padding: 8px 12px;
-	border-left: 4px solid var(--message-tool);
-	border-radius: 4px;
-	background: var(--feedback-error-background);
+	padding: 0px;
+	border: 0px;
+	border-radius: 0px;
+	background: transparent;
 }
 
-message-list article > details.message-collapse.reasoning {
-	border-left-color: var(--message-reasoning);
-	background: var(--feedback-thinking-background);
-}
-
-message-list article > details.message-collapse.system {
-	border-left-color: var(--message-system);
-	background: var(--feedback-warning-background);
-}
-
-message-list article > details.message-collapse.tool-output,
-message-list article > details.message-collapse.tool-call {
-	border-left-color: var(--message-tool);
-	background: var(--feedback-error-background);
+message-list article > details.message-collapse:last-child {
+	margin-bottom: 0px;
 }
 
 message-list article > details.message-collapse > summary {
@@ -315,12 +231,12 @@ message-list article > details.message-collapse.reasoning > summary > .type {
 }
 
 message-list article > details.message-collapse.system > summary > .type {
-	color: var(--message-system);
+	color: var(--feedback-info);
 }
 
 message-list article > details.message-collapse.tool-output > summary > .type,
 message-list article > details.message-collapse.tool-call > summary > .type {
-	color: var(--message-tool-label);
+	color: var(--accent);
 }
 
 message-list article > details.message-collapse.tool-output > summary > .preview,

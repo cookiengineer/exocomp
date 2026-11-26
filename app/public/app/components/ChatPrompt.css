@@ -40,7 +40,9 @@ chat-prompt textarea {
 	min-height: 20px;
 	max-height: 40vh;
 	margin: 0px;
-	padding: 8px;
+	padding: 8px 8px 8px 12px;
+	color: var(--input-default-color);
+	background: var(--footer-background);
 	font-family: "vera-mono";
 	font-size: 16px;
 	line-height: 20px;
@@ -48,11 +50,26 @@ chat-prompt textarea {
 	overflow-x: hidden;
 	overflow-y: auto;
 	box-sizing: border-box;
+	border: 0px;
+	border-left: 4px solid var(--border-base);
+	border-radius: 0px;
 	field-sizing: content;
 }
 
+chat-prompt textarea:hover,
 chat-prompt textarea:focus {
-	border-color: var(--feedback-success);
+	color: var(--input-focus-color);
+	background: var(--footer-background);
+	border: 0px;
+	border-left: 4px solid var(--feedback-success);
+	border-radius: 0px;
+}
+
+/* Slash commands use the tool call accent color for the prompt border. */
+chat-prompt[data-command="true"] textarea,
+chat-prompt[data-command="true"] textarea:hover,
+chat-prompt[data-command="true"] textarea:focus {
+	border-left-color: var(--accent);
 }
 
 chat-prompt textarea[disabled] {

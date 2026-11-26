@@ -26,7 +26,9 @@
 	</head>
 	<body>
 		<header>
-			<div></div>
+			<div>
+				<label data-name="title"></label>
+			</div>
 			<ul>
 				<li data-state="active"><a data-view="chat" href="/">Chat</a></li>
 				<li><a data-view="agents" href="/agents.html">Agents</a></li>
@@ -35,7 +37,6 @@
 				<li><a data-view="requirements" href="/requirements.html">Requirements</a></li>
 			</ul>
 			<div>
-				<label data-name="title"></label>
 				<button data-action="hire-agent">Hire Agent</button>
 			</div>
 		</header>
@@ -103,10 +104,6 @@
 				<button data-action="close"></button>
 				<h3>Hire Agent</h3>
 				<fieldset>
-					<div data-name="name">
-						<label data-type="name">Name</label>
-						<input type="text" placeholder="Pseudonym"/>
-					</div>
 					<div data-name="role">
 						<label data-type="role">Role</label>
 						<select data-name="role"></select>

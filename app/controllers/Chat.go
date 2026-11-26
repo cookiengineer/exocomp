@@ -21,6 +21,7 @@ import "github.com/cookiengineer/gooey/components/interfaces"
 import "github.com/cookiengineer/gooey/components/layout"
 import "github.com/cookiengineer/gooey/components/ui"
 import "encoding/json"
+import "fmt"
 import "slices"
 import "sort"
 import "strconv"
@@ -240,10 +241,7 @@ func (chat *Chat) RenderAll() {
 
 	if agent != nil {
 
-		temperature := strconv.FormatFloat(agent.Temperature, 'f', 1, 64)
-		header := agent.Name + " | " + agent.Role + " | " + agent.Model + " | " + temperature
-
-		chat.renderHeader(header)
+		chat.renderAgentHeader(agent)
 		chat.renderTitle("Exocomp - " + agent.Name)
 
 		if agent.Name == chat.Config.Name {
@@ -317,6 +315,10 @@ func (chat *Chat) UpdateLabel() {
 		prompt.SetUsage(value, title)
 	}
 
+	if agent != nil {
+		chat.renderAgentHeader(agent)
+	}
+
 }
 
 func (chat *Chat) UpdateWaiting() {
@@ -336,6 +338,57 @@ func (chat *Chat) UpdateQuestions() {
 		chat.ShowQuestions(questions)
 		chat.Pause()
 	}
+
+}
+
+// renderAgentHeader renders the same Agent/Model/Sandbox block as the TTY
+// header, using the currently selected agent.
+func (chat *Chat) renderAgentHeader(agent *app_types.Agent) {
+
+	if agent == nil {
+		return
+	}
+
+	status := strings.TrimSpace(agent.Status)
+
+	if chat.Config != nil && agent.Name == chat.Config.Name {
+		status = "idle"
+		if chat.Session.Waiting == true {
+			status = "thinking"
+		}
+	} else if status == "" {
+		status = "unknown"
+	}
+
+	model := strings.TrimSpace(agent.Model)
+	sandbox := strings.TrimSpace(agent.Sandbox)
+
+	if chat.Config != nil {
+
+		if model == "" {
+			model = chat.Config.Model
+		}
+
+		if sandbox == "" {
+			sandbox = chat.Config.Sandbox
+		}
+
+	}
+
+	usage := agent.ContextUsage
+	percentage := "0%"
+
+	if usage.Length > 0 {
+		percentage = strconv.Itoa(int((float64(usage.Tokens)/float64(usage.Length))*100)) + "%"
+	}
+
+	text := strings.Join([]string{
+		fmt.Sprintf("Agent:   %s (as %s) is %s at %s (%s of %s)", agent.Name, agent.Role, status, percentage, formatTokens(usage.Tokens), formatTokens(usage.Length)),
+		fmt.Sprintf("Model:   %s with temperature %.2f", model, agent.Temperature),
+		fmt.Sprintf("Sandbox: %s", sandbox),
+	}, "\n")
+
+	chat.renderHeader(text)
 
 }
 
@@ -619,9 +672,7 @@ func (chat *Chat) ViewAgent(name string) {
 
 	chat.Session.SetAgent(agent.Name)
 
-	temperature := strconv.FormatFloat(agent.Temperature, 'f', 1, 64)
-
-	chat.renderHeader(agent.Name + " | " + agent.Role + " | " + agent.Model + " | " + temperature)
+	chat.renderAgentHeader(agent)
 
 	if agent_list := chat.View.GetAgentList(); agent_list != nil {
 		agent_list.SetAgents(chat.Session.Agent, chat.Session.GetAgents())
@@ -641,16 +692,11 @@ func (chat *Chat) ViewAgent(name string) {
 
 func (chat *Chat) HireAgent(data map[string]string) (bool, []string) {
 
-	name := strings.TrimSpace(data["name"])
 	role := strings.TrimSpace(data["role"])
 	sandbox := strings.TrimSpace(data["sandbox"])
 	prompt := strings.TrimSpace(data["prompt"])
 
 	errors := make([]string, 0)
-
-	if name == "" || chat.Session.GetAgent(name) != nil {
-		errors = append(errors, "Invalid Agent Name, must be a unique Pseudonym.")
-	}
 
 	if role == "" {
 		errors = append(errors, "Invalid Agent Role.")
@@ -669,7 +715,6 @@ func (chat *Chat) HireAgent(data map[string]string) (bool, []string) {
 	}
 
 	go chat.Session.CallTool("agents.Hire", "Hire", map[string]any{
-		"name":    name,
 		"role":    role,
 		"sandbox": sandbox,
 		"prompt":  prompt,
@@ -767,13 +812,11 @@ func (chat *Chat) ConfirmHireDialog() {
 		return
 	}
 
-	name := fieldValue(fieldset, "name")
 	role := fieldValue(fieldset, "role")
 	sandbox := fieldValue(fieldset, "sandbox")
 	prompt := fieldValue(fieldset, "prompt")
 
 	result, errors := chat.HireAgent(map[string]string{
-		"name":    name,
 		"role":    role,
 		"sandbox": sandbox,
 		"prompt":  prompt,

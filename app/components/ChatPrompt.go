@@ -175,7 +175,8 @@ func (prompt *ChatPrompt) HandleKeyup(event *dom.Event) {
 	key := event.Value.Get("key").String()
 	ctrl := event.Value.Get("ctrlKey").Bool()
 
-	value := prompt.GetValue()
+	raw_value := prompt.GetRawValue()
+	value := strings.TrimSpace(raw_value)
 
 	prompt.Value = value
 	prompt.Command = strings.HasPrefix(value, "/") == true
@@ -234,7 +235,7 @@ func (prompt *ChatPrompt) HandleKeyup(event *dom.Event) {
 		// current parameter while the user is deleting.
 		prompt.Component.FireEventListeners("action", map[string]any{
 			"action":  "change",
-			"value":   value,
+			"value":   raw_value,
 			"suggest": false,
 		})
 
@@ -244,26 +245,30 @@ func (prompt *ChatPrompt) HandleKeyup(event *dom.Event) {
 
 	prompt.Component.FireEventListeners("action", map[string]any{
 		"action":  "change",
-		"value":   value,
+		"value":   raw_value,
 		"suggest": true,
 	})
 
 }
 
-func (prompt *ChatPrompt) GetValue() string {
+func (prompt *ChatPrompt) GetRawValue() string {
 
 	if prompt.textarea != nil {
 
 		value := prompt.textarea.Value.Get("value")
 
 		if !value.IsNull() && !value.IsUndefined() {
-			return strings.TrimSpace(value.String())
+			return value.String()
 		}
 
 	}
 
 	return prompt.Value
 
+}
+
+func (prompt *ChatPrompt) GetValue() string {
+	return strings.TrimSpace(prompt.GetRawValue())
 }
 
 func (prompt *ChatPrompt) SetValue(value string) {
@@ -373,7 +378,7 @@ func (prompt *ChatPrompt) Focus() {
 // completes the current slash-command parameter with the given suggestion.
 func (prompt *ChatPrompt) ApplySuggestion(suggestion map[string]any) {
 
-	value := prompt.GetValue()
+	value := prompt.GetRawValue()
 
 	if strings.HasPrefix(value, "/") == false || strings.Contains(value, " ") == false {
 		return

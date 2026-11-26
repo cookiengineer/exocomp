@@ -196,9 +196,86 @@ body {
 	border-radius: 6px;
 }
 
-/* Match the rule below the TTY header. */
+/* Match the TTY header: three monospace status lines and a rule below. */
+body {
+	--header-height: 77px;
+}
+
 body > header {
 	border-bottom: 1px solid var(--border-base);
+}
+
+header {
+	height: var(--header-height);
+	padding: 8px 16px;
+	align-items: flex-start;
+}
+
+header div:first-of-type {
+	max-width: 50%;
+	line-height: 20px;
+	overflow: hidden;
+}
+
+header div:first-of-type label[data-name="title"] {
+	display: block;
+	max-height: 60px;
+	margin: 0px;
+	padding: 0px;
+	overflow: hidden;
+	color: var(--header-color);
+	font-family: "vera-mono";
+	font-size: 16px;
+	font-weight: normal;
+	line-height: 20px;
+	text-align: left;
+	white-space: pre-wrap;
+}
+
+header ul {
+	flex-shrink: 0;
+	align-self: center;
+}
+
+header div:last-of-type {
+	flex-shrink: 0;
+	align-self: flex-start;
+}
+
+header ul li,
+header ul li:first-of-type,
+header ul li:last-of-type,
+header ul li:only-of-type {
+	margin: 0px;
+	padding: 0px;
+	background: transparent;
+	border: 0px;
+	border-radius: 0px;
+}
+
+header ul li a {
+	padding: 4px 8px;
+	color: var(--text-muted);
+	font-family: "vera-mono";
+}
+
+header ul li:hover,
+header ul li[data-state="active"] {
+	background: transparent;
+}
+
+header ul li:hover a {
+	color: var(--main-color);
+}
+
+header ul li[data-state="active"] a {
+	color: var(--accent);
+	font-weight: bold;
+}
+
+/* The fixed main area starts below the taller TTY header. */
+main {
+	top: var(--header-height);
 }
 
 /* TTY dialogs use the article surface with an info-colored title. */

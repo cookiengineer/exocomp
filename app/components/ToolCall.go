@@ -93,14 +93,35 @@ func (popover *ToolCall) SetPrompt(prompt string, suggest bool) {
 		description string
 	}
 
+	name := strings.TrimPrefix(tool_command, "/")
 	tool_suggestions := make([]labeled, 0)
 
+	// NOTE: An exact tool name wins over tools that only share the prefix,
+	// such as files.Read and files.ReadSymbol.
 	for _, schema := range popover.Tools {
 
-		label := "/" + schema.Function.Name
+		if schema.Function.Name == name {
 
-		if strings.HasPrefix(label, tool_command) == true {
-			tool_suggestions = append(tool_suggestions, labeled{label: label, description: schema.Function.Description})
+			tool_suggestions = append(tool_suggestions, labeled{
+				label:       "/" + schema.Function.Name,
+				description: schema.Function.Description,
+			})
+
+			break
+		}
+
+	}
+
+	if len(tool_suggestions) == 0 {
+
+		for _, schema := range popover.Tools {
+
+			label := "/" + schema.Function.Name
+
+			if strings.HasPrefix(label, tool_command) == true {
+				tool_suggestions = append(tool_suggestions, labeled{label: label, description: schema.Function.Description})
+			}
+
 		}
 
 	}
@@ -132,8 +153,6 @@ func (popover *ToolCall) SetPrompt(prompt string, suggest bool) {
 			"label":       tool_suggestions[0].label,
 			"description": tool_suggestions[0].description,
 		})}
-
-		name := strings.TrimPrefix(tool_command, "/")
 
 		var schema *app_schemas.Tool = nil
 
