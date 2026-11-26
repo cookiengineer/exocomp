@@ -131,7 +131,7 @@
 		"type": "function",
 		"function": {
 			"name": "requirements.Signoff",
-			"description": "Mark a previously defined requirement as implemented, after verifying that its symbol is present in the file. Only the planner agent may sign off requirements.",
+			"description": "Mark a previously defined requirement as implemented, after verifying that its symbol is present in the file. Only the software-lead agent may sign off requirements.",
 			"parameters": {
 				"type": "object",
 				"properties": {

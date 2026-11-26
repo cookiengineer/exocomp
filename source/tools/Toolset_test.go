@@ -6,6 +6,7 @@ import "exocomp/tools/assets"
 import "exocomp/tools/bugs"
 import "exocomp/tools/changelog"
 import "exocomp/tools/containers"
+import "exocomp/tools/facts"
 import "exocomp/tools/files"
 import "exocomp/tools/findings"
 import "exocomp/tools/humans"
@@ -26,6 +27,7 @@ func TestToolSchemas_DoNotMentionInternalState(t *testing.T) {
 		bugs.BugsSchema,
 		changelog.ChangelogSchema,
 		containers.ContainersSchema,
+		facts.FactsSchema,
 		files.FilesSchema,
 		findings.FindingsSchema,
 		humans.HumansSchema,
@@ -56,7 +58,7 @@ func TestToolSchemas_DoNotMentionInternalState(t *testing.T) {
 
 }
 
-func TestToolset_RegistersAssetsAndFindingsImport(t *testing.T) {
+func TestToolset_RegistersStateTools(t *testing.T) {
 
 	playground := t.TempDir()
 
@@ -68,7 +70,7 @@ func TestToolset_RegistersAssetsAndFindingsImport(t *testing.T) {
 		false,
 		nil,
 		nil,
-		[]string{"assets.Add", "assets.Import", "findings.Import"},
+		[]string{"assets.Add", "assets.Import", "facts.Add", "findings.Import"},
 		"tester",
 		nil,
 	)
@@ -93,6 +95,10 @@ func TestToolset_RegistersAssetsAndFindingsImport(t *testing.T) {
 
 	if names["findings"] == false {
 		t.Errorf("Expected findings tool to be registered")
+	}
+
+	if names["facts"] == false {
+		t.Errorf("Expected facts tool to be registered")
 	}
 
 }

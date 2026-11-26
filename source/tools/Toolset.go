@@ -5,6 +5,7 @@ import "exocomp/tools/assets"
 import "exocomp/tools/bugs"
 import "exocomp/tools/changelog"
 import "exocomp/tools/containers"
+import "exocomp/tools/facts"
 import "exocomp/tools/files"
 import "exocomp/tools/findings"
 import "exocomp/tools/humans"
@@ -76,6 +77,9 @@ func Toolset(
 
 		case "containers":
 			tool = containers.NewContainers(allowed_methods, playground, sandbox, allowed_images)
+
+		case "facts":
+			tool = facts.NewFacts(allowed_methods, playground, sandbox, agent_name)
 
 		case "files":
 			tool = files.NewFilesWithCapabilities(allowed_methods, playground, sandbox, capabilities)

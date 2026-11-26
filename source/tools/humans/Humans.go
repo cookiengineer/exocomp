@@ -446,7 +446,7 @@ func (tool *Humans) AskPermission(reason string, capabilities []types.Capability
 }
 
 // NOTE: Await blocks until the human answered the question. This mirrors
-// agents.Await deliberately: the planner model would otherwise poll in a hot
+// agents.Wait deliberately: the software-lead model would otherwise poll in a hot
 // loop and blow up its limited context window with identical "still waiting"
 // tool messages. The lifecycle guarantees the done channel always closes
 // (answer received -> Answer() -> close, or timeout -> watchQuestion ->
