@@ -90,6 +90,29 @@ func main() {
 					"Labels": map[string]string{
 						"io.exocomp.sandbox": label,
 					},
+					"ExposedPorts": map[string]any{
+						"8080/tcp": map[string]any{},
+					},
+				},
+				"HostConfig": map[string]any{
+					"NetworkMode": "bridge",
+				},
+				"NetworkSettings": map[string]any{
+					"Networks": map[string]any{
+						"bridge": map[string]any{
+							"IPAddress": "10.88.0.2",
+							"Gateway":   "10.88.0.1",
+							"NetworkID": "network1",
+						},
+					},
+				},
+				"Mounts": []map[string]any{
+					{
+						"Type":        "bind",
+						"Destination": "/workspace",
+						"Mode":        "z",
+						"RW":          true,
+					},
 				},
 			},
 		})
