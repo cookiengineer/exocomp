@@ -2,14 +2,14 @@
 	{
 		"type": "function",
 		"function": {
-			"name": "jobs.Start",
-			"description": "Start a detached long-running command. Host commands use an allowed program; container commands run inside an existing sandbox container. Returns a job ID.",
+			"name": "processes.Start",
+			"description": "Start a detached long-running host program. The program must be allowed for this agent. Returns a process ID.",
 			"parameters": {
 				"type": "object",
 				"properties": {
 					"program": {
 						"type": "string",
-						"description": "Host program or container command to execute, e.g. \"nuclei\" or \"sh\"."
+						"description": "Allowed host program to execute, e.g. \"nuclei\" or \"nmap\"."
 					},
 					"arguments": {
 						"type": "array",
@@ -17,16 +17,12 @@
 						"description": "Optional array of string arguments.",
 						"default": []
 					},
-					"container": {
-						"type": "string",
-						"description": "Optional container name. When set, the command runs inside that sandbox container."
-					},
 					"ttl_seconds": {
 						"type": "integer",
 						"minimum": 1,
 						"maximum": 86400,
 						"default": 3600,
-						"description": "Maximum job lifetime before the job is stopped. Defaults to 3600 seconds."
+						"description": "Maximum process lifetime before the process is stopped. Defaults to 3600 seconds."
 					}
 				},
 				"required": ["program"]
@@ -36,8 +32,8 @@
 	{
 		"type": "function",
 		"function": {
-			"name": "jobs.List",
-			"description": "List jobs in this sandbox with owner, kind, status, program and TTL.",
+			"name": "processes.List",
+			"description": "List background processes in this sandbox with owner, status, program and TTL.",
 			"parameters": {
 				"type": "object",
 				"properties": {},
@@ -48,14 +44,14 @@
 	{
 		"type": "function",
 		"function": {
-			"name": "jobs.Stat",
-			"description": "Return one job as structured JSON, including PID, exit code and timestamps.",
+			"name": "processes.Stat",
+			"description": "Return one process as structured JSON, including PID, exit code and timestamps.",
 			"parameters": {
 				"type": "object",
 				"properties": {
 					"id": {
 						"type": "string",
-						"description": "Job identifier, e.g. \"job_4a91c2e0\"."
+						"description": "Process identifier, e.g. \"prc_4a91c2e0\"."
 					}
 				},
 				"required": ["id"]
@@ -65,14 +61,14 @@
 	{
 		"type": "function",
 		"function": {
-			"name": "jobs.Logs",
-			"description": "Read a segment of a job's output log.",
+			"name": "processes.Logs",
+			"description": "Read a segment of a process's output log.",
 			"parameters": {
 				"type": "object",
 				"properties": {
 					"id": {
 						"type": "string",
-						"description": "Job identifier."
+						"description": "Process identifier."
 					},
 					"offset": {
 						"type": "integer",
@@ -95,14 +91,14 @@
 	{
 		"type": "function",
 		"function": {
-			"name": "jobs.Stop",
-			"description": "Stop a running job. By default sends SIGTERM; use force=true to send SIGKILL.",
+			"name": "processes.Stop",
+			"description": "Stop a running process. By default sends SIGTERM; use force=true to send SIGKILL.",
 			"parameters": {
 				"type": "object",
 				"properties": {
 					"id": {
 						"type": "string",
-						"description": "Job identifier."
+						"description": "Process identifier."
 					},
 					"force": {
 						"type": "boolean",
@@ -117,14 +113,14 @@
 	{
 		"type": "function",
 		"function": {
-			"name": "jobs.Remove",
-			"description": "Stop a running job if needed and remove its metadata and logs.",
+			"name": "processes.Remove",
+			"description": "Stop a running process if needed and remove its metadata and logs.",
 			"parameters": {
 				"type": "object",
 				"properties": {
 					"id": {
 						"type": "string",
-						"description": "Job identifier."
+						"description": "Process identifier."
 					}
 				},
 				"required": ["id"]

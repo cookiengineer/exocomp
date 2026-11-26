@@ -36,6 +36,7 @@ source/
   tools/         Toolset wiring and one package per tool
     agents/        agents.*        contractor lifecycle and profile switch
     assets/        assets.*        recon asset inventory
+    browser/       browser.*       headless Chromium and cookie sessions
     bugs/          bugs.*          discovered bug reports
     changelog/     changelog.*     development changelog
     containers/    containers.*    podman containers
@@ -43,6 +44,7 @@ source/
     files/         files.*         sandboxed file and folder access
     findings/      findings.*      findings, evidence and reports
     humans/        humans.*        questions and capabilities
+    processes/          processes.*          detached long-running commands
     programs/      programs.*      installed program execution
     requirements/  requirements.*  implementation specifications
     shell/         shell.*         interactive PTY sessions
@@ -247,6 +249,28 @@ Container isolation is enforced by the tool:
 - Podman output that reaches the model goes through `utils/podman`'s
   `sanitizeError`, so host paths and raw runtime errors are not leaked.
 
+
+### State Workflow
+
+The state stores are deliberately separate:
+
+| Store | Use |
+|:--|:--|
+| `assets` | Entities that exist: hosts, URLs, endpoints, services and certificates. |
+| `facts` | Observations, negative results, constraints, hypotheses, tooling limits and scope notes. Facts have a `kind`. |
+| `findings` | Vulnerability claims with severity, `vuln_class`, evidence and a verification status. |
+| `processes` | Detached execution metadata and logs. |
+| `browser` | Browser sessions, cookies, page state and recent network requests. |
+
+Rules:
+
+- A vulnerability claim belongs in `findings`, never in `facts`.
+- An observation or negative result belongs in `facts`, never in `findings`.
+- Use `facts`-to-`findings` links for context; do not duplicate the finding text in a fact.
+- `webscanner`, `threathunter` and `exploiter` create candidate findings and bind evidence. They do not call `findings.Verify`, `findings.Retest` or `findings.Update`.
+- `reproducer` is the independent verifier. It reproduces the finding, verifies or retests it, merges duplicate findings and confirms facts.
+- `pentest-lead` reviews findings, merges remaining duplicates, reports and exports the result.
+
 ## JSONL Protocol
 
 A hired agent runs `exocomp-agent` and talks to its parent through line-delimited
@@ -347,19 +371,34 @@ registers them on the `Session` keyed by namespace (the part before the first
   assets) resolve paths through `utils_sandbox.ResolvePath` and
   `utils_sandbox.SanitizePath`.
 - `containers.*` mounts only the agent sandbox and scopes every container to the
-  sandbox label. `podman` must not be added to `allowed-programs`, otherwise
-  `programs.Execute` could bypass these checks.
+  sandbox label. `containers.Pull` is limited to allowed images;
+  `containers.Inspect` returns container-side network, port and mount data
+  without host paths. There is no push or port-publishing API. `podman` must not
+  be added to `allowed-programs`, otherwise `programs.Execute` could bypass these
+  checks.
 - `findings.*` stores one JSON file per finding plus an index under
   `<playground>/.exocomp/findings/`. Evidence artifacts live under
   `<playground>/.exocomp/evidence/<finding-id>/` with SHA-256 hashes. Inline
   evidence is redacted and capped; artifact contents are never returned through
-  the tool. `findings.Import` parses nuclei JSONL artifacts and creates candidate
-  findings. `findings.Export` copies findings, evidence, reports or stored scan
-  artifacts into `./work`.
+  the tool. Findings carry a `vuln_class` and a deduplication key based on the
+  class, endpoint, parameter and assets. `findings.Add` and `findings.Import`
+  reuse an existing candidate or verified finding instead of creating
+  duplicates. `findings.Duplicates` lists duplicate groups and `findings.Merge`
+  merges their evidence and fields into a primary finding. `findings.Import`
+  parses nuclei JSONL artifacts and creates candidate findings. `findings.Export`
+  copies findings, evidence, reports or stored scan artifacts into `./work`.
 - `facts.*` stores observations, negative results and constraints under
   `<playground>/.exocomp/facts/index.json`. Observed facts require evidence;
-  inferred and unverified facts do not. The store is append-only and separate
+  inferred and unverified facts do not. Facts have a kind (`observation`,
+  `negative`, `constraint`, `hypothesis`, `tooling`, `scope`) and are separate
   from assets and findings.
+- `browser.*` starts headless Chromium through the DevTools protocol. Browser
+  sessions expose navigation, JavaScript evaluation, clicks, typing, network
+  observations, structured HTTP requests using the browser cookie jar, and
+  Netscape `cookies.txt` import/export for CLI tools.
+- `processes.*` starts detached host programs with output logs and TTLs. `programs.Execute` is for short synchronous commands, `shell.*` is
+  for interactive PTYs, and `containers.Execute` is for synchronous container
+  commands. Container commands are not started through `processes`.
 - State stores use a per-store advisory lock and atomic file replacement so
   multiple agent processes can write the same playground concurrently without
   losing assets, findings or facts.
@@ -457,6 +496,8 @@ request/response loop:
 | `utils/capabilities` | Capability validation, normalization, canonical paths, path and network matching, and the capability `Set`. |
 | `utils/chat` | Tool-call `Arguments` accessors, tool-call discovery, retry and token-estimation helpers. |
 | `utils/findings` | Finding, asset and fact IDs, text limits, redaction, sorting, query matching, evidence storage, index persistence, state locks and report rendering. |
+| `utils/chromium` | Chromium discovery, DevTools protocol transport, cookie conversion and HTTP requests. |
+| `utils/execution` | Shared program allowlist, argument sanitization and sandbox command preparation. |
 | `utils/fs` | Atomic file replacement and cross-process advisory locks. |
 | `utils/http` | MIME content types and the HTTP handler helper. |
 | `utils/sandbox` | Sandbox path validation and process execution. |

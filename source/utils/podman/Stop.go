@@ -4,7 +4,7 @@ import "time"
 
 func Stop(name string) error {
 
-	_, err := execute([]string{"stop", name}, 30*time.Second, 0, name, "")
+	_, err := runPodman([]string{"stop", name}, 30*time.Second, 0, name, "")
 
 	return err
 

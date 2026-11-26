@@ -1,15 +1,15 @@
-package jobs
+package processes
 
 import "crypto/rand"
 import "encoding/hex"
 
-func generateJobID() string {
+func generateProcessID() string {
 
 	buffer := make([]byte, 4)
 	_, err := rand.Read(buffer)
 
 	if err == nil {
-		return "job_" + hex.EncodeToString(buffer)
+		return "prc_" + hex.EncodeToString(buffer)
 	} else {
 		return ""
 	}

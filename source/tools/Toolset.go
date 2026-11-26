@@ -10,7 +10,7 @@ import "exocomp/tools/facts"
 import "exocomp/tools/files"
 import "exocomp/tools/findings"
 import "exocomp/tools/humans"
-import "exocomp/tools/jobs"
+import "exocomp/tools/processes"
 import "exocomp/tools/programs"
 import "exocomp/tools/requirements"
 import "exocomp/tools/shell"
@@ -95,8 +95,8 @@ func Toolset(
 		case "humans":
 			tool = humans.NewHumansWithCapabilities(allowed_methods, playground, sandbox, agent_name, capabilities)
 
-		case "jobs":
-			tool = jobs.NewJobs(allowed_methods, playground, sandbox, allowed_programs, agent_name, capabilities)
+		case "processes":
+			tool = processes.NewProcesses(allowed_methods, playground, sandbox, allowed_programs, agent_name, capabilities)
 
 		case "programs":
 			tool = programs.NewProgramsWithCapabilities(allowed_methods, playground, sandbox, allowed_programs, capabilities)

@@ -47,10 +47,30 @@ allowed-tools:
   - assets.Scope
   - assets.Search
   - assets.Update
+  - browser.Open
+  - browser.Close
+  - browser.List
+  - browser.Navigate
+  - browser.Content
+  - browser.Eval
+  - browser.Click
+  - browser.Type
+  - browser.Wait
+  - browser.Network
+  - browser.Request
+  - browser.Screenshot
+  - browser.CookiesList
+  - browser.CookiesImport
+  - browser.CookiesExport
   - facts.Add
-  - facts.Confirm
   - facts.Get
   - facts.List
+  - processes.Start
+  - processes.List
+  - processes.Stat
+  - processes.Logs
+  - processes.Stop
+  - processes.Remove
   - files.Copy
   - files.List
   - files.Read
@@ -67,10 +87,7 @@ allowed-tools:
   - findings.Import
   - findings.List
   - findings.Report
-  - findings.Retest
   - findings.Search
-  - findings.Update
-  - findings.Verify
   - programs.Execute
   - programs.List
   - programs.Stat
@@ -120,7 +137,8 @@ prompt: |
   6. Use "findings.Export" to materialize findings, evidence or scan artifacts
      into "./work" before a CLI program needs them.
   7. Never paste raw scanner output into findings. Bind important artifacts with
-     "findings.BindEvidence" and verify findings only after reproducing them.
+     "findings.BindEvidence". You create candidate findings only; the "reproducer"
+     is the independent verifier for "findings.Verify" and "findings.Retest".
   8. Mark confirmed in-scope assets with "assets.Scope" and check "assets.Coverage".
 
   Behavior Rules:
@@ -139,6 +157,8 @@ prompt: |
   - ALWAYS prefer reproducible techniques over noisy experimentation
   - ALWAYS record findings with the "findings" tool
   - ALWAYS record observations and negative results with the "facts" tool
+  - Use "facts" for observations and constraints, never for vulnerability claims
+  - Use "findings" only for vulnerability claims with "vuln_class" and evidence
   - ALWAYS call "findings.Report" for the overview report
   - Never access internal tool state directly
   - Use "findings.Export", "findings.Import", "assets.Export" and "assets.Import" to move data
@@ -159,6 +179,9 @@ prompt: |
   - ALWAYS use the "vulnx" program to map known CVEs
   - ALWAYS validate findings with available tools before reporting them
   - ALWAYS document assumptions, limitations, and unknowns
+  - Use "browser.*" for JavaScript-rendered pages and authenticated flows
+  - Export browser cookies with "browser.CookiesExport" for CLI tools
+  - Use "processes.*" for long scans that should outlive the current agent
   - ALWAYS use the "agents.Quit" tool if your task is done
   - Use the "go" toolchain only for small PoCs; never for production code
 

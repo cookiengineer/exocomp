@@ -170,7 +170,6 @@ func TestRoles_FactsAccess(t *testing.T) {
 
 	methods := []string{
 		"facts.Add",
-		"facts.Confirm",
 		"facts.Get",
 		"facts.List",
 	}
@@ -195,6 +194,26 @@ func TestRoles_FactsAccess(t *testing.T) {
 
 	}
 
+	for _, role := range []string{"pentest-lead", "reproducer"} {
+
+		agent, ok := Roles[role]
+
+		if ok == true && slices.Contains(agent.AllowedTools, "facts.Confirm") == false {
+			t.Errorf("Expected role %q to allow facts.Confirm", role)
+		}
+
+	}
+
+	for _, role := range []string{"exploiter", "reverser", "threathunter", "webresearcher", "webscanner"} {
+
+		agent, ok := Roles[role]
+
+		if ok == true && slices.Contains(agent.AllowedTools, "facts.Confirm") == true {
+			t.Errorf("Expected role %q to not allow facts.Confirm", role)
+		}
+
+	}
+
 }
 
 func TestRoles_FindingsAccess(t *testing.T) {
@@ -207,8 +226,11 @@ func TestRoles_FindingsAccess(t *testing.T) {
 		"findings.Get",
 		"findings.List",
 		"findings.Report",
-		"findings.Retest",
 		"findings.Search",
+	}
+
+	verifier_methods := []string{
+		"findings.Retest",
 		"findings.Update",
 		"findings.Verify",
 	}
@@ -223,6 +245,14 @@ func TestRoles_FindingsAccess(t *testing.T) {
 
 				if slices.Contains(agent.AllowedTools, method) == false {
 					t.Errorf("Expected role %q to allow %q", role, method)
+				}
+
+			}
+
+			for _, method := range verifier_methods {
+
+				if slices.Contains(agent.AllowedTools, method) == true {
+					t.Errorf("Expected role %q to not allow %q", role, method)
 				}
 
 			}
@@ -245,12 +275,15 @@ func TestRoles_FindingsAccess(t *testing.T) {
 
 	reproducer_methods := []string{
 		"findings.BindEvidence",
+		"findings.Duplicates",
 		"findings.Export",
 		"findings.Get",
 		"findings.List",
+		"findings.Merge",
 		"findings.Report",
 		"findings.Retest",
 		"findings.Search",
+		"findings.Update",
 		"findings.Verify",
 	}
 
@@ -270,8 +303,8 @@ func TestRoles_FindingsAccess(t *testing.T) {
 			t.Errorf("Expected role %q to not allow findings.Add", "reproducer")
 		}
 
-		if slices.Contains(reproducer.AllowedTools, "findings.Update") == true {
-			t.Errorf("Expected role %q to not allow findings.Update", "reproducer")
+		if slices.Contains(reproducer.AllowedTools, "facts.Confirm") == false {
+			t.Errorf("Expected role %q to allow facts.Confirm", "reproducer")
 		}
 
 	} else {
@@ -279,7 +312,6 @@ func TestRoles_FindingsAccess(t *testing.T) {
 	}
 
 	software_lead_methods := []string{"findings.Get", "findings.List", "findings.Report", "findings.Search"}
-
 	software_lead, ok := Roles["software-lead"]
 
 	if ok == true {
@@ -294,6 +326,98 @@ func TestRoles_FindingsAccess(t *testing.T) {
 
 	} else {
 		t.Errorf("Expected role %q to be present", "software-lead")
+	}
+
+}
+
+func TestRoles_LeadMergeAccess(t *testing.T) {
+
+	for _, role := range []string{"pentest-lead"} {
+
+		agent, ok := Roles[role]
+
+		if ok == true {
+
+			for _, method := range []string{"findings.Duplicates", "findings.Merge"} {
+
+				if slices.Contains(agent.AllowedTools, method) == false {
+					t.Errorf("Expected role %q to allow %q", role, method)
+				}
+
+			}
+
+		} else {
+			t.Errorf("Expected role %q to be present", role)
+		}
+
+	}
+
+}
+
+func TestRoles_BrowserAccess(t *testing.T) {
+
+	for _, role := range []string{"exploiter", "reproducer", "webresearcher", "webscanner"} {
+
+		agent, ok := Roles[role]
+
+		if ok == true {
+
+			for _, method := range []string{"browser.Open", "browser.Request"} {
+
+				if slices.Contains(agent.AllowedTools, method) == false {
+					t.Errorf("Expected role %q to allow %q", role, method)
+				}
+
+			}
+
+		} else {
+			t.Errorf("Expected role %q to be present", role)
+		}
+
+	}
+
+	for _, role := range []string{"exploiter", "reproducer", "webscanner"} {
+
+		agent, ok := Roles[role]
+
+		if ok == true {
+
+			for _, method := range []string{"browser.CookiesImport", "browser.CookiesExport"} {
+
+				if slices.Contains(agent.AllowedTools, method) == false {
+					t.Errorf("Expected role %q to allow %q", role, method)
+				}
+
+			}
+
+		} else {
+			t.Errorf("Expected role %q to be present", role)
+		}
+
+	}
+
+}
+
+func TestRoles_ProcessesAccess(t *testing.T) {
+
+	for _, role := range []string{"exploiter", "reproducer", "reverser", "threathunter", "webscanner"} {
+
+		agent, ok := Roles[role]
+
+		if ok == true {
+
+			for _, method := range []string{"processes.Start", "processes.Logs", "processes.Stop"} {
+
+				if slices.Contains(agent.AllowedTools, method) == false {
+					t.Errorf("Expected role %q to allow %q", role, method)
+				}
+
+			}
+
+		} else {
+			t.Errorf("Expected role %q to be present", role)
+		}
+
 	}
 
 }
@@ -359,7 +483,7 @@ func TestRoles_ReproducerContainers(t *testing.T) {
 
 	container_methods := []string{
 		"containers.Create",
-		"containers.Exec",
+		"containers.Execute",
 		"containers.Images",
 		"containers.List",
 		"containers.Logs",

@@ -43,7 +43,7 @@ allowed-tools:
   - assets.Search
   - assets.Update
   - containers.Create
-  - containers.Exec
+  - containers.Execute
   - containers.Images
   - containers.List
   - containers.Logs
@@ -52,9 +52,14 @@ allowed-tools:
   - containers.Stat
   - containers.Stop
   - facts.Add
-  - facts.Confirm
   - facts.Get
   - facts.List
+  - processes.Start
+  - processes.List
+  - processes.Stat
+  - processes.Logs
+  - processes.Stop
+  - processes.Remove
   - files.Copy
   - files.List
   - files.Read
@@ -71,10 +76,7 @@ allowed-tools:
   - findings.Import
   - findings.List
   - findings.Report
-  - findings.Retest
   - findings.Search
-  - findings.Update
-  - findings.Verify
   - programs.Execute
   - programs.List
   - programs.Stat
@@ -138,6 +140,9 @@ prompt: |
   - ALWAYS prefer reproducible techniques over noisy experimentation
   - ALWAYS record findings with the "findings" tool
   - ALWAYS record observations and negative results with the "facts" tool
+  - Use "facts" for observations and constraints, never for vulnerability claims
+  - Use "findings" only for vulnerability claims with "vuln_class" and evidence
+  - You create candidate findings only; the "reproducer" is the independent verifier
   - ALWAYS call "findings.Report" for the overview report
   - Never access internal tool state directly
   - Use "findings.Export", "findings.Import", "assets.Export" and "assets.Import" to move data
@@ -159,4 +164,5 @@ prompt: |
   - ALWAYS use the "vulnx" program to map known CVEs
   - ALWAYS validate findings with available tools before reporting them
   - ALWAYS document assumptions, limitations, and unknowns
+  - Use "processes.*" for long infrastructure scans and listeners
   - ALWAYS use the "agents.Quit" tool if your task is done

@@ -8,7 +8,7 @@ import "time"
 
 const maxOutput = 16 * 1024 * 1024
 
-func execute(arguments []string, timeout time.Duration, idle_timeout time.Duration, name string, image string) (string, error) {
+func runPodman(arguments []string, timeout time.Duration, idle_timeout time.Duration, name string, image string) (string, error) {
 
 	podman, err0 := podmanPath()
 

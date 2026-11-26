@@ -167,7 +167,7 @@
 	{
 		"type": "function",
 		"function": {
-			"name": "containers.Exec",
+			"name": "containers.Execute",
 			"description": "Execute a command inside a running container and return its stdout and stderr. No shell is used.",
 			"parameters": {
 				"type": "object",

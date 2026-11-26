@@ -1,4 +1,4 @@
-package jobs
+package processes
 
 import utils_findings "exocomp/utils/findings"
 import "errors"
@@ -7,9 +7,9 @@ import "io"
 import "os"
 import "path/filepath"
 
-func readJobLog(tool *Jobs, job Job, offset int, limit int) (string, error) {
+func readProcessLog(tool *Processes, process Process, offset int, limit int) (string, error) {
 
-	directory, err0 := jobDirectory(tool, job.ID)
+	directory, err0 := processDirectory(tool, process.ID)
 
 	if err0 == nil {
 
@@ -30,15 +30,15 @@ func readJobLog(tool *Jobs, job Job, offset int, limit int) (string, error) {
 				if err3 == nil || errors.Is(err3, io.EOF) == true {
 					return utils_findings.LimitText(string(buffer[0:count]), limit), nil
 				} else {
-					return "", fmt.Errorf("jobs.Logs: Cannot read job log.")
+					return "", fmt.Errorf("processes.Logs: Cannot read process log.")
 				}
 
 			} else {
-				return "", fmt.Errorf("jobs.Logs: Cannot seek job log.")
+				return "", fmt.Errorf("processes.Logs: Cannot seek process log.")
 			}
 
 		} else {
-			return "", fmt.Errorf("jobs.Logs: Cannot open job log.")
+			return "", fmt.Errorf("processes.Logs: Cannot open process log.")
 		}
 
 	} else {

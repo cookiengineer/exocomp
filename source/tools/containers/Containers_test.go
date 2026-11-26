@@ -68,7 +68,7 @@ func readRecordedArguments(t *testing.T) []string {
 
 func TestContainers_Call_ArgumentValidation(t *testing.T) {
 
-	tool, _ := newTestContainers(t, []string{"Create", "Exec", "List", "Logs"}, []string{"alpine:latest"})
+	tool, _ := newTestContainers(t, []string{"Create", "Execute", "List", "Logs"}, []string{"alpine:latest"})
 
 	if tool != nil {
 
@@ -104,7 +104,7 @@ func TestContainers_Call_ArgumentValidation(t *testing.T) {
 			t.Errorf("Expected invalid arguments error, got %v", err4)
 		}
 
-		_, err5 := tool.Call("Exec", map[string]any{"name": "web"})
+		_, err5 := tool.Call("Execute", map[string]any{"name": "web"})
 
 		if err5 == nil {
 			t.Errorf("Expected %v to be not nil", err5)
@@ -499,17 +499,17 @@ func TestContainers_StartStopRemove(t *testing.T) {
 
 func TestContainers_Exec(t *testing.T) {
 
-	tool, _ := newTestContainers(t, []string{"Exec"}, []string{"alpine:latest"})
+	tool, _ := newTestContainers(t, []string{"Execute"}, []string{"alpine:latest"})
 
 	if tool != nil {
 
-		result1, err1 := tool.Exec("web", "sh", []string{"-c", "id"}, "/workspace")
+		result1, err1 := tool.Execute("web", "sh", []string{"-c", "id"}, "/workspace")
 
 		if err1 != nil {
 			t.Errorf("Expected %v to be nil", err1)
 		}
 
-		if strings.Contains(result1, "containers.Exec: podman exec web sh -c id") == false {
+		if strings.Contains(result1, "containers.Execute: podman exec web sh -c id") == false {
 			t.Errorf("Expected exec command line, got %q", result1)
 		}
 
@@ -520,7 +520,7 @@ func TestContainers_Exec(t *testing.T) {
 			t.Errorf("Expected exec arguments, got %q", line)
 		}
 
-		_, err2 := tool.Exec("web", "id", []string{}, "workspace")
+		_, err2 := tool.Execute("web", "id", []string{}, "workspace")
 
 		if err2 == nil {
 			t.Errorf("Expected %v to be not nil", err2)
@@ -529,7 +529,7 @@ func TestContainers_Exec(t *testing.T) {
 		}
 
 		t.Setenv("EXOCOMP_FAKE_PODMAN", "exec-fail")
-		result3, err3 := tool.Exec("web", "id", []string{}, "/workspace")
+		result3, err3 := tool.Execute("web", "id", []string{}, "/workspace")
 
 		if err3 == nil {
 			t.Errorf("Expected %v to be not nil", err3)
@@ -542,7 +542,7 @@ func TestContainers_Exec(t *testing.T) {
 		}
 
 		t.Setenv("EXOCOMP_FAKE_PODMAN", "exec-notfound")
-		_, err4 := tool.Exec("web", "missing", []string{}, "/workspace")
+		_, err4 := tool.Execute("web", "missing", []string{}, "/workspace")
 
 		if err4 == nil {
 			t.Errorf("Expected %v to be not nil", err4)
@@ -599,7 +599,7 @@ func TestContainers_Logs(t *testing.T) {
 
 func TestContainers_Schemas(t *testing.T) {
 
-	methods := []string{"Create", "Exec", "Images", "List", "Logs", "Remove", "Start", "Stat", "Stop"}
+	methods := []string{"Create", "Execute", "Images", "List", "Logs", "Remove", "Start", "Stat", "Stop"}
 	tool := NewContainers(methods, "", "", []string{})
 
 	schemas := tool.Schemas()
@@ -671,7 +671,7 @@ func TestContainers_Integration(t *testing.T) {
 
 	image := "docker.io/library/alpine:latest"
 	name := "exocomp-integration"
-	tool := NewContainers([]string{"Create", "Exec", "List", "Remove", "Stat"}, playground, sandbox, []string{image})
+	tool := NewContainers([]string{"Create", "Execute", "List", "Remove", "Stat"}, playground, sandbox, []string{image})
 
 	if tool != nil {
 
@@ -699,7 +699,7 @@ func TestContainers_Integration(t *testing.T) {
 				t.Errorf("Expected create result, got %q", result1)
 			}
 
-			result2, err3 := tool.Exec(name, "sh", []string{"-c", "echo exocomp-integration"}, "/workspace")
+			result2, err3 := tool.Execute(name, "sh", []string{"-c", "echo exocomp-integration"}, "/workspace")
 
 			if err3 != nil {
 				t.Errorf("Expected %v to be nil", err3)

@@ -1,11 +1,11 @@
-package jobs
+package processes
 
 import "encoding/hex"
 import "strings"
 
-func isJobID(value string) bool {
+func isProcessID(value string) bool {
 
-	if len(value) == 12 && strings.HasPrefix(value, "job_") == true {
+	if len(value) == 12 && strings.HasPrefix(value, "prc_") == true {
 
 		_, err := hex.DecodeString(value[4:])
 

@@ -1,14 +1,12 @@
-package jobs
+package processes
 
 import "exocomp/schemas"
 
-type Job struct {
+type Process struct {
 	ID         string           `json:"id"`
 	Owner      string           `json:"owner"`
-	Kind       string           `json:"kind"`
 	Program    string           `json:"program"`
 	Arguments  []string         `json:"arguments,omitempty"`
-	Container  string           `json:"container,omitempty"`
 	Workdir    string           `json:"workdir,omitempty"`
 	PID        int              `json:"pid,omitempty"`
 	Status     string           `json:"status"`

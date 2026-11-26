@@ -1,4 +1,4 @@
-package jobs
+package processes
 
 import "encoding/json"
 import utils_sandbox "exocomp/utils/sandbox"
@@ -6,9 +6,9 @@ import "fmt"
 import "os"
 import "path/filepath"
 
-func readJobs(tool *Jobs) error {
+func readProcesses(tool *Processes) error {
 
-	directory, err0 := utils_sandbox.ResolvePath(tool.Sandbox, ".jobs")
+	directory, err0 := utils_sandbox.ResolvePath(tool.Playground, filepath.Join(".exocomp", "processes"))
 
 	if err0 == nil {
 
@@ -22,7 +22,7 @@ func readJobs(tool *Jobs) error {
 
 			for _, entry := range entries {
 
-				if entry.IsDir() == false || isJobID(entry.Name()) == false {
+				if entry.IsDir() == false || isProcessID(entry.Name()) == false {
 					continue
 				}
 
@@ -30,11 +30,11 @@ func readJobs(tool *Jobs) error {
 
 				if err2 == nil {
 
-					job := Job{}
-					err3 := json.Unmarshal(buffer, &job)
+					process := Process{}
+					err3 := json.Unmarshal(buffer, &process)
 
-					if err3 == nil && job.ID == entry.Name() {
-						tool.contents[job.ID] = job
+					if err3 == nil && process.ID == entry.Name() {
+						tool.contents[process.ID] = process
 					}
 
 				}
@@ -52,11 +52,11 @@ func readJobs(tool *Jobs) error {
 			return nil
 
 		} else {
-			return fmt.Errorf("jobs.ReadJobs: Cannot read jobs directory.")
+			return fmt.Errorf("processes.ReadProcesses: Cannot read processes directory.")
 		}
 
 	} else {
-		return fmt.Errorf("jobs.ReadJobs: Cannot resolve jobs directory.")
+		return fmt.Errorf("processes.ReadProcesses: Cannot resolve processes directory.")
 	}
 
 }

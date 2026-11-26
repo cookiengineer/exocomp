@@ -3,9 +3,9 @@
 
 # Web UI Problems
 
-- Summary/Details elements are broken, and have nested paddings/offsets.
-- System and Tool messages are rendered wrong
-- User messages need bold "User" label
+- Summary/Details elements are broken and have two borders (from message container, and the summary/details element), and have nested paddings/offsets which they should not have.
+- System and Tool messages are rendered wrong, and need to be rendered correctly
+- User messages need bold "User" label to look like the other message types
 - Header needs to look like Terminal UI, but with Hire Agent button top right
 - Prompt field in footer needs to be reworked to have border on left side
 - Make prompt field have tool call border color when message looks like tool call starting with "/"
@@ -27,10 +27,7 @@
 
 ## Agents Workflow
 
-- [ ] agents.Hire() needs to be more clear for DeepSeek planner model
-- [ ] In manual tests something went wrong with the subprocess' `--prompt` flag. It might
-      be that the `--prompt` parameter for a subagent process doesn't render it then as a
-      `user` role message sent to the LLM/assistant?
+- [ ] agents.Hire() needs to be more clear for DeepSeek software-lead model
 
 ## Tools
 

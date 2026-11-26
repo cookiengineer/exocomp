@@ -11,6 +11,6 @@ func Logs(name string, tail int) (string, error) {
 		name,
 	}
 
-	return execute(arguments, 30*time.Second, 0, name, "")
+	return runPodman(arguments, 30*time.Second, 0, name, "")
 
 }

@@ -2,9 +2,7 @@ package containers
 
 import "exocomp/schemas"
 import utils_podman "exocomp/utils/podman"
-import "crypto/sha256"
 import "fmt"
-import "path/filepath"
 import "slices"
 import "sort"
 import "strings"
@@ -110,7 +108,7 @@ func (tool *Containers) Call(method string, arguments map[string]any) (string, e
 				return "", fmt.Errorf("containers.%s: %s", method, "Invalid parameters.")
 			}
 
-		} else if method == "Exec" {
+		} else if method == "Execute" {
 
 			name, ok1 := arguments["name"].(string)
 			command, ok2 := arguments["command"].(string)
@@ -150,7 +148,7 @@ func (tool *Containers) Call(method string, arguments map[string]any) (string, e
 				args, err1 := tool.parseArguments(arguments["arguments"])
 
 				if err1 == nil {
-					return tool.ExecWithTimeout(name, command, args, workdir, timeout_seconds)
+					return tool.ExecuteWithTimeout(name, command, args, workdir, timeout_seconds)
 				} else {
 					return "", fmt.Errorf("containers.%s: %s", method, err1.Error())
 				}
@@ -422,7 +420,7 @@ func (tool *Containers) Inspect(name string) (string, error) {
 
 }
 
-func (tool *Containers) ExecWithTimeout(name string, command string, arguments []string, workdir string, timeout_seconds int) (string, error) {
+func (tool *Containers) ExecuteWithTimeout(name string, command string, arguments []string, workdir string, timeout_seconds int) (string, error) {
 
 	if tool.isValidName(name) == true {
 
@@ -434,41 +432,41 @@ func (tool *Containers) ExecWithTimeout(name string, command string, arguments [
 
 				if err1 == nil {
 
-					output, err2 := utils_podman.ExecWithTimeout(name, command, arguments, workdir, time.Duration(timeout_seconds)*time.Second)
+					output, err2 := utils_podman.ExecuteWithTimeout(name, command, arguments, workdir, time.Duration(timeout_seconds)*time.Second)
 
 					if err2 == nil {
 
 						command_line := strings.Join(append([]string{command}, arguments...), " ")
 
 						return strings.Join([]string{
-							fmt.Sprintf("containers.Exec: podman exec %s %s", name, command_line),
+							fmt.Sprintf("containers.Execute: podman exec %s %s", name, command_line),
 							output,
 						}, "\n"), nil
 
 					} else {
-						return "", fmt.Errorf("containers.Exec: %s", err2.Error())
+						return "", fmt.Errorf("containers.Execute: %s", err2.Error())
 					}
 
 				} else {
-					return "", fmt.Errorf("containers.Exec: %s", err1.Error())
+					return "", fmt.Errorf("containers.Execute: %s", err1.Error())
 				}
 
 			} else {
-				return "", fmt.Errorf("containers.Exec: Invalid workdir \"%s\".", workdir)
+				return "", fmt.Errorf("containers.Execute: Invalid workdir \"%s\".", workdir)
 			}
 
 		} else {
-			return "", fmt.Errorf("containers.Exec: Invalid command \"%s\".", command)
+			return "", fmt.Errorf("containers.Execute: Invalid command \"%s\".", command)
 		}
 
 	} else {
-		return "", fmt.Errorf("containers.Exec: Invalid container name \"%s\".", name)
+		return "", fmt.Errorf("containers.Execute: Invalid container name \"%s\".", name)
 	}
 
 }
 
-func (tool *Containers) Exec(name string, command string, arguments []string, workdir string) (string, error) {
-	return tool.ExecWithTimeout(name, command, arguments, workdir, 600)
+func (tool *Containers) Execute(name string, command string, arguments []string, workdir string) (string, error) {
+	return tool.ExecuteWithTimeout(name, command, arguments, workdir, 600)
 }
 
 func (tool *Containers) Images() (string, error) {
@@ -755,27 +753,8 @@ func (tool *Containers) isValidName(name string) bool {
 }
 
 func (tool *Containers) label() string {
-
-	sandbox, err0 := filepath.Abs(tool.Sandbox)
-
-	if err0 == nil {
-
-		resolved, err1 := filepath.EvalSymlinks(sandbox)
-
-		if err1 == nil {
-			sandbox = resolved
-		}
-
-	} else {
-		sandbox = filepath.Clean(tool.Sandbox)
-	}
-
-	sum := sha256.Sum256([]byte(sandbox))
-
-	return fmt.Sprintf("%x", sum[0:8])
-
+	return utils_podman.Label(tool.Sandbox)
 }
-
 func (tool *Containers) parseArguments(raw any) ([]string, error) {
 
 	result := make([]string, 0)

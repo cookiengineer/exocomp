@@ -1,4 +1,4 @@
-package jobs
+package processes
 
 import "exocomp/tools/testutil"
 import utils_capabilities "exocomp/utils/capabilities"
@@ -9,7 +9,7 @@ import "strings"
 import "time"
 import "testing"
 
-func newTestJobs(t *testing.T) (*Jobs, string) {
+func newTestProcesses(t *testing.T) (*Processes, string) {
 
 	t.Helper()
 
@@ -20,7 +20,7 @@ func newTestJobs(t *testing.T) (*Jobs, string) {
 		t.Fatalf("Expected %v to be nil", err)
 	}
 
-	tool := NewJobs([]string{
+	tool := NewProcesses([]string{
 		"Start", "List", "Stat", "Logs", "Stop", "Remove",
 	}, playground, sandbox, []string{"sh"}, "Peanut Webscanner", utils_capabilities.NewSet())
 
@@ -28,7 +28,7 @@ func newTestJobs(t *testing.T) (*Jobs, string) {
 
 }
 
-func jobIDFromResult(t *testing.T, result string) string {
+func processIDFromResult(t *testing.T, result string) string {
 
 	t.Helper()
 
@@ -39,28 +39,28 @@ func jobIDFromResult(t *testing.T, result string) string {
 		return result[start+1 : end]
 	}
 
-	t.Fatalf("Expected a job ID in %q", result)
+	t.Fatalf("Expected a process ID in %q", result)
 
 	return ""
 
 }
 
-func TestJobs_StartLogsAndStat(t *testing.T) {
+func TestProcesses_StartLogsAndStat(t *testing.T) {
 
 	testutil.RequireSandbox(t)
 
-	tool, _ := newTestJobs(t)
+	tool, _ := newTestProcesses(t)
 
 	result, err0 := tool.Start(utils_chat.Arguments{
 		"program":   "sh",
-		"arguments": []any{"-c", "echo job-start; sleep 1; echo job-done"},
+		"arguments": []any{"-c", "echo process-start; sleep 1; echo process-done"},
 	})
 
 	if err0 != nil {
 		t.Fatalf("Expected %v to be nil, got %s", err0, result)
 	}
 
-	id := jobIDFromResult(t, result)
+	id := processIDFromResult(t, result)
 	deadline := time.Now().Add(10 * time.Second)
 
 	for time.Now().Before(deadline) == true {
@@ -85,7 +85,7 @@ func TestJobs_StartLogsAndStat(t *testing.T) {
 		t.Fatalf("Expected %v to be nil", err2)
 	}
 
-	if strings.Contains(logs, "job-start") == false || strings.Contains(logs, "job-done") == false {
+	if strings.Contains(logs, "process-start") == false || strings.Contains(logs, "process-done") == false {
 		t.Errorf("Expected both log lines, got %q", logs)
 	}
 
@@ -96,16 +96,16 @@ func TestJobs_StartLogsAndStat(t *testing.T) {
 	}
 
 	if strings.Contains(stat, "\"status\": \"finished\"") == false {
-		t.Errorf("Expected a finished job, got %q", stat)
+		t.Errorf("Expected a finished process, got %q", stat)
 	}
 
 }
 
-func TestJobs_Stop(t *testing.T) {
+func TestProcesses_Stop(t *testing.T) {
 
 	testutil.RequireSandbox(t)
 
-	tool, _ := newTestJobs(t)
+	tool, _ := newTestProcesses(t)
 
 	result, err0 := tool.Start(utils_chat.Arguments{
 		"program":   "sh",
@@ -116,7 +116,7 @@ func TestJobs_Stop(t *testing.T) {
 		t.Fatalf("Expected %v to be nil, got %s", err0, result)
 	}
 
-	id := jobIDFromResult(t, result)
+	id := processIDFromResult(t, result)
 
 	_, err1 := tool.Stop(id, utils_chat.Arguments{"force": true})
 
@@ -131,16 +131,16 @@ func TestJobs_Stop(t *testing.T) {
 	}
 
 	if strings.Contains(stat, "\"status\": \"stopped\"") == false {
-		t.Errorf("Expected a stopped job, got %q", stat)
+		t.Errorf("Expected a stopped process, got %q", stat)
 	}
 
 }
 
-func TestJobs_Remove(t *testing.T) {
+func TestProcesses_Remove(t *testing.T) {
 
 	testutil.RequireSandbox(t)
 
-	tool, _ := newTestJobs(t)
+	tool, _ := newTestProcesses(t)
 
 	result, err0 := tool.Start(utils_chat.Arguments{
 		"program":   "sh",
@@ -151,7 +151,7 @@ func TestJobs_Remove(t *testing.T) {
 		t.Fatalf("Expected %v to be nil, got %s", err0, result)
 	}
 
-	id := jobIDFromResult(t, result)
+	id := processIDFromResult(t, result)
 
 	_, err1 := tool.Remove(id)
 
@@ -162,7 +162,7 @@ func TestJobs_Remove(t *testing.T) {
 	_, err2 := tool.Stat(id)
 
 	if err2 == nil {
-		t.Errorf("Expected the removed job to be missing")
+		t.Errorf("Expected the removed process to be missing")
 	}
 
 }

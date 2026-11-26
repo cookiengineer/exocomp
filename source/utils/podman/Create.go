@@ -27,7 +27,7 @@ func Create(image string, name string, command string, arguments []string, netwo
 
 		podman_arguments = append(podman_arguments, arguments...)
 
-		_, err1 := execute(podman_arguments, 10*time.Minute, 0, name, image)
+		_, err1 := runPodman(podman_arguments, 10*time.Minute, 0, name, image)
 
 		if err1 == nil {
 			return nil

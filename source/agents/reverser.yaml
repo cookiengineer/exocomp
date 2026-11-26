@@ -40,7 +40,7 @@ allowed-tools:
   - changelog.Remove
   - changelog.Search
   - containers.Create
-  - containers.Exec
+  - containers.Execute
   - containers.Images
   - containers.List
   - containers.Logs
@@ -49,9 +49,14 @@ allowed-tools:
   - containers.Stat
   - containers.Stop
   - facts.Add
-  - facts.Confirm
   - facts.Get
   - facts.List
+  - processes.Start
+  - processes.List
+  - processes.Stat
+  - processes.Logs
+  - processes.Stop
+  - processes.Remove
   - files.Copy
   - files.List
   - files.Read
@@ -124,4 +129,5 @@ prompt: |
   - ALWAYS log file changes with the "changelog" tool
   - ALWAYS base translations on observed behavior and local artifacts
   - ALWAYS validate your translation with the "go" or "gcc" toolchain before reporting
+  - Use "processes.*" for long-running analysis commands
   - ALWAYS use the "agents.Quit" tool if your task is done

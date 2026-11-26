@@ -11,7 +11,7 @@ import "exocomp/tools/facts"
 import "exocomp/tools/files"
 import "exocomp/tools/findings"
 import "exocomp/tools/humans"
-import "exocomp/tools/jobs"
+import "exocomp/tools/processes"
 import "exocomp/tools/programs"
 import "exocomp/tools/requirements"
 import "exocomp/tools/shell"
@@ -34,7 +34,7 @@ func TestToolSchemas_DoNotMentionInternalState(t *testing.T) {
 		files.FilesSchema,
 		findings.FindingsSchema,
 		humans.HumansSchema,
-		jobs.JobsSchema,
+		processes.ProcessesSchema,
 		programs.ProgramsSchema,
 		requirements.RequirementsSchema,
 		shell.ShellSchema,
@@ -110,7 +110,7 @@ func TestToolset_RegistersStateTools(t *testing.T) {
 		false,
 		nil,
 		nil,
-		[]string{"assets.Add", "assets.Import", "browser.Open", "facts.Add", "findings.Import", "jobs.Start"},
+		[]string{"assets.Add", "assets.Import", "browser.Open", "facts.Add", "findings.Import", "processes.Start"},
 		"tester",
 		nil,
 	)
@@ -145,8 +145,8 @@ func TestToolset_RegistersStateTools(t *testing.T) {
 		t.Errorf("Expected browser tool to be registered")
 	}
 
-	if names["jobs"] == false {
-		t.Errorf("Expected jobs tool to be registered")
+	if names["processes"] == false {
+		t.Errorf("Expected processes tool to be registered")
 	}
 
 }

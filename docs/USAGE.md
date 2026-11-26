@@ -62,3 +62,26 @@ request. `agents.Fire` is the hard stop.
 
 The software-lead looks for `exocomp-agent` next to its own binary first, then on
 `PATH`. Set `EXOCOMP_AGENT` to override the lookup during development.
+
+## Browser and Session Usage
+
+The `browser` tool requires a locally installed Chromium. It opens headless
+browser sessions over the Chrome DevTools protocol and can exchange cookies with
+CLI tools:
+
+```text
+browser.Open(url="https://target.example/login")
+browser.Type(session_id, "#user", "admin")
+browser.Type(session_id, "#pass", "secret", submit=true)
+browser.CookiesExport(session_id, "./work/sessions/target.cookies.txt")
+programs.Execute("curl", ["-b", "./work/sessions/target.cookies.txt", "https://target.example/admin"])
+```
+
+`browser.Request` uses the same browser cookie jar and User-Agent for structured
+HTTP requests. Use `browser.Network` to see the requests the page made.
+
+## Long-Running Processes
+
+Use `processes.Start` for scans and listeners that outlive the current agent. Use
+`processes.Logs` to read output and `processes.Stop` to terminate the process group. Short
+commands belong in `programs.Execute`; interactive sessions belong in `shell.*`.
