@@ -13,7 +13,7 @@ type Finding struct {
 	Endpoint        string            `json:"endpoint"`
 	Parameter       string            `json:"parameter"`
 	Status          FindingStatus     `json:"status"`
-	Confidence      FindingConfidence `json:"confidence"`
+	Confidence      Confidence        `json:"confidence"`
 	ProofBasis      FindingProofBasis `json:"proof_basis"`
 	Preconditions   string            `json:"preconditions"`
 	Evidence        []FindingEvidence `json:"evidence"`

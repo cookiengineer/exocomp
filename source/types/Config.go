@@ -30,7 +30,7 @@ type Config struct {
 
 func NewConfig(name string, role string, model string, prompt string, temperature float64, playground string, sandbox string, url *net_url.URL, is_debug bool) *Config {
 
-	if role == "planner" && GlobalConfig != nil {
+	if (role == "software-lead" || role == "pentest-lead") && GlobalConfig != nil {
 
 		if name == "" {
 			name = GlobalConfig.Name
@@ -61,7 +61,7 @@ func NewConfig(name string, role string, model string, prompt string, temperatur
 	name = strings.TrimSpace(name)
 	role = strings.TrimSpace(role)
 	model = strings.TrimSpace(model)
-	prompt = utils_fmt.FormatSingleLine(prompt)
+	prompt = utils_fmt.FormatMultiLine(prompt)
 
 	if temperature < 0.0 {
 		temperature = 0.0
@@ -70,7 +70,7 @@ func NewConfig(name string, role string, model string, prompt string, temperatur
 	}
 
 	if role == "" {
-		role = "planner"
+		role = "software-lead"
 	}
 
 	if playground == "" {
@@ -112,7 +112,7 @@ func NewConfig(name string, role string, model string, prompt string, temperatur
 
 	if GlobalConfig != nil {
 
-		if role == "planner" {
+		if role == "software-lead" || role == "pentest-lead" {
 
 			for model, provider := range GlobalConfig.Providers {
 				providers[model] = provider
@@ -492,7 +492,7 @@ func (config *Config) UnmarshalYAML(data []byte) error {
 
 func (config *Config) Update(name string, role string, model string, prompt string, temperature float64) {
 
-	prompt = utils_fmt.FormatSingleLine(prompt)
+	prompt = utils_fmt.FormatMultiLine(prompt)
 
 	if temperature < 0.1 {
 		temperature = 0.1

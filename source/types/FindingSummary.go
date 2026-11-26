@@ -8,7 +8,7 @@ type FindingSummary struct {
 	Severity      FindingSeverity   `json:"severity"`
 	CVSS          float64           `json:"cvss"`
 	Status        FindingStatus     `json:"status"`
-	Confidence    FindingConfidence `json:"confidence"`
+	Confidence    Confidence        `json:"confidence"`
 	ProofBasis    FindingProofBasis `json:"proof_basis"`
 	AssetIDs      []string          `json:"asset_ids"`
 	Endpoint      string            `json:"endpoint"`

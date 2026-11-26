@@ -15,7 +15,7 @@ type Asset struct {
 	Technology []string          `json:"technology,omitempty"`
 	Props      map[string]string `json:"props,omitempty"`
 	Source     string            `json:"source,omitempty"`
-	Confidence FindingConfidence `json:"confidence,omitempty"`
+	Confidence Confidence        `json:"confidence,omitempty"`
 	FirstSeen  schemas.Datetime  `json:"first_seen"`
 	LastSeen   schemas.Datetime  `json:"last_seen"`
 	InScope    bool              `json:"in_scope"`
