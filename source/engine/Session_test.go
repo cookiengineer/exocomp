@@ -17,7 +17,7 @@ import "time"
 func newTestSession() *Session {
 
 	url, _ := net_url.Parse("http://localhost:11434/v1")
-	config := types.NewConfig("Test Agent", "planner", "test-model", "", 0.0, "/tmp/exocomp-test", "/tmp/exocomp-test", url, false)
+	config := types.NewConfig("Test Agent", "software-lead", "test-model", "", 0.0, "/tmp/exocomp-test", "/tmp/exocomp-test", url, false)
 
 	return &Session{
 		Agent: &types.Agent{
@@ -47,7 +47,7 @@ func TestNewSessionHasNoConsoleOutputSinks(t *testing.T) {
 	}
 	agent := &types.Agent{
 		Name:  "Test Agent",
-		Role:  "planner",
+		Role:  "software-lead",
 		Model: "test-model",
 	}
 
@@ -81,8 +81,8 @@ func (tool *stubAgentsTool) Call(method string, arguments map[string]any) (strin
 
 	tool.callCount++
 
-	if method == "Await" {
-		return "", fmt.Errorf("agents.Await: Agent \"X\" is still working ...")
+	if method == "Wait" {
+		return "", fmt.Errorf("agents.Wait: Agent \"X\" is still working ...")
 	}
 
 	return "ok", nil
@@ -98,7 +98,7 @@ func (tool *stubAgentsTool) GetContentIdentifiers() []string {
 }
 
 func (tool *stubAgentsTool) HasMethod(method string) bool {
-	return method == "Await"
+	return method == "Wait"
 }
 
 func (tool *stubAgentsTool) Schemas() []schemas.Tool {
@@ -136,7 +136,7 @@ func TestSession_GetTool_NoDot(t *testing.T) {
 
 }
 
-func TestSession_ReceiveChatResponse_NoAwaitPollingLoop(t *testing.T) {
+func TestSession_ReceiveChatResponse_NoWaitPollingLoop(t *testing.T) {
 
 	session := newTestSession()
 	stub := &stubAgentsTool{}
@@ -152,7 +152,7 @@ func TestSession_ReceiveChatResponse_NoAwaitPollingLoop(t *testing.T) {
 			ID:   "call_1",
 			Type: "function",
 			Function: schemas.ToolCallFunction{
-				Name:         "agents.Await",
+				Name:         "agents.Wait",
 				ArgumentsRaw: json.RawMessage(`{"name":"X"}`),
 			},
 		}},
@@ -165,7 +165,7 @@ func TestSession_ReceiveChatResponse_NoAwaitPollingLoop(t *testing.T) {
 	}
 
 	if stub.callCount != 1 {
-		t.Errorf("Expected the Await tool to be called exactly once, got %d", stub.callCount)
+		t.Errorf("Expected the Wait tool to be called exactly once, got %d", stub.callCount)
 	}
 
 	if transport.calls != 1 {
@@ -274,7 +274,7 @@ func TestSession_ChangesNotifyToolCalls(t *testing.T) {
 	session := newTestSession()
 	session.SetTool(&stubAgentsTool{})
 
-	err := session.CallTool("call_1", "agents", "Await", map[string]any{})
+	err := session.CallTool("call_1", "agents", "Wait", map[string]any{})
 
 	if err != nil {
 

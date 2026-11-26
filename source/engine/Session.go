@@ -270,8 +270,8 @@ func (session *Session) Destroy() {
 		session.Capabilities.Clear()
 	}
 
-	// NOTE: Only backup planner sessions, hired agents are backed up automatically
-	if session.Recovery != nil && session.Agent.Role == "planner" {
+	// NOTE: Only backup coordinator sessions, hired agents are backed up automatically
+	if session.Recovery != nil && agents.IsCoordinatorRole(session.Agent.Role) == true {
 		session.Recovery.BackupSession(session)
 	}
 
@@ -637,10 +637,10 @@ func (session *Session) GetAgent(name string) *types.Agent {
 		if session.Agent != nil {
 
 			session.mutex.RLock()
-			planner_name := session.Agent.Name
+			lead_name := session.Agent.Name
 			agent := (*types.Agent)(nil)
 
-			if name == "" || name == planner_name {
+			if name == "" || name == lead_name {
 				agent = session.Agent.Clone()
 			}
 
@@ -678,10 +678,10 @@ func (session *Session) GetAgentInfo(name string) *types.Agent {
 		if session.Agent != nil {
 
 			session.mutex.RLock()
-			planner_name := session.Agent.Name
+			lead_name := session.Agent.Name
 			agent := (*types.Agent)(nil)
 
-			if name == "" || name == planner_name {
+			if name == "" || name == lead_name {
 				agent = session.Agent.CloneInfo()
 			}
 
@@ -717,10 +717,10 @@ func (session *Session) GetAgentMessages(name string) ([]*schemas.Message, bool)
 		if session.Agent != nil {
 
 			session.mutex.RLock()
-			planner_name := session.Agent.Name
+			lead_name := session.Agent.Name
 			session.mutex.RUnlock()
 
-			if name == "" || name == planner_name {
+			if name == "" || name == lead_name {
 				return session.GetMessages(0), session.IsWaiting()
 			}
 
@@ -1021,7 +1021,7 @@ func (session *Session) ReceiveChatResponse(response schemas.Message) error {
 
 				if err0 == nil && err1 == nil && err2 == nil && err3 == nil {
 
-					// NOTE: agents.Await blocks until the hired agent is finished.
+					// NOTE: agents.Wait blocks until the named agents finish or time out.
 					// NOTE: questions.Ask blocks until the question is answered.
 					// NOTE: questions.Choice blocks until the question is answered.
 					session.CallTool(tool_id, tool_name, tool_method, tool_arguments)
@@ -1030,8 +1030,8 @@ func (session *Session) ReceiveChatResponse(response schemas.Message) error {
 
 			}
 
-			// NOTE: Only backup planner sessions, hired agents are backed up automatically
-			if session.Recovery != nil && session.Agent.Role == "planner" {
+			// NOTE: Only backup coordinator sessions, hired agents are backed up automatically
+			if session.Recovery != nil && agents.IsCoordinatorRole(session.Agent.Role) == true {
 				session.Recovery.BackupSession(session)
 			}
 
@@ -1039,8 +1039,8 @@ func (session *Session) ReceiveChatResponse(response schemas.Message) error {
 
 		} else {
 
-			// NOTE: Only backup planner sessions, hired agents are backed up automatically
-			if session.Recovery != nil && session.Agent.Role == "planner" {
+			// NOTE: Only backup coordinator sessions, hired agents are backed up automatically
+			if session.Recovery != nil && agents.IsCoordinatorRole(session.Agent.Role) == true {
 				session.Recovery.BackupSession(session)
 			}
 

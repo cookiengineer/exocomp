@@ -2,6 +2,7 @@ package engine
 
 import "exocomp/types"
 import utils_fmt "exocomp/utils/fmt"
+import utils_fs "exocomp/utils/fs"
 import "encoding/json"
 import "fmt"
 import "os"
@@ -35,7 +36,7 @@ func (recovery *Recovery) BackupAgent(agent *types.Agent) error {
 
 			if err2 == nil {
 
-				err3 := os.WriteFile(path, bytes, 0666)
+				err3 := utils_fs.WriteFileAtomic(path, bytes, 0600)
 
 				if err3 == nil {
 					return nil
@@ -68,7 +69,7 @@ func (recovery *Recovery) BackupSession(session *Session) error {
 
 		if err2 == nil {
 
-			err3 := os.WriteFile(path, bytes, 0666)
+			err3 := utils_fs.WriteFileAtomic(path, bytes, 0600)
 
 			if err3 == nil {
 
@@ -240,7 +241,7 @@ func (recovery *Recovery) Snapshot(name string, raw any) error {
 
 			if err2 == nil {
 
-				err3 := os.WriteFile(path, bytes, 0666)
+				err3 := utils_fs.WriteFileAtomic(path, bytes, 0600)
 
 				if err3 == nil {
 					return nil
@@ -281,7 +282,7 @@ func (recovery *Recovery) SnapshotBytes(name string, raw []byte) error {
 
 				if err2 == nil {
 
-					err3 := os.WriteFile(path, bytes, 0666)
+					err3 := utils_fs.WriteFileAtomic(path, bytes, 0600)
 
 					if err3 == nil {
 						return nil
