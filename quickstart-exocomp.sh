@@ -20,5 +20,5 @@ quickstart_exocomp() {
 
 }
 
-quickstart_exocomp "planner" "huihui_ai/Qwen3.8-abliterated:27b";
+quickstart_exocomp "software-lead" "huihui_ai/Qwen3.8-abliterated:27b";
 

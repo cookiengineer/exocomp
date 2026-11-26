@@ -8,6 +8,7 @@ import "path/filepath"
 import "slices"
 import "sort"
 import "strings"
+import "time"
 
 type Containers struct {
 	Methods       []string
@@ -35,7 +36,27 @@ func (tool *Containers) Call(method string, arguments map[string]any) (string, e
 
 	if tool.HasMethod(method) == true {
 
-		if method == "Create" {
+		if method == "Pull" {
+
+			image, ok := arguments["image"].(string)
+
+			if ok == true {
+				return tool.Pull(image)
+			} else {
+				return "", fmt.Errorf("containers.%s: Invalid parameter \"image\" is not a string.", method)
+			}
+
+		} else if method == "Inspect" {
+
+			name, ok := arguments["name"].(string)
+
+			if ok == true {
+				return tool.Inspect(name)
+			} else {
+				return "", fmt.Errorf("containers.%s: Invalid parameter \"name\" is not a string.", method)
+			}
+
+		} else if method == "Create" {
 
 			image, ok1 := arguments["image"].(string)
 			name, ok2 := arguments["name"].(string)
@@ -112,10 +133,24 @@ func (tool *Containers) Call(method string, arguments map[string]any) (string, e
 
 				}
 
+				timeout_seconds := 600
+
+				if raw_timeout, ok3 := arguments["timeout_seconds"]; ok3 == true {
+
+					tmp, ok4 := raw_timeout.(float64)
+
+					if ok4 == true && tmp >= 1 && tmp <= 3600 {
+						timeout_seconds = int(tmp)
+					} else {
+						return "", fmt.Errorf("containers.%s: %s", method, "Invalid parameter \"timeout_seconds\" is not between 1 and 3600.")
+					}
+
+				}
+
 				args, err1 := tool.parseArguments(arguments["arguments"])
 
 				if err1 == nil {
-					return tool.Exec(name, command, args, workdir)
+					return tool.ExecWithTimeout(name, command, args, workdir, timeout_seconds)
 				} else {
 					return "", fmt.Errorf("containers.%s: %s", method, err1.Error())
 				}
@@ -289,7 +324,105 @@ func (tool *Containers) Create(image string, name string, command string, argume
 
 }
 
-func (tool *Containers) Exec(name string, command string, arguments []string, workdir string) (string, error) {
+func (tool *Containers) Pull(image string) (string, error) {
+
+	if tool.isAllowedImage(image) == true {
+
+		err0 := utils_podman.Pull(image)
+
+		if err0 == nil {
+			return fmt.Sprintf("containers.Pull: Image \"%s\" pulled.", image), nil
+		} else {
+			return "", fmt.Errorf("containers.Pull: %s", err0.Error())
+		}
+
+	} else {
+		return "", fmt.Errorf("containers.Pull: Invalid image \"%s\": Attempt to use unallowed image.", image)
+	}
+
+}
+
+func (tool *Containers) Inspect(name string) (string, error) {
+
+	if tool.isValidName(name) == true {
+
+		container, err0 := utils_podman.Inspect(name, tool.label())
+
+		if err0 == nil {
+
+			id := container.ID
+
+			if len(id) > 12 {
+				id = id[0:12]
+			}
+
+			image := container.ImageName
+
+			if image == "" {
+				image = container.Config.Image
+			}
+
+			lines := []string{
+				fmt.Sprintf("containers.Inspect: %s", strings.TrimPrefix(container.Name, "/")),
+				fmt.Sprintf("ID: %s", id),
+				fmt.Sprintf("Image: %s", image),
+				fmt.Sprintf("Status: %s", container.State.Status),
+				fmt.Sprintf("Running: %t", container.State.Running),
+				fmt.Sprintf("NetworkMode: %s", container.HostConfig.NetworkMode),
+			}
+
+			network_names := make([]string, 0)
+
+			for network_name := range container.NetworkSettings.Networks {
+				network_names = append(network_names, network_name)
+			}
+
+			sort.Strings(network_names)
+
+			for _, network_name := range network_names {
+
+				network := container.NetworkSettings.Networks[network_name]
+				lines = append(lines, fmt.Sprintf("Network: %s, IP: %s, Gateway: %s", network_name, network.IPAddress, network.Gateway))
+
+			}
+
+			ports := make([]string, 0)
+
+			for port := range container.Config.ExposedPorts {
+				ports = append(ports, port)
+			}
+
+			sort.Strings(ports)
+
+			for _, port := range ports {
+				lines = append(lines, fmt.Sprintf("Port: %s", port))
+			}
+
+			for _, mount := range container.Mounts {
+
+				mode := "ro"
+
+				if mount.RW == true {
+					mode = "rw"
+				}
+
+				lines = append(lines, fmt.Sprintf("Mount: %s (%s, %s)", mount.Destination, mount.Type, mode))
+
+			}
+
+			return strings.Join(lines, "\n"), nil
+
+		} else {
+			return "", fmt.Errorf("containers.Inspect: %s", err0.Error())
+		}
+
+	} else {
+		return "", fmt.Errorf("containers.Inspect: Invalid container name \"%s\".", name)
+	}
+
+}
+
+func (tool *Containers) ExecWithTimeout(name string, command string, arguments []string, workdir string, timeout_seconds int) (string, error) {
 
 	if tool.isValidName(name) == true {
 
@@ -301,7 +434,7 @@ func (tool *Containers) Exec(name string, command string, arguments []string, wo
 
 				if err1 == nil {
 
-					output, err2 := utils_podman.Exec(name, command, arguments, workdir)
+					output, err2 := utils_podman.ExecWithTimeout(name, command, arguments, workdir, time.Duration(timeout_seconds)*time.Second)
 
 					if err2 == nil {
 
@@ -332,6 +465,10 @@ func (tool *Containers) Exec(name string, command string, arguments []string, wo
 		return "", fmt.Errorf("containers.Exec: Invalid container name \"%s\".", name)
 	}
 
+}
+
+func (tool *Containers) Exec(name string, command string, arguments []string, workdir string) (string, error) {
+	return tool.ExecWithTimeout(name, command, arguments, workdir, 600)
 }
 
 func (tool *Containers) Images() (string, error) {

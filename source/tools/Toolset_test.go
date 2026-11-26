@@ -3,6 +3,7 @@ package tools
 import "exocomp/schemas"
 import "exocomp/tools/agents"
 import "exocomp/tools/assets"
+import "exocomp/tools/browser"
 import "exocomp/tools/bugs"
 import "exocomp/tools/changelog"
 import "exocomp/tools/containers"
@@ -10,6 +11,7 @@ import "exocomp/tools/facts"
 import "exocomp/tools/files"
 import "exocomp/tools/findings"
 import "exocomp/tools/humans"
+import "exocomp/tools/jobs"
 import "exocomp/tools/programs"
 import "exocomp/tools/requirements"
 import "exocomp/tools/shell"
@@ -24,6 +26,7 @@ func TestToolSchemas_DoNotMentionInternalState(t *testing.T) {
 	schema_groups := [][]schemas.Tool{
 		agents.AgentsSchema,
 		assets.AssetsSchema,
+		browser.BrowserSchema,
 		bugs.BugsSchema,
 		changelog.ChangelogSchema,
 		containers.ContainersSchema,
@@ -31,6 +34,7 @@ func TestToolSchemas_DoNotMentionInternalState(t *testing.T) {
 		files.FilesSchema,
 		findings.FindingsSchema,
 		humans.HumansSchema,
+		jobs.JobsSchema,
 		programs.ProgramsSchema,
 		requirements.RequirementsSchema,
 		shell.ShellSchema,
@@ -58,6 +62,42 @@ func TestToolSchemas_DoNotMentionInternalState(t *testing.T) {
 
 }
 
+func TestToolset_PreservesCamelCaseMethods(t *testing.T) {
+
+	playground := t.TempDir()
+	registered := Toolset(
+		playground,
+		playground,
+		"test-model",
+		nil,
+		false,
+		nil,
+		nil,
+		[]string{"findings.BindEvidence", "files.WriteSymbol"},
+		"tester",
+		nil,
+	)
+
+	found := make(map[string]bool)
+
+	for _, tool := range registered {
+
+		for _, schema := range tool.Schemas() {
+			found[schema.Function.Name] = true
+		}
+
+	}
+
+	if found["findings.BindEvidence"] == false {
+		t.Errorf("Expected findings.BindEvidence to be registered")
+	}
+
+	if found["files.WriteSymbol"] == false {
+		t.Errorf("Expected files.WriteSymbol to be registered")
+	}
+
+}
+
 func TestToolset_RegistersStateTools(t *testing.T) {
 
 	playground := t.TempDir()
@@ -70,7 +110,7 @@ func TestToolset_RegistersStateTools(t *testing.T) {
 		false,
 		nil,
 		nil,
-		[]string{"assets.Add", "assets.Import", "facts.Add", "findings.Import"},
+		[]string{"assets.Add", "assets.Import", "browser.Open", "facts.Add", "findings.Import", "jobs.Start"},
 		"tester",
 		nil,
 	)
@@ -99,6 +139,14 @@ func TestToolset_RegistersStateTools(t *testing.T) {
 
 	if names["facts"] == false {
 		t.Errorf("Expected facts tool to be registered")
+	}
+
+	if names["browser"] == false {
+		t.Errorf("Expected browser tool to be registered")
+	}
+
+	if names["jobs"] == false {
+		t.Errorf("Expected jobs tool to be registered")
 	}
 
 }

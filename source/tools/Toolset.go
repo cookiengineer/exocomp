@@ -2,6 +2,7 @@ package tools
 
 import "exocomp/tools/agents"
 import "exocomp/tools/assets"
+import "exocomp/tools/browser"
 import "exocomp/tools/bugs"
 import "exocomp/tools/changelog"
 import "exocomp/tools/containers"
@@ -9,6 +10,7 @@ import "exocomp/tools/facts"
 import "exocomp/tools/files"
 import "exocomp/tools/findings"
 import "exocomp/tools/humans"
+import "exocomp/tools/jobs"
 import "exocomp/tools/programs"
 import "exocomp/tools/requirements"
 import "exocomp/tools/shell"
@@ -43,7 +45,7 @@ func Toolset(
 			tmp2 := strings.TrimSpace(tool_name[strings.Index(tool_name, ".")+1:])
 
 			name := strings.ToLower(tmp1)
-			method := strings.ToUpper(tmp2[0:1]) + strings.ToLower(tmp2[1:])
+			method := strings.ToUpper(tmp2[0:1]) + tmp2[1:]
 
 			_, ok := filtered_by_methods[name]
 
@@ -69,6 +71,9 @@ func Toolset(
 		case "assets":
 			tool = assets.NewAssets(allowed_methods, playground, sandbox)
 
+		case "browser":
+			tool = browser.NewBrowser(allowed_methods, playground, sandbox, agent_name, capabilities)
+
 		case "bugs":
 			tool = bugs.NewBugs(allowed_methods, playground, sandbox)
 
@@ -89,6 +94,9 @@ func Toolset(
 
 		case "humans":
 			tool = humans.NewHumansWithCapabilities(allowed_methods, playground, sandbox, agent_name, capabilities)
+
+		case "jobs":
+			tool = jobs.NewJobs(allowed_methods, playground, sandbox, allowed_programs, agent_name, capabilities)
 
 		case "programs":
 			tool = programs.NewProgramsWithCapabilities(allowed_methods, playground, sandbox, allowed_programs, capabilities)

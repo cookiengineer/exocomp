@@ -26,6 +26,40 @@
 	{
 		"type": "function",
 		"function": {
+			"name": "containers.Pull",
+			"description": "Pull an allowed container image from its registry into the local image store.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"image": {
+						"type": "string",
+						"description": "Allowed image reference, e.g. \"alpine:latest\" or \"docker.io/library/golang:1.27\"."
+					}
+				},
+				"required": ["image"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "containers.Inspect",
+			"description": "Show state, network addresses, exposed ports and container-side mounts for one container in this sandbox.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Container name, as returned by containers.List."
+					}
+				},
+				"required": ["name"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
 			"name": "containers.Create",
 			"description": "Create and start a detached container, mounting the sandbox at /workspace. The image must be listed by containers.Images.",
 			"parameters": {
@@ -158,6 +192,13 @@
 						"type": "string",
 						"description": "Absolute working directory inside the container.",
 						"default": "/workspace"
+					},
+					"timeout_seconds": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 3600,
+						"default": 600,
+						"description": "Optional command timeout. Defaults to 600 seconds."
 					}
 				},
 				"required": ["name", "command"]

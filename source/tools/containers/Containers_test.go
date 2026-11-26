@@ -126,6 +126,62 @@ func TestContainers_Call_ArgumentValidation(t *testing.T) {
 
 }
 
+func TestContainers_Pull(t *testing.T) {
+
+	tool, _ := newTestContainers(t, []string{"Pull"}, []string{"alpine:latest"})
+
+	result, err0 := tool.Pull("alpine:latest")
+
+	if err0 != nil {
+		t.Fatalf("Expected %v to be nil", err0)
+	}
+
+	if strings.Contains(result, "containers.Pull") == false {
+		t.Errorf("Expected a pull result, got %q", result)
+	}
+
+	arguments := readRecordedArguments(t)
+
+	if len(arguments) < 2 || arguments[0] != "pull" || arguments[1] != "alpine:latest" {
+		t.Errorf("Expected a pull command, got %v", arguments)
+	}
+
+	_, err1 := tool.Pull("unallowed:latest")
+
+	if err1 == nil {
+		t.Errorf("Expected an unallowed image to fail")
+	}
+
+}
+
+func TestContainers_Inspect(t *testing.T) {
+
+	tool, _ := newTestContainers(t, []string{"Inspect"}, []string{"alpine:latest"})
+
+	result, err0 := tool.Inspect("web")
+
+	if err0 != nil {
+		t.Fatalf("Expected %v to be nil", err0)
+	}
+
+	if strings.Contains(result, "Network: bridge, IP: 10.88.0.2") == false {
+		t.Errorf("Expected network information, got %q", result)
+	}
+
+	if strings.Contains(result, "Port: 8080/tcp") == false {
+		t.Errorf("Expected exposed port, got %q", result)
+	}
+
+	if strings.Contains(result, "Mount: /workspace") == false {
+		t.Errorf("Expected mount destination, got %q", result)
+	}
+
+	if strings.Contains(result, "/home/") == true {
+		t.Errorf("Expected no host paths in %q", result)
+	}
+
+}
+
 func TestContainers_Create(t *testing.T) {
 
 	tool, sandbox := newTestContainers(t, []string{"Create"}, []string{"alpine:latest"})
