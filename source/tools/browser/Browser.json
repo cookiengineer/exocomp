@@ -1,0 +1,231 @@
+[
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.Open",
+			"description": "Start a headless Chromium session and return its session ID. Requires Chromium on the host and the network.Connect capability.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"url": {
+						"type": "string",
+						"description": "Optional initial URL. Omit to open about:blank."
+					}
+				},
+				"required": []
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.Close",
+			"description": "Close a browser session and stop its Chromium process.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."}
+				},
+				"required": ["session_id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.List",
+			"description": "List active browser sessions.",
+			"parameters": {
+				"type": "object",
+				"properties": {},
+				"required": []
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.Navigate",
+			"description": "Navigate the browser session to a URL and wait for the page to load.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."},
+					"url": {"type": "string", "description": "Full http or https URL."},
+					"timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 300, "default": 60, "description": "Optional navigation timeout."}
+				},
+				"required": ["session_id", "url"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.Content",
+			"description": "Return the current page as text or HTML.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."},
+					"format": {"type": "string", "enum": ["text", "html"], "default": "text", "description": "Output format."}
+				},
+				"required": ["session_id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.Eval",
+			"description": "Evaluate JavaScript in the page and return the result.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."},
+					"expression": {"type": "string", "description": "JavaScript expression to evaluate."}
+				},
+				"required": ["session_id", "expression"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.Click",
+			"description": "Click the first element matching a CSS selector.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."},
+					"selector": {"type": "string", "description": "CSS selector."}
+				},
+				"required": ["session_id", "selector"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.Type",
+			"description": "Focus an input, set its value and dispatch input/change events. Optionally submit the form.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."},
+					"selector": {"type": "string", "description": "CSS selector."},
+					"text": {"type": "string", "description": "Value to type."},
+					"submit": {"type": "boolean", "default": false, "description": "Submit the enclosing form."}
+				},
+				"required": ["session_id", "selector", "text"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.Wait",
+			"description": "Wait until the page is complete or a selector appears.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."},
+					"selector": {"type": "string", "description": "Optional CSS selector to wait for."},
+					"timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 300, "default": 10, "description": "Maximum wait time."}
+				},
+				"required": ["session_id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.Network",
+			"description": "Return recent network requests observed by the browser session.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."},
+					"limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50, "description": "Maximum entries to return."}
+				},
+				"required": ["session_id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.Request",
+			"description": "Execute an HTTP request using the browser session's cookies and User-Agent.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."},
+					"method": {"type": "string", "default": "GET", "description": "HTTP method."},
+					"url": {"type": "string", "description": "HTTP or HTTPS URL."},
+					"headers": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Optional request headers."},
+					"body": {"type": "string", "description": "Optional request body."}
+				},
+				"required": ["session_id", "url"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.Screenshot",
+			"description": "Capture the current page as a PNG artifact inside the sandbox.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."},
+					"path": {"type": "string", "description": "Optional sandbox-relative destination path, e.g. \"./work/screenshots/login.png\"."}
+				},
+				"required": ["session_id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.CookiesList",
+			"description": "List browser cookies with redacted values.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."}
+				},
+				"required": ["session_id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.CookiesImport",
+			"description": "Import Netscape cookies.txt into the browser session.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."},
+					"path": {"type": "string", "description": "Sandbox-relative path to a Netscape cookies.txt file."}
+				},
+				"required": ["session_id", "path"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.CookiesExport",
+			"description": "Export browser cookies as a Netscape cookies.txt file for use with CLI tools.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."},
+					"path": {"type": "string", "description": "Optional sandbox-relative destination path, e.g. \"./work/sessions/app.cookies.txt\"."}
+				},
+				"required": ["session_id"]
+			}
+		}
+	}
+]
