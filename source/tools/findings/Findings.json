@@ -2,6 +2,47 @@
 	{
 		"type": "function",
 		"function": {
+			"name": "findings.Duplicates",
+			"description": "List groups of findings that share the same deduplication key.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"limit": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 200,
+						"description": "Maximum number of duplicate groups to return. Defaults to 50."
+					}
+				},
+				"required": []
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "findings.Merge",
+			"description": "Merge candidate or verified findings into a primary finding, copy their evidence and remove the duplicate entries.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"primary_id": {
+						"type": "string",
+						"description": "Finding ID that receives the merged evidence and fields."
+					},
+					"duplicate_ids": {
+						"type": "array",
+						"items": {"type": "string"},
+						"description": "Finding IDs to merge into the primary finding."
+					}
+				},
+				"required": ["primary_id", "duplicate_ids"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
 			"name": "findings.Export",
 			"description": "Export a finding, evidence artifact, report or stored scan artifact into the sandbox. Returns a sandbox-relative path, hash and size.",
 			"parameters": {
@@ -90,6 +131,10 @@
 					"owasp": {
 						"type": "string",
 						"description": "Optional OWASP category, e.g. \"A01:2021\"."
+					},
+					"vuln_class": {
+						"type": "string",
+						"description": "Optional vulnerability class, e.g. \"sqli\", \"xss\", \"ssrf\" or \"auth_bypass\". Used for deduplication and verification."
 					},
 					"asset_ids": {
 						"type": "array",
@@ -251,6 +296,7 @@
 					},
 					"cwe": {"type": "string", "description": "Optional CWE identifier."},
 					"owasp": {"type": "string", "description": "Optional OWASP category."},
+					"vuln_class": {"type": "string", "description": "Optional vulnerability class used for deduplication and verification."},
 					"asset_ids": {
 						"type": "array",
 						"items": {"type": "string"},

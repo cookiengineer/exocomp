@@ -18,7 +18,7 @@ func importFindingsResults(tool *Findings, parsed []nucleiImportResult, invalid 
 			seen := make(map[string]bool, len(existing))
 
 			for _, finding := range existing {
-				seen[importDedupKey(finding)] = true
+				seen[findingDedupKey(finding)] = true
 			}
 
 			imported := 0
@@ -26,7 +26,7 @@ func importFindingsResults(tool *Findings, parsed []nucleiImportResult, invalid 
 
 			for _, result := range parsed {
 
-				if seen[importDedupKey(result.Finding)] == true {
+				if seen[findingDedupKey(result.Finding)] == true {
 
 					skipped++
 					continue
@@ -81,7 +81,7 @@ func importFindingsResults(tool *Findings, parsed []nucleiImportResult, invalid 
 
 					if err4 := writeFinding(tool, result.Finding); err4 == nil {
 
-						seen[importDedupKey(result.Finding)] = true
+						seen[findingDedupKey(result.Finding)] = true
 						imported++
 
 					} else {

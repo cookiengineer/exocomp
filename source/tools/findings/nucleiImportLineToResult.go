@@ -39,6 +39,7 @@ func nucleiImportLineToResult(line nucleiImportLine, scan_id string) nucleiImpor
 		ID:           utils_findings.NewFindingID(),
 		Title:        utils_findings.LimitText(utils_findings.RedactSecrets(title), findingsMaxTitle),
 		Severity:     severity,
+		VulnClass:    utils_findings.LimitText(strings.ToLower(strings.TrimSpace(line.TemplateID)), findingsMaxIdentifier),
 		AssetIDs:     make([]string, 0),
 		Endpoint:     utils_findings.LimitText(utils_findings.RedactSecrets(endpoint), findingsMaxEndpoint),
 		Status:       types.FindingStatusCandidate,

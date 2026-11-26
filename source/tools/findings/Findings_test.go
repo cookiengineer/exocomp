@@ -447,6 +447,189 @@ func TestFindings_MarshalJSON(t *testing.T) {
 
 }
 
+func TestFindings_AddDeduplicates(t *testing.T) {
+
+	tool, _ := newTestFindings(t)
+
+	first, err0 := tool.Add(utils_chat.Arguments{
+		"title":      "SQL injection in product",
+		"severity":   "high",
+		"vuln_class": "sqli",
+		"endpoint":   "https://example.com/product",
+		"parameter":  "id",
+	})
+
+	if err0 != nil {
+		t.Fatalf("Expected %v to be nil", err0)
+	}
+
+	second, err1 := tool.Add(utils_chat.Arguments{
+		"title":      "SQL injection in product",
+		"severity":   "high",
+		"vuln_class": "sqli",
+		"endpoint":   "https://example.com/product",
+		"parameter":  "id",
+	})
+
+	if err1 != nil {
+		t.Fatalf("Expected %v to be nil", err1)
+	}
+
+	if strings.Contains(second, "already exists") == false {
+		t.Errorf("Expected a duplicate result, got %q", second)
+	}
+
+	first_id := findingIDFromResult(t, first)
+	second_id := findingIDFromResult(t, second)
+
+	if first_id != second_id {
+		t.Errorf("Expected duplicate ID %q, got %q", first_id, second_id)
+	}
+
+	if len(tool.GetContentIdentifiers()) != 1 {
+		t.Errorf("Expected one finding, got %d", len(tool.GetContentIdentifiers()))
+	}
+
+}
+
+func TestFindings_Merge(t *testing.T) {
+
+	tool, _ := newTestFindings(t)
+
+	primary_result, err0 := tool.Add(utils_chat.Arguments{
+		"title":      "SQL injection in product",
+		"severity":   "high",
+		"vuln_class": "sqli",
+		"endpoint":   "https://example.com/product",
+		"parameter":  "id",
+	})
+
+	if err0 != nil {
+		t.Fatalf("Expected %v to be nil", err0)
+	}
+
+	duplicate_result, err1 := tool.Add(utils_chat.Arguments{
+		"title":      "SQL injection variant",
+		"severity":   "critical",
+		"vuln_class": "sqli",
+		"endpoint":   "https://example.com/other",
+		"parameter":  "id",
+	})
+
+	if err1 != nil {
+		t.Fatalf("Expected %v to be nil", err1)
+	}
+
+	primary_id := findingIDFromResult(t, primary_result)
+	duplicate_id := findingIDFromResult(t, duplicate_result)
+
+	_, err2 := tool.BindEvidence(duplicate_id, utils_chat.Arguments{
+		"kind":    "command_output",
+		"title":   "Merged proof",
+		"content": "sqlmap payload returned the admin row",
+	})
+
+	if err2 != nil {
+		t.Fatalf("Expected %v to be nil", err2)
+	}
+
+	_, err3 := tool.Merge(primary_id, []string{duplicate_id})
+
+	if err3 != nil {
+		t.Fatalf("Expected %v to be nil", err3)
+	}
+
+	if len(tool.GetContentIdentifiers()) != 1 {
+		t.Errorf("Expected one finding after merge, got %d", len(tool.GetContentIdentifiers()))
+	}
+
+	view, err4 := tool.Get(primary_id)
+
+	if err4 != nil {
+		t.Fatalf("Expected %v to be nil", err4)
+	}
+
+	if strings.Contains(view, "Merged proof") == false {
+		t.Errorf("Expected merged evidence in the primary finding, got %q", view)
+	}
+
+	if strings.Contains(view, duplicate_id) == false {
+		t.Errorf("Expected merged_from to contain %q, got %q", duplicate_id, view)
+	}
+
+}
+
+func TestFindings_Duplicates(t *testing.T) {
+
+	tool, _ := newTestFindings(t)
+
+	first_result, err0 := tool.Add(utils_chat.Arguments{
+		"title":      "SQL injection in product",
+		"severity":   "high",
+		"vuln_class": "sqli",
+		"endpoint":   "https://example.com/product",
+		"parameter":  "id",
+	})
+
+	if err0 != nil {
+		t.Fatalf("Expected %v to be nil", err0)
+	}
+
+	second_result, err1 := tool.Add(utils_chat.Arguments{
+		"title":      "Different finding",
+		"severity":   "medium",
+		"vuln_class": "xss",
+		"endpoint":   "https://example.com/other",
+		"parameter":  "q",
+	})
+
+	if err1 != nil {
+		t.Fatalf("Expected %v to be nil", err1)
+	}
+
+	second_id := findingIDFromResult(t, second_result)
+
+	_, err2 := tool.Update(second_id, utils_chat.Arguments{
+		"vuln_class": "sqli",
+		"endpoint":   "https://example.com/product",
+		"parameter":  "id",
+	})
+
+	if err2 != nil {
+		t.Fatalf("Expected %v to be nil", err2)
+	}
+
+	result, err3 := tool.Duplicates(utils_chat.Arguments{})
+
+	if err3 != nil {
+		t.Fatalf("Expected %v to be nil", err3)
+	}
+
+	if strings.Contains(result, "1 duplicate groups") == false {
+		t.Errorf("Expected one duplicate group, got %q", result)
+	}
+
+	findingIDFromResult(t, first_result)
+
+}
+
+func findingIDFromResult(t *testing.T, result string) string {
+
+	t.Helper()
+
+	start := strings.Index(result, "\"")
+	end := strings.LastIndex(result, "\"")
+
+	if start >= 0 && end > start {
+		return result[start+1 : end]
+	}
+
+	t.Fatalf("Expected a finding ID in %q", result)
+
+	return ""
+
+}
+
 func TestFindings_AddConcurrentTools(t *testing.T) {
 
 	playground := t.TempDir()

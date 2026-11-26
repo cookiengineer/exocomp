@@ -10,6 +10,7 @@ type findingView struct {
 	CVSS            float64                 `json:"cvss"`
 	CWE             string                  `json:"cwe"`
 	OWASP           string                  `json:"owasp"`
+	VulnClass       string                  `json:"vuln_class,omitempty"`
 	AssetIDs        []string                `json:"asset_ids"`
 	Endpoint        string                  `json:"endpoint"`
 	Parameter       string                  `json:"parameter"`
@@ -23,6 +24,7 @@ type findingView struct {
 	Remediation     string                  `json:"remediation"`
 	Counterevidence string                  `json:"counterevidence"`
 	SourceScanID    string                  `json:"source_scan_id"`
+	MergedFrom      []string                `json:"merged_from,omitempty"`
 	CreatedAt       schemas.Datetime        `json:"created_at"`
 	UpdatedAt       schemas.Datetime        `json:"updated_at"`
 	VerifiedAt      schemas.Datetime        `json:"verified_at,omitempty"`
@@ -57,6 +59,7 @@ func newFindingView(finding types.Finding) findingView {
 		CVSS:            finding.CVSS,
 		CWE:             finding.CWE,
 		OWASP:           finding.OWASP,
+		VulnClass:       finding.VulnClass,
 		AssetIDs:        finding.AssetIDs,
 		Endpoint:        finding.Endpoint,
 		Parameter:       finding.Parameter,
@@ -70,6 +73,7 @@ func newFindingView(finding types.Finding) findingView {
 		Remediation:     finding.Remediation,
 		Counterevidence: finding.Counterevidence,
 		SourceScanID:    finding.SourceScanID,
+		MergedFrom:      finding.MergedFrom,
 		CreatedAt:       finding.CreatedAt,
 		UpdatedAt:       finding.UpdatedAt,
 		VerifiedAt:      finding.VerifiedAt,

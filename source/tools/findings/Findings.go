@@ -63,6 +63,21 @@ func (tool *Findings) Call(method string, arguments map[string]any) (string, err
 
 			return tool.Add(parsed)
 
+		} else if method == "Duplicates" {
+
+			return tool.Duplicates(parsed)
+
+		} else if method == "Merge" {
+
+			primary_id, ok1 := parsed.String("primary_id")
+			duplicate_ids, ok2 := parsed.Strings("duplicate_ids")
+
+			if ok1 == true && ok2 == true {
+				return tool.Merge(primary_id, duplicate_ids)
+			} else {
+				return "", fmt.Errorf("findings.%s: Invalid parameters \"primary_id\" and \"duplicate_ids\" are required.", method)
+			}
+
 		} else if method == "Export" {
 
 			return tool.Export(parsed)
@@ -257,6 +272,10 @@ func (tool *Findings) Add(arguments utils_chat.Arguments) (string, error) {
 			finding.OWASP = utils_findings.LimitText(utils_findings.RedactSecrets(owasp), findingsMaxIdentifier)
 		}
 
+		if vuln_class, ok := arguments.String("vuln_class"); ok == true {
+			finding.VulnClass = utils_findings.LimitText(utils_findings.RedactSecrets(vuln_class), findingsMaxIdentifier)
+		}
+
 		if asset_ids, ok := arguments.Strings("asset_ids"); ok == true {
 			finding.AssetIDs = utils_findings.LimitIdentifiers(asset_ids, findingsMaxIdentifier)
 		}
@@ -295,17 +314,31 @@ func (tool *Findings) Add(arguments utils_chat.Arguments) (string, error) {
 
 		if finding.Validate() == true {
 
+			existing_id := ""
+
 			tool.mutex.Lock()
 			err0 := readFindingsIndex(tool)
 
 			if err0 == nil {
-				err0 = writeFinding(tool, finding)
+
+				existing_id = findDuplicateFinding(tool, finding)
+
+				if existing_id == "" {
+					err0 = writeFinding(tool, finding)
+				}
+
 			}
 
 			tool.mutex.Unlock()
 
 			if err0 == nil {
-				return fmt.Sprintf("findings.Add: Finding \"%s\" created.", finding.ID), nil
+
+				if existing_id != "" {
+					return fmt.Sprintf("findings.Add: Finding \"%s\" already exists; bind evidence to it.", existing_id), nil
+				} else {
+					return fmt.Sprintf("findings.Add: Finding \"%s\" created.", finding.ID), nil
+				}
+
 			} else {
 				return "", fmt.Errorf("findings.Add: %s", err0.Error())
 			}
@@ -490,6 +523,185 @@ func (tool *Findings) Import(arguments utils_chat.Arguments) (string, error) {
 
 	} else {
 		return "", fmt.Errorf("findings.Import: Invalid parameter \"path\" is not a non-empty string.")
+	}
+
+}
+
+func (tool *Findings) Duplicates(arguments utils_chat.Arguments) (string, error) {
+
+	limit := findingsDefaultLimit
+
+	if value, ok := arguments.Int("limit"); ok == true && value > 0 {
+		limit = value
+	}
+
+	if limit > findingsMaxLimit {
+		limit = findingsMaxLimit
+	}
+
+	tool.mutex.Lock()
+	defer tool.mutex.Unlock()
+
+	if err := readFindingsIndex(tool); err == nil {
+
+		groups := make(map[string][]types.FindingSummary)
+
+		for _, summary := range tool.contents {
+
+			key := findingSummaryDedupKey(summary)
+			groups[key] = append(groups[key], summary)
+
+		}
+
+		keys := make([]string, 0)
+
+		for key, summaries := range groups {
+
+			if len(summaries) > 1 {
+				keys = append(keys, key)
+			}
+
+		}
+
+		sort.Strings(keys)
+
+		if len(keys) > limit {
+			keys = keys[0:limit]
+		}
+
+		lines := make([]string, 0)
+
+		for _, key := range keys {
+
+			summaries := groups[key]
+			utils_findings.SortSummaries(summaries)
+
+			lines = append(lines, fmt.Sprintf("- Duplicate group (%d findings):", len(summaries)))
+
+			for _, summary := range summaries {
+				lines = append(lines, fmt.Sprintf("  - %s", formatFindingSummary(summary)))
+			}
+
+		}
+
+		result := make([]string, 0)
+		result = append(result, fmt.Sprintf("findings.Duplicates: %d duplicate groups.", len(keys)))
+		result = append(result, lines...)
+
+		return strings.Join(result, "\n"), nil
+
+	} else {
+		return "", fmt.Errorf("findings.Duplicates: %s", err.Error())
+	}
+
+}
+
+func (tool *Findings) Merge(primary_id string, duplicate_ids []string) (string, error) {
+
+	if types.IsFindingID(primary_id) == false {
+		return "", fmt.Errorf("findings.Merge: Invalid primary ID \"%s\".", primary_id)
+	} else if len(duplicate_ids) == 0 {
+		return "", fmt.Errorf("findings.Merge: At least one duplicate ID is required.")
+	}
+
+	tool.mutex.Lock()
+	defer tool.mutex.Unlock()
+
+	merged := 0
+
+	err0 := utils_findings.WithStateLock(tool.Playground, "findings", func() error {
+
+		if err := readFindingsIndex(tool); err == nil {
+
+			primary, err1 := utils_findings.ReadFinding(tool.Playground, primary_id)
+
+			if err1 == nil {
+
+				duplicates := make([]types.Finding, 0)
+
+				for _, duplicate_id := range duplicate_ids {
+
+					if duplicate_id == primary_id {
+						continue
+					} else if types.IsFindingID(duplicate_id) == false {
+						return fmt.Errorf("findings.Merge: Invalid duplicate ID \"%s\".", duplicate_id)
+					}
+
+					duplicate, err2 := utils_findings.ReadFinding(tool.Playground, duplicate_id)
+
+					if err2 == nil {
+
+						if duplicate.Status != types.FindingStatusCandidate && duplicate.Status != types.FindingStatusVerified {
+							return fmt.Errorf("findings.Merge: Finding \"%s\" has status \"%s\" and cannot be merged.", duplicate.ID, duplicate.Status)
+						}
+
+						duplicates = append(duplicates, duplicate)
+
+					} else {
+						return err2
+					}
+
+				}
+
+				if len(duplicates) > 0 {
+
+					for _, duplicate := range duplicates {
+						mergeFinding(&primary, duplicate)
+					}
+
+					primary.UpdatedAt = schemas.NewDatetime()
+
+					if primary.Validate() == true {
+
+						err3 := utils_findings.WriteFinding(tool.Playground, primary)
+
+						if err3 == nil {
+
+							for _, duplicate := range duplicates {
+
+								err4 := utils_findings.DeleteFinding(tool.Playground, duplicate.ID)
+
+								if err4 == nil {
+
+									delete(tool.contents, duplicate.ID)
+									merged++
+
+								} else {
+									return err4
+								}
+
+							}
+
+							tool.contents[primary.ID] = types.FindingSummaryFromFinding(primary)
+
+							return writeFindingsIndex(tool)
+
+						} else {
+							return err3
+						}
+
+					} else {
+						return fmt.Errorf("findings.Merge: Invalid merged finding.")
+					}
+
+				} else {
+					return fmt.Errorf("findings.Merge: No duplicate findings were provided.")
+				}
+
+			} else {
+				return err1
+			}
+
+		} else {
+			return err
+		}
+
+	})
+
+	if err0 == nil {
+		return fmt.Sprintf("findings.Merge: Merged %d findings into \"%s\".", merged, primary_id), nil
+	} else {
+		return "", err0
 	}
 
 }
@@ -851,6 +1063,10 @@ func (tool *Findings) Update(id string, arguments utils_chat.Arguments) (string,
 
 				if owasp, ok := arguments.String("owasp"); ok == true {
 					finding.OWASP = utils_findings.LimitText(utils_findings.RedactSecrets(owasp), findingsMaxIdentifier)
+				}
+
+				if vuln_class, ok := arguments.String("vuln_class"); ok == true {
+					finding.VulnClass = utils_findings.LimitText(utils_findings.RedactSecrets(vuln_class), findingsMaxIdentifier)
 				}
 
 				if asset_ids, ok := arguments.Strings("asset_ids"); ok == true {
