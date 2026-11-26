@@ -1,0 +1,134 @@
+[
+	{
+		"type": "function",
+		"function": {
+			"name": "jobs.Start",
+			"description": "Start a detached long-running command. Host commands use an allowed program; container commands run inside an existing sandbox container. Returns a job ID.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"program": {
+						"type": "string",
+						"description": "Host program or container command to execute, e.g. \"nuclei\" or \"sh\"."
+					},
+					"arguments": {
+						"type": "array",
+						"items": {"type": "string"},
+						"description": "Optional array of string arguments.",
+						"default": []
+					},
+					"container": {
+						"type": "string",
+						"description": "Optional container name. When set, the command runs inside that sandbox container."
+					},
+					"ttl_seconds": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 86400,
+						"default": 3600,
+						"description": "Maximum job lifetime before the job is stopped. Defaults to 3600 seconds."
+					}
+				},
+				"required": ["program"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "jobs.List",
+			"description": "List jobs in this sandbox with owner, kind, status, program and TTL.",
+			"parameters": {
+				"type": "object",
+				"properties": {},
+				"required": []
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "jobs.Stat",
+			"description": "Return one job as structured JSON, including PID, exit code and timestamps.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Job identifier, e.g. \"job_4a91c2e0\"."
+					}
+				},
+				"required": ["id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "jobs.Logs",
+			"description": "Read a segment of a job's output log.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Job identifier."
+					},
+					"offset": {
+						"type": "integer",
+						"minimum": 0,
+						"default": 0,
+						"description": "Byte offset from the start of the log."
+					},
+					"limit": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1048576,
+						"default": 16384,
+						"description": "Maximum number of bytes to return."
+					}
+				},
+				"required": ["id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "jobs.Stop",
+			"description": "Stop a running job. By default sends SIGTERM; use force=true to send SIGKILL.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Job identifier."
+					},
+					"force": {
+						"type": "boolean",
+						"default": false,
+						"description": "Send SIGKILL immediately instead of a graceful SIGTERM."
+					}
+				},
+				"required": ["id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "jobs.Remove",
+			"description": "Stop a running job if needed and remove its metadata and logs.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Job identifier."
+					}
+				},
+				"required": ["id"]
+			}
+		}
+	}
+]
