@@ -584,13 +584,13 @@ func (app *App) submit(text string) {
 	}
 
 	selected_agent := app.SelectedAgent
-	planner_name := ""
+	lead_name := ""
 
 	if app.Session != nil && app.Session.Agent != nil {
-		planner_name = app.Session.Agent.Name
+		lead_name = app.Session.Agent.Name
 	}
 
-	if selected_agent != "" && selected_agent != planner_name {
+	if selected_agent != "" && selected_agent != lead_name {
 
 		app.Footer.Clear()
 		app.setStatus("Sending message to agent \"" + selected_agent + "\"...")

@@ -11,7 +11,7 @@ import "strings"
 func ParseConfig(arguments []string) *types.Config {
 
 	name := ""
-	role := "planner"
+	role := "software-lead"
 	debug := false
 	model := ""
 	playground, _ := os.Getwd()
@@ -24,7 +24,7 @@ func ParseConfig(arguments []string) *types.Config {
 
 		if strings.HasPrefix(argument, "--") && strings.Contains(argument, "=") {
 
-			flag := strings.Split(argument[2:], "=")
+			flag := strings.SplitN(argument[2:], "=", 2)
 
 			if len(flag) == 2 {
 

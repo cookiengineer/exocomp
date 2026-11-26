@@ -18,7 +18,7 @@ type mockConfig struct {
 }
 
 const configYAML = `name: HyRell
-role: planner
+role: software-lead
 model: "deepseek-v4-pro:cloud"
 providers:
   deepseek-v4-pro:cloud:
@@ -41,8 +41,8 @@ func TestUnmarshalConfigWithColonProviderKey(t *testing.T) {
 		t.Fatalf("expected Name %q, got %q", "HyRell", config.Name)
 	}
 
-	if config.Role != "planner" {
-		t.Fatalf("expected Role %q, got %q", "planner", config.Role)
+	if config.Role != "software-lead" {
+		t.Fatalf("expected Role %q, got %q", "software-lead", config.Role)
 	}
 
 	if config.Model != "deepseek-v4-pro:cloud" {

@@ -13,8 +13,8 @@ func newRouteTestSession(t *testing.T) *engine.Session {
 	t.Helper()
 
 	config := types.NewConfig(
-		"Planner",
-		"planner",
+		"Software Lead",
+		"software-lead",
 		"test-model",
 		"",
 		0.0,
@@ -25,8 +25,8 @@ func newRouteTestSession(t *testing.T) *engine.Session {
 	)
 
 	session := engine.NewSession(&types.Agent{
-		Name:         "Planner",
-		Role:         "planner",
+		Name:         "Software Lead",
+		Role:         "software-lead",
 		Model:        "test-model",
 		Sandbox:      config.Sandbox,
 		AllowedTools: []string{"agents.List"},
@@ -51,7 +51,7 @@ func newRouteTestSession(t *testing.T) *engine.Session {
 
 }
 
-func TestAgentsRouteReturnsPlannerAndHiredAgents(t *testing.T) {
+func TestAgentsRouteReturnsLeadAndHiredAgents(t *testing.T) {
 
 	session := newRouteTestSession(t)
 	request := httptest.NewRequest(http.MethodGet, "/api/session/agents", nil)
@@ -74,8 +74,8 @@ func TestAgentsRouteReturnsPlannerAndHiredAgents(t *testing.T) {
 		t.Fatalf("Expected two agents, got %d", len(agents))
 	}
 
-	if agents[0].Name != "Planner" || agents[1].Name != "Coder" {
-		t.Errorf("Expected planner first and hired agent second")
+	if agents[0].Name != "Software Lead" || agents[1].Name != "Coder" {
+		t.Errorf("Expected the lead first and hired agent second")
 	}
 
 	if len(agents[1].Messages) != 1 || agents[1].Messages[0].Content != "hello from human" {

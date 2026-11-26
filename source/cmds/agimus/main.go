@@ -126,7 +126,7 @@ func main() {
 
 				config := utils_cli.ParseConfig([]string{
 					"--name=AGIMUS",
-					"--role=planner",
+					"--role=software-lead",
 					fmt.Sprintf("--playground=\"%s\"", sandbox),
 					fmt.Sprintf("--sandbox=\"%s\"", sandbox),
 				})

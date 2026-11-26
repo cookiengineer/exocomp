@@ -12,15 +12,15 @@ func newAgentSidebarTestSession(t *testing.T) *engine.Session {
 	t.Helper()
 
 	agent := &types.Agent{
-		Name:         "Planner",
-		Role:         "planner",
+		Name:         "Software Lead",
+		Role:         "software-lead",
 		Model:        "deepseek-v4-pro",
 		AllowedTools: []string{"agents.List"},
 	}
 
 	config := types.NewConfig(
-		"Planner",
-		"planner",
+		"Software Lead",
+		"software-lead",
 		"deepseek-v4-pro",
 		"",
 		0.0,
@@ -91,7 +91,7 @@ func TestAgentSidebarHiddenOnNarrowTerminals(t *testing.T) {
 
 }
 
-func TestAgentSidebarListsPlannerAndHiredAgents(t *testing.T) {
+func TestAgentSidebarListsLeadAndHiredAgents(t *testing.T) {
 
 	session := newAgentSidebarTestSession(t)
 	sidebar := NewAgentSidebar(session)
@@ -104,19 +104,19 @@ func TestAgentSidebarListsPlannerAndHiredAgents(t *testing.T) {
 		t.Errorf("Expected an agents section, got %q", text)
 	}
 
-	planner_index := strings.Index(text, "Planner")
+	lead_index := strings.Index(text, "Software Lead")
 	coder_index := strings.Index(text, "Coder")
 	tester_index := strings.Index(text, "Tester")
 
-	if planner_index == -1 || coder_index == -1 || tester_index == -1 {
+	if lead_index == -1 || coder_index == -1 || tester_index == -1 {
 		t.Errorf("Expected all agents to be listed, got %q", text)
 	}
 
-	if planner_index > coder_index || coder_index > tester_index {
-		t.Errorf("Expected planner first and hired agents sorted, got %q", text)
+	if lead_index > coder_index || coder_index > tester_index {
+		t.Errorf("Expected the lead first and hired agents sorted, got %q", text)
 	}
 
-	if strings.Contains(text, "planner") == false || strings.Contains(text, "working") == false || strings.Contains(text, "finished") == false {
+	if strings.Contains(text, "software-lead") == false || strings.Contains(text, "working") == false || strings.Contains(text, "finished") == false {
 		t.Errorf("Expected agent roles and statuses to be listed, got %q", text)
 	}
 

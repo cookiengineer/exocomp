@@ -10,7 +10,7 @@ import "strings"
 func printUsageFlags() {
 
 	default_name := strconv.Quote("Peanut Hamper")
-	default_role := strconv.Quote("planner")
+	default_role := strconv.Quote("software-lead")
 	default_model := strconv.Quote("deepseek-v4-pro:cloud")
 	default_prompt := "unset"
 	default_temperature := "unset"

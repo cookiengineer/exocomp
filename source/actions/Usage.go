@@ -54,8 +54,8 @@ func Usage(options_mode []string) {
 		fmt.Fprintf(os.Stdout, "  %s %s --role=architect --model=\"huihui_ai/Qwen3.8-abliterated:27b\" --temperature=\"0.5\";\n", program, example_mode)
 		fmt.Fprint(os.Stdout, "\n")
 		fmt.Fprint(os.Stdout, "  # multi-agent mode\n")
-		fmt.Fprintf(os.Stdout, "  %s %s --role=planner;\n", program, example_mode)
-		fmt.Fprintf(os.Stdout, "  %s %s --role=planner --model=\"deepseek-v4-pro:cloud\" --temperature=\"0.7\";\n", program, example_mode)
+		fmt.Fprintf(os.Stdout, "  %s %s --role=software-lead;\n", program, example_mode)
+		fmt.Fprintf(os.Stdout, "  %s %s --role=software-lead --model=\"deepseek-v4-pro:cloud\" --temperature=\"0.7\";\n", program, example_mode)
 		fmt.Fprint(os.Stdout, "\n")
 
 	}

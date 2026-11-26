@@ -46,9 +46,9 @@ func (header *Header) Render(buffer *utils_tty.Buffer, rect utils_tty.Rect, elap
 				config := header.Session.Config
 				usage := agent.ContextUsage
 				status := agent.Status
-				is_planner := header.Selected == "" || header.Selected == header.Session.Agent.Name
+				is_lead := header.Selected == "" || header.Selected == header.Session.Agent.Name
 
-				if is_planner == true {
+				if is_lead == true {
 
 					status = "idle"
 
