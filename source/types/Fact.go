@@ -6,6 +6,7 @@ type Fact struct {
 	ID          string           `json:"id"`
 	Summary     string           `json:"summary"`
 	Detail      string           `json:"detail,omitempty"`
+	Kind        FactKind         `json:"kind"`
 	Confidence  Confidence       `json:"confidence"`
 	Evidence    string           `json:"evidence,omitempty"`
 	AssetIDs    []string         `json:"asset_ids,omitempty"`
@@ -23,6 +24,8 @@ func (fact *Fact) Validate() bool {
 	if IsFactID(fact.ID) == false {
 		return false
 	} else if fact.Summary == "" {
+		return false
+	} else if fact.Kind.IsValid() == false {
 		return false
 	} else if fact.Confidence.IsValid() == false {
 		return false

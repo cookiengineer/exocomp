@@ -7,6 +7,8 @@ type FindingSummary struct {
 	Title         string            `json:"title"`
 	Severity      FindingSeverity   `json:"severity"`
 	CVSS          float64           `json:"cvss"`
+	CWE           string            `json:"cwe,omitempty"`
+	VulnClass     string            `json:"vuln_class,omitempty"`
 	Status        FindingStatus     `json:"status"`
 	Confidence    Confidence        `json:"confidence"`
 	ProofBasis    FindingProofBasis `json:"proof_basis"`
@@ -25,6 +27,8 @@ func FindingSummaryFromFinding(finding Finding) FindingSummary {
 		Title:         finding.Title,
 		Severity:      finding.Severity,
 		CVSS:          finding.CVSS,
+		CWE:           finding.CWE,
+		VulnClass:     finding.VulnClass,
 		Status:        finding.Status,
 		Confidence:    finding.Confidence,
 		ProofBasis:    finding.ProofBasis,

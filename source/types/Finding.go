@@ -9,6 +9,7 @@ type Finding struct {
 	CVSS            float64           `json:"cvss"`
 	CWE             string            `json:"cwe"`
 	OWASP           string            `json:"owasp"`
+	VulnClass       string            `json:"vuln_class,omitempty"`
 	AssetIDs        []string          `json:"asset_ids"`
 	Endpoint        string            `json:"endpoint"`
 	Parameter       string            `json:"parameter"`
@@ -22,6 +23,7 @@ type Finding struct {
 	Remediation     string            `json:"remediation"`
 	Counterevidence string            `json:"counterevidence"`
 	SourceScanID    string            `json:"source_scan_id"`
+	MergedFrom      []string          `json:"merged_from,omitempty"`
 	CreatedAt       schemas.Datetime  `json:"created_at"`
 	UpdatedAt       schemas.Datetime  `json:"updated_at"`
 	VerifiedAt      schemas.Datetime  `json:"verified_at,omitempty"`
