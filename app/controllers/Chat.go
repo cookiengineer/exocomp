@@ -728,7 +728,7 @@ func (chat *Chat) populateRoles() {
 
 				for _, role := range fetched {
 
-					if role == "planner" {
+					if role == "software-lead" {
 						continue
 					}
 
