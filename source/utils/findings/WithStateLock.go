@@ -11,7 +11,7 @@ func WithStateLock(playground string, store string, fn func() error) error {
 
 	if playground == "" {
 		return fmt.Errorf("findings.WithStateLock: Invalid playground.")
-	} else if store != "assets" && store != "findings" && store != "facts" {
+	} else if store != "assets" && store != "findings" && store != "facts" && store != "jobs" {
 		return fmt.Errorf("findings.WithStateLock: Invalid store \"%s\".", store)
 	}
 
