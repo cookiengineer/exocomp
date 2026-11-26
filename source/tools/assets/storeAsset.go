@@ -1,24 +1,42 @@
 package assets
 
 import "exocomp/types"
+import utils_findings "exocomp/utils/findings"
 
 func storeAsset(tool *Assets, asset types.Asset) (types.Asset, bool, error) {
 
 	tool.mutex.Lock()
 	defer tool.mutex.Unlock()
 
-	if err := readAssetsIndex(tool); err == nil {
+	stored := types.Asset{}
+	created := false
 
-		stored, created, err1 := upsertAsset(tool, asset)
+	err0 := utils_findings.WithStateLock(tool.Playground, "assets", func() error {
 
-		if err1 == nil {
-			return stored, created, writeAssetsIndex(tool)
+		if err := readAssetsIndex(tool); err == nil {
+
+			tmp_stored, tmp_created, err1 := upsertAsset(tool, asset)
+
+			if err1 == nil {
+
+				stored = tmp_stored
+				created = tmp_created
+				return writeAssetsIndex(tool)
+
+			} else {
+				return err1
+			}
+
 		} else {
-			return types.Asset{}, false, err1
+			return err
 		}
 
+	})
+
+	if err0 == nil {
+		return stored, created, nil
 	} else {
-		return types.Asset{}, false, err
+		return types.Asset{}, false, err0
 	}
 
 }

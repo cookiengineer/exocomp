@@ -2,9 +2,11 @@ package assets
 
 import utils_chat "exocomp/utils/chat"
 import utils_findings "exocomp/utils/findings"
+import "fmt"
 import "os"
 import "path/filepath"
 import "strings"
+import "sync"
 import "testing"
 
 func newTestAssets(t *testing.T) (*Assets, string) {
@@ -306,6 +308,65 @@ func TestAssets_ImportInvalidLines(t *testing.T) {
 
 	if strings.Contains(result, "skipped 1 invalid") == false {
 		t.Errorf("Expected one invalid result, got %q", result)
+	}
+
+}
+
+func TestAssets_AddConcurrentTools(t *testing.T) {
+
+	playground := t.TempDir()
+	sandbox := filepath.Join(playground, "sandbox")
+
+	if err := os.MkdirAll(sandbox, 0755); err != nil {
+		t.Fatalf("Expected %v to be nil", err)
+	}
+
+	workers := 4
+	per_worker := 25
+	wait_group := sync.WaitGroup{}
+
+	for worker := 0; worker < workers; worker++ {
+
+		wait_group.Add(1)
+
+		go func(index int) {
+
+			defer wait_group.Done()
+
+			tool := NewAssets([]string{"Add"}, playground, sandbox)
+
+			for number := 0; number < per_worker; number++ {
+
+				value := fmt.Sprintf("worker-%d.example.com", index*per_worker+number)
+
+				_, err := tool.Add(utils_chat.Arguments{
+					"type":  "subdomain",
+					"value": value,
+				})
+
+				if err != nil {
+					t.Errorf("Expected %v to be nil", err)
+				}
+
+			}
+
+		}(worker)
+
+	}
+
+	wait_group.Wait()
+
+	reader := NewAssets([]string{"List", "Coverage"}, playground, sandbox)
+	coverage, err0 := reader.Coverage()
+
+	if err0 != nil {
+		t.Fatalf("Expected %v to be nil", err0)
+	}
+
+	expected := workers * per_worker
+
+	if strings.Contains(coverage, fmt.Sprintf("subdomain: %d assets", expected)) == false {
+		t.Errorf("Expected %d subdomain assets, got %q", expected, coverage)
 	}
 
 }

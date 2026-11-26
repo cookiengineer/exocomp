@@ -257,7 +257,7 @@ func (tool *Assets) Add(arguments utils_chat.Arguments) (string, error) {
 			}
 
 			if confidence, ok := arguments.String("confidence"); ok == true {
-				asset.Confidence = types.FindingConfidence(strings.ToLower(strings.TrimSpace(confidence)))
+				asset.Confidence = types.Confidence(strings.ToLower(strings.TrimSpace(confidence)))
 			}
 
 			if in_scope, ok := arguments.Bool("in_scope"); ok == true {
@@ -653,7 +653,44 @@ func (tool *Assets) Scope(arguments utils_chat.Arguments) (string, error) {
 		tool.mutex.Lock()
 		defer tool.mutex.Unlock()
 
-		if err := readAssetsIndex(tool); err == nil {
+		updated := 0
+
+		err0 := utils_findings.WithStateLock(tool.Playground, "assets", func() error {
+
+			if err := readAssetsIndex(tool); err == nil {
+
+				if has_filter == false {
+					return nil
+				} else {
+
+					for id, asset := range tool.contents {
+
+						if has_type == true && asset.Type != types.AssetType(strings.ToLower(strings.TrimSpace(type_filter))) {
+							continue
+						} else if has_value == true && strings.EqualFold(asset.Value, strings.TrimSpace(value_filter)) == false {
+							continue
+						} else if has_query == true && assetMatchesQuery(asset, query) == false {
+							continue
+						}
+
+						asset.InScope = in_scope
+						asset.LastSeen = schemas.NewDatetime()
+						tool.contents[id] = asset
+						updated++
+
+					}
+
+					return writeAssetsIndex(tool)
+
+				}
+
+			} else {
+				return err
+			}
+
+		})
+
+		if err0 == nil {
 
 			if has_filter == false {
 
@@ -676,36 +713,11 @@ func (tool *Assets) Scope(arguments utils_chat.Arguments) (string, error) {
 				return fmt.Sprintf("assets.Scope: %d assets, %d in scope, %d tested.", total, scoped, tested), nil
 
 			} else {
-
-				updated := 0
-
-				for id, asset := range tool.contents {
-
-					if has_type == true && asset.Type != types.AssetType(strings.ToLower(strings.TrimSpace(type_filter))) {
-						continue
-					} else if has_value == true && strings.EqualFold(asset.Value, strings.TrimSpace(value_filter)) == false {
-						continue
-					} else if has_query == true && assetMatchesQuery(asset, query) == false {
-						continue
-					}
-
-					asset.InScope = in_scope
-					asset.LastSeen = schemas.NewDatetime()
-					tool.contents[id] = asset
-					updated++
-
-				}
-
-				if err := writeAssetsIndex(tool); err == nil {
-					return fmt.Sprintf("assets.Scope: %d assets marked in_scope=%t.", updated, in_scope), nil
-				} else {
-					return "", fmt.Errorf("assets.Scope: %s", err.Error())
-				}
-
+				return fmt.Sprintf("assets.Scope: %d assets marked in_scope=%t.", updated, in_scope), nil
 			}
 
 		} else {
-			return "", fmt.Errorf("assets.Scope: %s", err.Error())
+			return "", fmt.Errorf("assets.Scope: %s", err0.Error())
 		}
 
 	} else {
@@ -785,10 +797,33 @@ func (tool *Assets) Update(id string, arguments utils_chat.Arguments) (string, e
 		tool.mutex.Lock()
 		defer tool.mutex.Unlock()
 
-		asset, err0 := getAsset(tool, id)
+		result := ""
+
+		err0 := utils_findings.WithStateLock(tool.Playground, "assets", func() error {
+
+			asset, err1 := getAsset(tool, id)
+
+			if err1 == nil {
+
+				tmp, err2 := updateAsset(tool, id, asset, arguments)
+
+				if err2 == nil {
+
+					result = tmp
+					return nil
+
+				} else {
+					return err2
+				}
+
+			} else {
+				return err1
+			}
+
+		})
 
 		if err0 == nil {
-			return updateAsset(tool, id, asset, arguments)
+			return result, nil
 		} else {
 			return "", fmt.Errorf("assets.Update: %s", err0.Error())
 		}

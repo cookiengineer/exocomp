@@ -50,7 +50,7 @@ func updateAsset(tool *Assets, id string, asset types.Asset, arguments utils_cha
 	}
 
 	if confidence, ok := arguments.String("confidence"); ok == true {
-		asset.Confidence = types.FindingConfidence(strings.ToLower(strings.TrimSpace(confidence)))
+		asset.Confidence = types.Confidence(strings.ToLower(strings.TrimSpace(confidence)))
 	}
 
 	if in_scope, ok := arguments.Bool("in_scope"); ok == true {

@@ -86,7 +86,7 @@ func upsertAsset(tool *Assets, asset types.Asset) (types.Asset, bool, error) {
 			asset.LastSeen = now
 
 			if asset.Confidence == "" {
-				asset.Confidence = types.FindingConfidenceObserved
+				asset.Confidence = types.ConfidenceObserved
 			}
 
 			if asset.Source == "" {

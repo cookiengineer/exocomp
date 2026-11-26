@@ -9,7 +9,7 @@ func newImportedAsset(asset_type types.AssetType, value string, source string, i
 		Type:       asset_type,
 		Value:      utils_findings.LimitText(value, assetsMaxValue),
 		Source:     source,
-		Confidence: types.FindingConfidenceObserved,
+		Confidence: types.ConfidenceObserved,
 		InScope:    in_scope,
 	}
 }
