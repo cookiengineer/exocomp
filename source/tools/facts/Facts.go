@@ -166,6 +166,12 @@ func (tool *Facts) Add(arguments utils_chat.Arguments) (string, error) {
 
 	if ok == true && strings.TrimSpace(summary_value) != "" {
 
+		kind := types.FactKindObservation
+
+		if value, ok := arguments.String("kind"); ok == true {
+			kind = types.FactKind(strings.ToLower(strings.TrimSpace(value)))
+		}
+
 		confidence := types.ConfidenceInferred
 
 		if value, ok := arguments.String("confidence"); ok == true {
@@ -228,6 +234,7 @@ func (tool *Facts) Add(arguments utils_chat.Arguments) (string, error) {
 			ID:         utils_findings.NewFactID(),
 			Summary:    utils_findings.LimitText(utils_findings.RedactSecrets(summary_value), factsMaxSummary),
 			Detail:     detail,
+			Kind:       kind,
 			Confidence: confidence,
 			Evidence:   evidence,
 			AssetIDs:   asset_ids,
@@ -283,12 +290,16 @@ func (tool *Facts) Add(arguments utils_chat.Arguments) (string, error) {
 func (tool *Facts) List(arguments utils_chat.Arguments) (string, error) {
 
 	query, _ := arguments.String("query")
+	kind_filter, has_kind := arguments.String("kind")
 	confidence_filter, has_confidence := arguments.String("confidence")
 	asset_filter, has_asset := arguments.String("asset_id")
 	finding_filter, has_finding := arguments.String("finding_id")
 	limit := factLimit(arguments)
 
-	if has_confidence == false || types.Confidence(strings.ToLower(strings.TrimSpace(confidence_filter))).IsValid() == true {
+	kind_valid := has_kind == false || types.FactKind(strings.ToLower(strings.TrimSpace(kind_filter))).IsValid() == true
+	confidence_valid := has_confidence == false || types.Confidence(strings.ToLower(strings.TrimSpace(confidence_filter))).IsValid() == true
+
+	if kind_valid == true && confidence_valid == true {
 
 		tool.mutex.Lock()
 		defer tool.mutex.Unlock()
@@ -299,7 +310,9 @@ func (tool *Facts) List(arguments utils_chat.Arguments) (string, error) {
 
 			for _, fact := range tool.contents {
 
-				if has_confidence == true && string(fact.Confidence) != strings.ToLower(strings.TrimSpace(confidence_filter)) {
+				if has_kind == true && string(fact.Kind) != strings.ToLower(strings.TrimSpace(kind_filter)) {
+					continue
+				} else if has_confidence == true && string(fact.Confidence) != strings.ToLower(strings.TrimSpace(confidence_filter)) {
 					continue
 				} else if has_asset == true && slices.Contains(fact.AssetIDs, strings.TrimSpace(asset_filter)) == false {
 					continue
@@ -345,6 +358,8 @@ func (tool *Facts) List(arguments utils_chat.Arguments) (string, error) {
 			return "", fmt.Errorf("facts.List: Cannot read facts index.")
 		}
 
+	} else if kind_valid == false {
+		return "", fmt.Errorf("facts.List: Invalid parameter \"kind\".")
 	} else {
 		return "", fmt.Errorf("facts.List: Invalid parameter \"confidence\".")
 	}

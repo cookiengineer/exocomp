@@ -6,7 +6,7 @@ import "strings"
 
 func formatFactSummary(fact types.Fact) string {
 
-	flags := []string{string(fact.Confidence)}
+	flags := []string{string(fact.Kind), string(fact.Confidence)}
 
 	if fact.ConfirmedAt.IsZero() == false {
 		flags = append(flags, "confirmed")

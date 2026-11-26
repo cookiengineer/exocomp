@@ -63,6 +63,44 @@ func TestFacts_AddObservedRequiresEvidence(t *testing.T) {
 
 }
 
+func TestFacts_ListKind(t *testing.T) {
+
+	tool, _ := newTestFacts(t)
+
+	_, err0 := tool.Add(utils_chat.Arguments{
+		"summary": "TCP 445 is filtered",
+		"kind":    "negative",
+	})
+
+	if err0 != nil {
+		t.Fatalf("Expected %v to be nil", err0)
+	}
+
+	_, err1 := tool.Add(utils_chat.Arguments{
+		"summary": "Use the staging API for validation",
+		"kind":    "constraint",
+	})
+
+	if err1 != nil {
+		t.Fatalf("Expected %v to be nil", err1)
+	}
+
+	result, err2 := tool.List(utils_chat.Arguments{"kind": "negative"})
+
+	if err2 != nil {
+		t.Fatalf("Expected %v to be nil", err2)
+	}
+
+	if strings.Contains(result, "TCP 445 is filtered") == false {
+		t.Errorf("Expected the negative fact, got %q", result)
+	}
+
+	if strings.Contains(result, "staging API") == true {
+		t.Errorf("Expected the constraint to be filtered out, got %q", result)
+	}
+
+}
+
 func TestFacts_ListFilters(t *testing.T) {
 
 	tool, _ := newTestFacts(t)

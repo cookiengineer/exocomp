@@ -15,6 +15,12 @@
 						"type": "string",
 						"description": "Optional supporting detail, command context or reasoning."
 					},
+					"kind": {
+						"type": "string",
+						"enum": ["observation", "negative", "constraint", "hypothesis", "tooling", "scope"],
+						"default": "observation",
+						"description": "Optional fact kind. Defaults to observation."
+					},
 					"confidence": {
 						"type": "string",
 						"enum": ["observed", "inferred", "unverified"],
@@ -55,6 +61,11 @@
 					"query": {
 						"type": "string",
 						"description": "Optional case-insensitive search text."
+					},
+					"kind": {
+						"type": "string",
+						"enum": ["observation", "negative", "constraint", "hypothesis", "tooling", "scope"],
+						"description": "Optional fact kind filter."
 					},
 					"confidence": {
 						"type": "string",
