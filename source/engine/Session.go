@@ -1030,6 +1030,9 @@ func (session *Session) ReceiveChatResponse(response schemas.Message) error {
 
 			}
 
+			// NOTE: Remove earlier failed retries once an identical call succeeded.
+			session.shrinkToolCalls()
+
 			// NOTE: Only backup coordinator sessions, hired agents are backed up automatically
 			if session.Recovery != nil && agents.IsCoordinatorRole(session.Agent.Role) == true {
 				session.Recovery.BackupSession(session)
@@ -1427,7 +1430,26 @@ func (session *Session) UnloadSkill(name string, skill *types.Skill) error {
 
 }
 
+// shrinkToolCalls removes failed tool calls from the agent context when a
+// later call with the same tool name and arguments succeeded. Polling tools
+// such as agents.Wait can produce many identical error results, and keeping
+// them would unnecessarily consume the model context.
+func (session *Session) shrinkToolCalls() {
+
+	if session != nil && session.Agent != nil {
+
+		session.mutex.Lock()
+		session.Agent.Messages = utils_chat.ShrinkMessages(session.Agent.Messages)
+		session.mutex.Unlock()
+
+	}
+
+}
+
 func (session *Session) inferChatCompletions() error {
+
+	// NOTE: Keep retries of polling tools out of the request context.
+	session.shrinkToolCalls()
 
 	// NOTE: Resolve provider-specific URLs, model aliases and tokens
 	resolved_url := session.Config.ResolveURL(session.Agent.Model, "/chat/completions")
