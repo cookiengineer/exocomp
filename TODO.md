@@ -1,6 +1,15 @@
 
 # TODO
 
+## Alternative Programs
+
+Maybe we should build alternative programs in separate repositories for:
+
+- [ ] sqlmap
+- [ ] XSStrike
+- [ ] xsser
+- [ ] jwt_tool
+
 ## source/engine/Session
 
 Needs verification if this is still true and still needs to be implemented:
