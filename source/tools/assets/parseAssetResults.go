@@ -31,6 +31,12 @@ func parseAssetResults(format string, data []byte, target string, in_scope bool)
 	case "urlfinder":
 		return parseUrlfinderResults(data, in_scope)
 
+	case "ffuf":
+		return parseFfufResults(data, target, in_scope)
+
+	case "fingerprintx":
+		return parseFingerprintxResults(data, in_scope)
+
 	default:
 		return nil, 0, fmt.Errorf("Unsupported format \"%s\".", format)
 

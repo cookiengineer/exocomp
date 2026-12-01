@@ -104,7 +104,7 @@
 					},
 					"format": {
 						"type": "string",
-						"enum": ["httpx", "naabu", "subfinder", "dnsx", "tlsx", "katana", "gobuster", "urlfinder"],
+						"enum": ["httpx", "naabu", "subfinder", "dnsx", "tlsx", "katana", "gobuster", "urlfinder", "ffuf", "fingerprintx"],
 						"description": "Artifact format."
 					},
 					"target": {
