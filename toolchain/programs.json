@@ -49,11 +49,46 @@
 		"source": "./cmd/dnsx"
 	},
 	{
+		"name": "ffuf",
+		"folder": "ffuf",
+		"repository": "https://github.com/ffuf/ffuf.git",
+		"version": "v2.3.0",
+		"source": "."
+	},
+	{
+		"name": "fingerprintx",
+		"folder": "fingerprintx",
+		"repository": "https://github.com/praetorian-inc/fingerprintx.git",
+		"version": "v1.1.19",
+		"source": "./cmd/fingerprintx"
+	},
+	{
+		"name": "gitleaks",
+		"folder": "gitleaks",
+		"repository": "https://github.com/gitleaks/gitleaks.git",
+		"version": "v8.30.1",
+		"source": "."
+	},
+	{
 		"name": "gobuster",
 		"folder": "gobuster",
 		"repository": "https://github.com/OJ/gobuster.git",
 		"version": "v3.8.2",
 		"source": "."
+	},
+	{
+		"name": "gosec",
+		"folder": "gosec",
+		"repository": "https://github.com/securego/gosec.git",
+		"version": "v2.22.0",
+		"source": "./cmd/gosec"
+	},
+	{
+		"name": "grpcurl",
+		"folder": "grpcurl",
+		"repository": "https://github.com/fullstorydev/grpcurl.git",
+		"version": "v1.9.4",
+		"source": "./cmd/grpcurl"
 	},
 	{
 		"name": "httpx",

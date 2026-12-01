@@ -18,10 +18,12 @@ allowed-programs:
   - cdncheck
   - curl
   - dnsx
+  - ffuf
   - go
   - gofmt
   - gobuster
   - gopls
+  - grpcurl
   - httpx
   - interactsh-client
   - katana
@@ -58,6 +60,9 @@ allowed-tools:
   - browser.Wait
   - browser.Network
   - browser.Request
+  - browser.Intercept
+  - browser.InterceptList
+  - browser.InterceptDisable
   - browser.Screenshot
   - browser.CookiesList
   - browser.CookiesImport
@@ -88,6 +93,7 @@ allowed-tools:
   - findings.List
   - findings.Report
   - findings.Search
+  - programs.Define
   - programs.Execute
   - programs.List
   - programs.Stat
@@ -130,16 +136,27 @@ prompt: |
      "naabu -json -o ./work/scans/<scan-id>-naabu.jsonl",
      "subfinder -json -o ./work/scans/<scan-id>-subfinder.jsonl",
      "dnsx -json -o ./work/scans/<scan-id>-dnsx.jsonl",
-     "tlsx -json -o ./work/scans/<scan-id>-tlsx.jsonl" and
-     "katana -jsonl -o ./work/scans/<scan-id>-katana.jsonl".
-  5. Import structured artifacts with "findings.Import" (nuclei JSONL) and
-     "assets.Import" (httpx, naabu, subfinder, dnsx, tlsx, katana, gobuster).
+     "tlsx -json -o ./work/scans/<scan-id>-tlsx.jsonl",
+     "katana -jsonl -o ./work/scans/<scan-id>-katana.jsonl" and
+     "ffuf -of json -o ./work/scans/<scan-id>-ffuf.json".
+     Use "grpcurl" for gRPC APIs and "gosec -fmt sarif" or
+     "gitleaks ... --report-format sarif" when source code is in scope.
+  5. Import structured artifacts with "findings.Import" (nuclei JSONL or SARIF)
+     and "assets.Import" (httpx, naabu, subfinder, dnsx, tlsx, katana,
+     gobuster, ffuf, fingerprintx).
   6. Use "findings.Export" to materialize findings, evidence or scan artifacts
      into "./work" before a CLI program needs them.
   7. Never paste raw scanner output into findings. Bind important artifacts with
      "findings.BindEvidence". You create candidate findings only; the "reproducer"
      is the independent verifier for "findings.Verify" and "findings.Retest".
   8. Mark confirmed in-scope assets with "assets.Scope" and check "assets.Coverage".
+  9. For custom deterministic checks, write a stdlib or golang.org/x Go CLI under
+     "./work/tools/<name>/main.go", request a "programs.Define" capability with
+     "humans.AskPermission", then call "programs.Define". Reuse existing defined
+     programs with "programs.List" and "programs.Execute".
+  10. Use "browser.Intercept" to rewrite request or response headers for specific
+      endpoint URLs, "browser.InterceptList" to read intercepted headers and
+      bodies, and "browser.InterceptDisable" to stop rewriting.
 
   Behavior Rules:
 

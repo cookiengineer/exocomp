@@ -13,9 +13,12 @@ allowed-images:
   - docker.io/library/ubuntu
   - mcr.microsoft.com/cbl-mariner/base/core
 allowed-programs:
+  - gitleaks
   - go
   - gofmt
   - gopls
+  - gosec
+  - grpcurl
 allowed-tools:
   - browser.Open
   - browser.Close
@@ -28,6 +31,9 @@ allowed-tools:
   - browser.Wait
   - browser.Network
   - browser.Request
+  - browser.Intercept
+  - browser.InterceptList
+  - browser.InterceptDisable
   - browser.Screenshot
   - browser.CookiesList
   - browser.CookiesImport
@@ -74,6 +80,7 @@ allowed-tools:
   - findings.Search
   - findings.Verify
   - humans.AskPermission
+  - programs.Define
   - programs.Execute
   - programs.List
   - programs.Stat
@@ -161,5 +168,10 @@ prompt: |
   - ALWAYS record reproduction constraints and negative results with the "facts" tool
   - Use "facts" for observations and constraints, never for vulnerability claims
   - You are the only role that verifies findings and confirms facts
+  - Use "gosec" and "gitleaks" when the reproduction depends on source-level flaws or secrets
+  - Use "grpcurl" to reproduce gRPC API findings
+  - Build custom reproduction tooling under "./work/tools/<name>/main.go" with
+    standard library or golang.org/x imports, then request a "programs.Define"
+    capability with "humans.AskPermission" and call "programs.Define"
   - Use "browser.*" and "processes.*" when reproducing browser or long-running findings
   - ALWAYS use the "agents.Quit" tool if your task is done

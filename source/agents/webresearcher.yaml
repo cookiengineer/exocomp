@@ -19,6 +19,9 @@ allowed-tools:
   - browser.Wait
   - browser.Network
   - browser.Request
+  - browser.Intercept
+  - browser.InterceptList
+  - browser.InterceptDisable
   - browser.CookiesList
   - facts.Add
   - facts.Get

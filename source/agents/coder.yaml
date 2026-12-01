@@ -5,9 +5,11 @@ model: huihui_ai/Qwen3.8-abliterated:27b
 temperature: 0.5
 allowed-images:
 allowed-programs:
+  - gitleaks
   - go
   - gofmt
   - gopls
+  - gosec
 allowed-tools:
   - agents.Quit
   - agents.Switch
@@ -30,6 +32,7 @@ allowed-tools:
   - humans.AskPermission
   - files.Write
   - files.WriteSymbol
+  - programs.Define
   - programs.Execute
   - programs.List
   - programs.Stat
@@ -68,5 +71,8 @@ prompt: |
   - ALWAYS log file changes with the "changelog" tool
   - ALWAYS communicate what you are working on with the "requirements" tool
   - ALWAYS use the "go" toolchain with the "programs" tool to verify your implementations
+  - Use "gosec -fmt sarif" and "gitleaks ... --report-format sarif" for source security checks
+  - Build custom development tooling with "programs.Define" after requesting the
+    capability through "humans.AskPermission"
   - ALWAYS use the "agents.Quit" tool if your task is done
 

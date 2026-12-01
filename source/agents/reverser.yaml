@@ -66,6 +66,7 @@ allowed-tools:
   - humans.AskPermission
   - files.Write
   - files.WriteSymbol
+  - programs.Define
   - programs.Execute
   - programs.List
   - programs.Stat
@@ -130,4 +131,6 @@ prompt: |
   - ALWAYS base translations on observed behavior and local artifacts
   - ALWAYS validate your translation with the "go" or "gcc" toolchain before reporting
   - Use "processes.*" for long-running analysis commands
+  - Build custom analysis tooling with "programs.Define" after requesting the
+    capability through "humans.AskPermission"
   - ALWAYS use the "agents.Quit" tool if your task is done

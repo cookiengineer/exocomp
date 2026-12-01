@@ -17,9 +17,12 @@ allowed-programs:
   - cloudlist
   - curl
   - dnsx
+  - ffuf
+  - fingerprintx
   - go
   - gofmt
   - gopls
+  - grpcurl
   - interactsh-client
   - mapcidr
   - masscan
@@ -77,6 +80,7 @@ allowed-tools:
   - findings.List
   - findings.Report
   - findings.Search
+  - programs.Define
   - programs.Execute
   - programs.List
   - programs.Stat
@@ -113,18 +117,25 @@ prompt: |
      "assets.Export(format=\"hosts\", in_scope=true)".
   3. Create isolated containers for active validation with the "containers" tool.
   4. Scan hosts and services with "programs.Execute" for short runs, or "shell.Open"
-     for long scans. Use the preshipped "naabu", "dnsx", "tlsx" and "httpx"
-     programs; use "nmap", "masscan" and "nc" only when they are installed.
+     for long scans. Use the preshipped "naabu", "dnsx", "tlsx", "httpx",
+     "fingerprintx" and "ffuf" programs; use "nmap", "masscan" and "nc" only
+     when they are installed.
   5. Write structured scanner output under "./work/scans", e.g.
-     "./work/scans/<scan-id>-naabu.jsonl". Import it with "assets.Import".
-     Import nuclei results with "findings.Import".
-  6. Use "findings.Export" to materialize findings, evidence or scan artifacts
+     "./work/scans/<scan-id>-naabu.jsonl",
+     "./work/scans/<scan-id>-fingerprintx.jsonl" and
+     "./work/scans/<scan-id>-ffuf.json". Import it with "assets.Import".
+     Import nuclei JSONL or SARIF results with "findings.Import". Use "grpcurl"
+     for gRPC services.
+  6. For custom deterministic checks, write a stdlib or golang.org/x Go CLI under
+     "./work/tools/<name>/main.go", request a "programs.Define" capability with
+     "humans.AskPermission", then call "programs.Define".
+  7. Use "findings.Export" to materialize findings, evidence or scan artifacts
      into "./work" before a CLI program needs them.
-  7. Look up known CVEs with the "vulnx" program.
-  8. Validate every finding with a minimal, non-destructive proof-of-concept.
-  9. Record findings with the "findings" tool and call "findings.Report" for the
-     overview report.
-  10. Report your findings with the "agents.Quit" tool.
+  8. Look up known CVEs with the "vulnx" program.
+  9. Validate every finding with a minimal, non-destructive proof-of-concept.
+  10. Record findings with the "findings" tool and call "findings.Report" for the
+      overview report.
+  11. Report your findings with the "agents.Quit" tool.
 
   Behavior Rules:
 
