@@ -1,7 +1,7 @@
 package main
 
 import "exocomp/engine"
-import "exocomp/ui/tty"
+import ui_tty "exocomp/ui/tty"
 import utils_cli "exocomp/utils/cli"
 import utils_fs "exocomp/utils/fs"
 import "fmt"
@@ -66,6 +66,8 @@ func showUsage(with_animations bool) {
 }
 
 func main() {
+
+	utils_cli.PrependExocompProgramsToPath()
 
 	var folder string = ""
 	var mode string = ""
@@ -138,7 +140,9 @@ func main() {
 					agents, err2 := engine.RestoreAgents(folder, old_playground, session.Config.Playground)
 
 					if err2 == nil {
-						tty.RunRestore(session, agents, "assistant")
+
+						ui_tty.RunRestore(session, agents, "assistant")
+
 					} else {
 
 						fmt.Fprintf(os.Stderr, "Cannot recover Agents: %s", err2.Error())

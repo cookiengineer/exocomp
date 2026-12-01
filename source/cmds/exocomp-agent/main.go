@@ -2,13 +2,15 @@ package main
 
 import "exocomp/actions"
 import "exocomp/agents"
-import "exocomp/ui/jsonl"
-import "exocomp/utils/cli"
+import ui_jsonl "exocomp/ui/jsonl"
+import utils_cli "exocomp/utils/cli"
 import "fmt"
 import "os"
 import "strings"
 
 func main() {
+
+	utils_cli.PrependExocompProgramsToPath()
 
 	arguments := os.Args[1:]
 	show_usage := false
@@ -32,7 +34,7 @@ func main() {
 
 	if show_usage == false {
 
-		config := cli.ParseConfig(arguments)
+		config := utils_cli.ParseConfig(arguments)
 
 		if config != nil {
 
@@ -50,7 +52,7 @@ func main() {
 
 			if err0 == nil {
 
-				jsonl.Run(agent, config)
+				ui_jsonl.Run(agent, config)
 
 			} else {
 

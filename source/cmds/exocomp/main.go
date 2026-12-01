@@ -3,13 +3,15 @@ package main
 import "exocomp/actions"
 import "exocomp/agents"
 import "exocomp/types"
-import "exocomp/ui/tty"
-import "exocomp/utils/cli"
+import ui_tty "exocomp/ui/tty"
+import utils_cli "exocomp/utils/cli"
 import "fmt"
 import "os"
 import "strings"
 
 func main() {
+
+	utils_cli.PrependExocompProgramsToPath()
 
 	var config *types.Config = nil
 	var mode string = ""
@@ -34,7 +36,7 @@ func main() {
 
 		}
 
-		config = cli.ParseConfig(os.Args[1:])
+		config = utils_cli.ParseConfig(os.Args[1:])
 
 	}
 
@@ -60,7 +62,7 @@ func main() {
 				actions.Config(agent, config)
 
 			case "terminal":
-				tty.Run(agent, config, "user")
+				ui_tty.Run(agent, config, "user")
 
 			default:
 				actions.Usage([]string{"config", "terminal"})

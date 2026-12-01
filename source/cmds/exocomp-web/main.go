@@ -3,13 +3,15 @@ package main
 import "exocomp/actions"
 import "exocomp/agents"
 import "exocomp/types"
-import "exocomp/ui/web"
-import "exocomp/utils/cli"
+import ui_web "exocomp/ui/web"
+import utils_cli "exocomp/utils/cli"
 import "fmt"
 import "os"
 import "strings"
 
 func main() {
+
+	utils_cli.PrependExocompProgramsToPath()
 
 	var config *types.Config = nil
 	var mode string = ""
@@ -28,7 +30,7 @@ func main() {
 
 		}
 
-		config = cli.ParseConfig(os.Args[1:])
+		config = utils_cli.ParseConfig(os.Args[1:])
 
 	}
 
@@ -54,7 +56,7 @@ func main() {
 				actions.Config(agent, config)
 
 			case "web":
-				web.Run(agent, config)
+				ui_web.Run(agent, config)
 
 			default:
 				actions.Usage([]string{"config", "web"})
