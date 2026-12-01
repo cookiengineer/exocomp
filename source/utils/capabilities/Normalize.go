@@ -58,6 +58,19 @@ func Normalize(capability Capability) (Capability, error) {
 			return Capability{}, fmt.Errorf("capabilities.Normalize: Invalid scope: Path is empty.")
 		}
 
+	case CapabilityProgramsDefine:
+
+		cleaned, err0 := normalizeProgramSource(capability.Scope)
+
+		if err0 == nil {
+			return Capability{
+				Type:  capability.Type,
+				Scope: cleaned,
+			}, nil
+		} else {
+			return Capability{}, err0
+		}
+
 	case CapabilityNetworkConnect:
 
 		scope := strings.ToLower(strings.TrimSpace(capability.Scope))

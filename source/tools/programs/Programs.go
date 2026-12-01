@@ -3,7 +3,10 @@ package programs
 import "exocomp/schemas"
 import utils_bytes "exocomp/utils/bytes"
 import utils_capabilities "exocomp/utils/capabilities"
+import utils_chat "exocomp/utils/chat"
 import utils_execution "exocomp/utils/execution"
+import utils_programbuild "exocomp/utils/programbuild"
+import utils_programstore "exocomp/utils/programstore"
 import utils_sandbox "exocomp/utils/sandbox"
 import "context"
 import "fmt"
@@ -15,6 +18,7 @@ import "time"
 
 type Programs struct {
 	Methods         []string
+	Playground      string
 	Sandbox         string
 	AllowedPrograms []string
 	Capabilities    *utils_capabilities.Set
@@ -36,6 +40,7 @@ func NewProgramsWithCapabilities(
 
 	return &Programs{
 		Methods:         methods,
+		Playground:      playground,
 		Sandbox:         sandbox,
 		AllowedPrograms: allowed_programs,
 		Capabilities:    capabilities,
@@ -54,6 +59,10 @@ func (tool *Programs) Call(method string, arguments map[string]any) (string, err
 		if method == "List" {
 
 			return tool.List()
+
+		} else if method == "Define" {
+
+			return tool.Define(utils_chat.Arguments(arguments))
 
 		} else if method == "Execute" {
 
@@ -186,9 +195,33 @@ func (tool *Programs) Execute(program string, arguments []string) (string, error
 
 	}()
 
+	program_path := ""
+	defined_programs := make(map[string]string)
+
+	if slices.Contains(tool.AllowedPrograms, program) == false {
+
+		defined, err_defined := utils_programstore.Read(tool.Playground)
+
+		if err_defined != nil {
+			return "", fmt.Errorf("programs.Execute: %s", err_defined.Error())
+		} else if entry := utils_programstore.Find(defined, program); entry == nil {
+			return "", fmt.Errorf("programs.Execute: Invalid program \"%s\": Attempt to execute unallowed program", program)
+		} else if err_verify := utils_programstore.Verify(*entry); err_verify != nil {
+			return "", fmt.Errorf("programs.Execute: %s", err_verify.Error())
+		} else {
+
+			program_path = entry.BinaryPath
+			defined_programs = utils_programstore.Map(defined)
+
+		}
+
+	}
+
 	cmd, program_arguments, err0 := utils_execution.Prepare(ctx, utils_execution.Request{
 		Sandbox:         tool.Sandbox,
 		Program:         program,
+		ProgramPath:     program_path,
+		DefinedPrograms: defined_programs,
 		Arguments:       arguments,
 		AllowedPrograms: tool.AllowedPrograms,
 		Capabilities:    tool.Capabilities,
@@ -241,14 +274,38 @@ func (tool *Programs) List() (string, error) {
 
 	slices.Sort(names)
 
-	result := make([]string, 0)
-	result = append(result, fmt.Sprintf("programs.List:"))
+	defined, err0 := utils_programstore.Read(tool.Playground)
 
-	for _, name := range names {
-		result = append(result, fmt.Sprintf("Name: %s", name))
+	if err0 != nil {
+		return "", fmt.Errorf("programs.List: %s", err0.Error())
+	} else {
+
+		defined_names := make([]string, 0, len(defined))
+
+		for _, program := range defined {
+
+			if slices.Contains(names, program.Name) == false {
+				defined_names = append(defined_names, program.Name)
+			}
+
+		}
+
+		slices.Sort(defined_names)
+
+		result := make([]string, 0)
+		result = append(result, fmt.Sprintf("programs.List:"))
+
+		for _, name := range names {
+			result = append(result, fmt.Sprintf("Name: %s (bundled)", name))
+		}
+
+		for _, name := range defined_names {
+			result = append(result, fmt.Sprintf("Name: %s (defined)", name))
+		}
+
+		return strings.Join(result, "\n"), nil
+
 	}
-
-	return strings.Join(result, "\n"), nil
 
 }
 
@@ -286,7 +343,49 @@ func (tool *Programs) Stat(program string) (string, error) {
 		}
 
 	} else {
-		return "", fmt.Errorf("programs.Stat: Invalid program \"%s\": Attempt to lookup unallowed program", program)
+
+		defined, err1 := utils_programstore.Read(tool.Playground)
+
+		if err1 != nil {
+			return "", fmt.Errorf("programs.Stat: %s", err1.Error())
+		} else if entry := utils_programstore.Find(defined, program); entry == nil {
+			return "", fmt.Errorf("programs.Stat: Invalid program \"%s\": Attempt to lookup unallowed program", program)
+		} else if err2 := utils_programstore.Verify(*entry); err2 != nil {
+			return "", fmt.Errorf("programs.Stat: %s", err2.Error())
+		} else {
+
+			return strings.Join([]string{
+				fmt.Sprintf("programs.Stat: \"%s\" (defined)", entry.Name),
+				fmt.Sprintf("Source: %s", entry.Source),
+				fmt.Sprintf("SHA256: %s", entry.SourceSHA256),
+			}, "\n"), nil
+
+		}
+
+	}
+
+}
+
+func (tool *Programs) Define(arguments utils_chat.Arguments) (string, error) {
+
+	name, source, overwrite, err0 := parseDefineArguments(arguments)
+
+	if err0 != nil {
+		return "", err0
+	} else if source_rel, source_abs, err1 := resolveDefineSource(tool, source); err1 != nil {
+		return "", err1
+	} else if source_rel, has_external, err2 := validateDefineTarget(tool, source_rel, source_abs); err2 != nil {
+		return "", err2
+	} else if source_hash, err3 := utils_programstore.FileSHA256(source_abs); err3 != nil {
+		return "", fmt.Errorf("programs.Define: Cannot hash the program source.")
+	} else if err4 := utils_programstore.CheckOverwrite(tool.Playground, name, overwrite); err4 != nil {
+		return "", err4
+	} else if binary, err5 := utils_programbuild.Build(tool.Sandbox, tool.Capabilities, source_abs, has_external); err5 != nil {
+		return "", fmt.Errorf("programs.Define: %s", err5.Error())
+	} else if entry, err6 := utils_programstore.Install(tool.Playground, name, source_rel, source_hash, binary, overwrite); err6 != nil {
+		return "", fmt.Errorf("programs.Define: %s", err6.Error())
+	} else {
+		return fmt.Sprintf("programs.Define: Registered program \"%s\" from \"%s\" (sha256 %s). Execute it with programs.Execute.", name, entry.Source, source_hash[0:16]), nil
 	}
 
 }

@@ -10,4 +10,5 @@ const (
 	CapabilityFilesRead      = types.CapabilityFilesRead
 	CapabilityFilesWrite     = types.CapabilityFilesWrite
 	CapabilityNetworkConnect = types.CapabilityNetworkConnect
+	CapabilityProgramsDefine = types.CapabilityProgramsDefine
 )

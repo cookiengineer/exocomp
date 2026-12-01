@@ -6,6 +6,7 @@ const (
 	CapabilityFilesRead      = "files.Read"
 	CapabilityFilesWrite     = "files.Write"
 	CapabilityNetworkConnect = "network.Connect"
+	CapabilityProgramsDefine = "programs.Define"
 )
 
 type Capability struct {

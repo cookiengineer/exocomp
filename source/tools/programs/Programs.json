@@ -3,7 +3,7 @@
 		"type": "function",
 		"function": {
 			"name": "programs.List",
-			"description": "List the program binaries this agent is allowed to execute, e.g. go, gofmt, gopls.",
+			"description": "List the bundled and playground-defined program binaries this agent is allowed to execute.",
 			"parameters": {
 				"type": "object",
 				"properties": {},
@@ -14,8 +14,34 @@
 	{
 		"type": "function",
 		"function": {
+			"name": "programs.Define",
+			"description": "Build a sandboxed Go CLI program from a source file and register it for this playground. Requires a programs.Define capability for the source path, granted through humans.AskPermission. Reserved bundled and host program names cannot be defined or redefined. Source may use the standard library and golang.org/x only.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Program name, e.g. \"jwt-tool\". Lowercase letters, digits, hyphen and underscore; must not be a bundled or host program name."
+					},
+					"source": {
+						"type": "string",
+						"description": "Sandbox-relative path to the Go source file, e.g. \"./work/tools/jwt/main.go\". The file must declare package main and func main."
+					},
+					"overwrite": {
+						"type": "boolean",
+						"default": false,
+						"description": "Redefine an existing non-reserved defined program. Requires the programs.Define capability for the new source path."
+					}
+				},
+				"required": ["name", "source"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
 			"name": "programs.Execute",
-			"description": "Execute an allowed program with arguments inside the sandbox and return its stdout and stderr output.",
+			"description": "Execute an allowed bundled or playground-defined program with arguments inside the sandbox and return its stdout and stderr output.",
 			"parameters": {
 				"type": "object",
 				"properties": {
@@ -40,7 +66,7 @@
 		"type": "function",
 		"function": {
 			"name": "programs.Stat",
-			"description": "Checks an allowed program for whether it is allowed, installed, and executable. Returns the installation path.",
+			"description": "Checks a bundled or playground-defined program for whether it is allowed, installed, and executable.",
 			"parameters": {
 				"type": "object",
 				"properties": {
