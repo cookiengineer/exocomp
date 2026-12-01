@@ -1076,11 +1076,16 @@ func (chat *Chat) RenderPermission() {
 
 		html := ""
 		has_network := false
+		has_define := false
 
 		for _, capability := range question.Capabilities {
 
 			if capability.Type == "network.Connect" {
 				has_network = true
+			}
+
+			if capability.Type == "programs.Define" {
+				has_define = true
 			}
 
 			html += "<label><input type=\"checkbox\" name=\"permission-capability\" data-type=\"" + app_fmt.SanitizeContent(capability.Type) + "\" data-scope=\"" + app_fmt.SanitizeContent(capability.Scope) + "\"/><span>" + app_fmt.SanitizeContent(capability.Type+"  "+capability.Scope) + "</span></label>"
@@ -1090,7 +1095,9 @@ func (chat *Chat) RenderPermission() {
 		capabilities.SetInnerHTML(html)
 
 		if note != nil {
-			if has_network == true {
+			if has_define == true {
+				note.SetTextContent("programs.Define permits arbitrary Go code inside the sandbox. Review the source before granting.")
+			} else if has_network == true {
 				note.SetTextContent("Network grants apply to Exocomp network tools only. Raw programs are not domain-filtered.")
 			} else {
 				note.SetTextContent("")
