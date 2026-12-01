@@ -20,11 +20,11 @@
 								"type": {
 									"type": "string",
 									"description": "The capability type.",
-									"enum": ["files.Read", "files.Write", "network.Connect"]
+									"enum": ["files.Read", "files.Write", "network.Connect", "programs.Define"]
 								},
 								"scope": {
 									"type": "string",
-									"description": "The capability scope: an absolute path, exact domain, exact IP or CIDR."
+									"description": "The capability scope: an absolute path, exact domain, exact IP, CIDR or a sandbox-relative Go source path for programs.Define."
 								}
 							},
 							"required": ["type", "scope"]
