@@ -3,8 +3,8 @@ package fs
 import "path/filepath"
 import "sync"
 import "sync/atomic"
+import "testing"
 import "time"
-import "testing" //nolint:import/order
 
 func TestWithLock_Serializes(t *testing.T) {
 

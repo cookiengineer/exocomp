@@ -10,7 +10,13 @@ import "strings"
 
 func Prepare(ctx context.Context, request Request) (*exec.Cmd, []string, error) {
 
-	if slices.Contains(request.AllowedPrograms, request.Program) == false {
+	if request.ProgramPath != "" {
+
+		if request.DefinedPrograms[request.Program] != request.ProgramPath {
+			return nil, nil, fmt.Errorf("execution.Prepare: Invalid program \"%s\": Attempt to execute unallowed program", request.Program)
+		}
+
+	} else if slices.Contains(request.AllowedPrograms, request.Program) == false {
 		return nil, nil, fmt.Errorf("execution.Prepare: Invalid program \"%s\": Attempt to execute unallowed program", request.Program)
 	} else if strings.ContainsAny(request.Program, "/\\") == true {
 		return nil, nil, fmt.Errorf("execution.Prepare: Invalid program \"%s\": Attempt to execute unallowed program", request.Program)
@@ -32,10 +38,16 @@ func Prepare(ctx context.Context, request Request) (*exec.Cmd, []string, error) 
 
 	read_paths, write_paths := request.Capabilities.SandboxPaths()
 
+	program := request.Program
+
+	if request.ProgramPath != "" {
+		program = request.ProgramPath
+	}
+
 	cmd, err1 := utils_sandbox.CommandContextWithPermissions(
 		ctx,
 		request.Sandbox,
-		request.Program,
+		program,
 		sanitized,
 		utils_sandbox.Permissions{
 			ReadPaths:  read_paths,
