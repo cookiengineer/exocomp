@@ -14,19 +14,29 @@ import "sync"
 import "time"
 
 type Browser struct {
-	Client        *Client
-	Process       *os.Process
-	UserDataDir   string
-	PageSessionID string
-	TargetID      string
-	network_mutex *sync.RWMutex
-	network       map[string]NetworkEntry
-	network_order []string
+	Client            *Client
+	Process           *os.Process
+	UserDataDir       string
+	PageSessionID     string
+	TargetID          string
+	network_mutex     *sync.RWMutex
+	network           map[string]NetworkEntry
+	network_order     []string
+	intercept_mutex   *sync.RWMutex
+	intercept_rules   []InterceptRule
+	intercept_entries []InterceptEntry
+	intercept_queue   chan fetchRequestPaused
+	intercept_done    chan struct{}
+	intercept_once    sync.Once
+	intercept_started bool
+	intercept_next_id int
 }
 
 func (browser *Browser) Close() {
 
 	if browser.Client != nil {
+
+		browser.disableInterception()
 
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		_, _ = browser.Client.Call(ctx, "Browser.close", nil, "")
@@ -198,17 +208,19 @@ func (browser *Browser) Wait(ctx context.Context, selector string, timeout time.
 			return false, err1
 		}
 
-		if time.Now().After(deadline) == true { //nolint:branch/guard
+		if time.Now().After(deadline) == true {
 			return false, fmt.Errorf("chromium.Wait: Timeout exceeded.")
-		}
+		} else {
 
-		select {
+			select {
 
-		case <-ctx.Done():
-			return false, fmt.Errorf("chromium.Wait: Context canceled.")
+			case <-ctx.Done():
+				return false, fmt.Errorf("chromium.Wait: Context canceled.")
 
-		case <-time.After(100 * time.Millisecond):
-			continue
+			case <-time.After(100 * time.Millisecond):
+				continue
+
+			}
 
 		}
 
@@ -463,7 +475,25 @@ func (browser *Browser) handleEvent(method string, params json.RawMessage, sessi
 		return
 	}
 
-	if method == "Network.requestWillBeSent" {
+	if method == "Fetch.requestPaused" {
+
+		parsed := fetchRequestPaused{}
+
+		if json.Unmarshal(params, &parsed) == nil {
+
+			select {
+
+			case browser.intercept_queue <- parsed:
+				// queued for the interception worker
+
+			default:
+				go func() { browser.intercept_queue <- parsed }()
+
+			}
+
+		}
+
+	} else if method == "Network.requestWillBeSent" {
 
 		parsed := struct {
 			RequestID string `json:"requestId"`
@@ -540,12 +570,375 @@ func (browser *Browser) waitReady(ctx context.Context, timeout time.Duration) er
 
 		if err0 == nil && value == "complete" {
 			return nil
-		} else if time.Now().After(deadline) == true { //nolint:branch/guard
+		} else if time.Now().After(deadline) == true {
 			return fmt.Errorf("chromium.Navigate: Page load timeout.")
 		}
 
 		time.Sleep(100 * time.Millisecond)
 
 	}
+
+}
+func (browser *Browser) AddInterceptRule(ctx context.Context, rule InterceptRule) (string, error) {
+
+	browser.intercept_mutex.Lock()
+
+	if rule.ID == "" {
+
+		rule.ID = fmt.Sprintf("rule-%d", browser.intercept_next_id)
+		browser.intercept_next_id++
+
+	}
+
+	browser.intercept_rules = append(browser.intercept_rules, rule)
+	first := browser.intercept_started == false
+	browser.intercept_started = true
+
+	browser.intercept_mutex.Unlock()
+
+	if first == true {
+
+		patterns := []map[string]string{
+			{"urlPattern": "*", "requestStage": "Request"},
+			{"urlPattern": "*", "requestStage": "Response"},
+		}
+
+		_, err0 := browser.Client.Call(ctx, "Fetch.enable", map[string]any{"patterns": patterns}, browser.PageSessionID)
+
+		if err0 != nil {
+
+			browser.intercept_mutex.Lock()
+			browser.intercept_started = false
+			browser.intercept_rules = make([]InterceptRule, 0)
+			browser.intercept_mutex.Unlock()
+			return "", err0
+
+		}
+
+	}
+
+	return rule.ID, nil
+
+}
+
+func (browser *Browser) RemoveInterceptRule(ctx context.Context, id string) error {
+
+	browser.intercept_mutex.Lock()
+
+	remaining := make([]InterceptRule, 0, len(browser.intercept_rules))
+
+	for _, rule := range browser.intercept_rules {
+
+		if id == "" || rule.ID == id {
+			continue
+		}
+
+		remaining = append(remaining, rule)
+
+	}
+
+	browser.intercept_rules = remaining
+	disable := len(remaining) == 0 && browser.intercept_started == true
+
+	if disable == true {
+
+		browser.intercept_started = false
+
+	}
+
+	browser.intercept_mutex.Unlock()
+
+	if disable == true {
+
+		_, err0 := browser.Client.Call(ctx, "Fetch.disable", nil, browser.PageSessionID)
+		return err0
+
+	}
+
+	return nil
+
+}
+
+func (browser *Browser) InterceptEntries(limit int) []InterceptEntry {
+
+	browser.intercept_mutex.RLock()
+	defer browser.intercept_mutex.RUnlock()
+
+	if limit <= 0 || limit > len(browser.intercept_entries) {
+
+		limit = len(browser.intercept_entries)
+
+	}
+
+	start := len(browser.intercept_entries) - limit
+
+	result := make([]InterceptEntry, 0, limit)
+
+	for _, entry := range browser.intercept_entries[start:] {
+
+		result = append(result, entry)
+
+	}
+
+	return result
+
+}
+
+func (browser *Browser) disableInterception() {
+
+	browser.intercept_mutex.Lock()
+
+	started := browser.intercept_started
+	browser.intercept_started = false
+	browser.intercept_rules = make([]InterceptRule, 0)
+
+	browser.intercept_mutex.Unlock()
+
+	if started == true && browser.Client != nil {
+
+		ctx, cancel := context.WithTimeout(context.Background(), 2*timeSecond())
+		_, _ = browser.Client.Call(ctx, "Fetch.disable", nil, browser.PageSessionID)
+		cancel()
+
+	}
+
+	browser.intercept_once.Do(func() {
+		close(browser.intercept_done)
+	})
+
+}
+
+func (browser *Browser) interceptLoop() {
+
+	for {
+
+		select {
+
+		case <-browser.intercept_done:
+			return
+
+		case event := <-browser.intercept_queue:
+
+			ctx, cancel := context.WithTimeout(context.Background(), 10*timeSecond())
+			browser.handleFetchRequestPaused(ctx, event)
+			cancel()
+
+		}
+
+	}
+
+}
+
+func (browser *Browser) handleFetchRequestPaused(ctx context.Context, event fetchRequestPaused) {
+
+	stage := "request"
+
+	if event.ResponseStatusCode != 0 || event.ResponseErrorReason != "" {
+		stage = "response"
+	}
+
+	rule, is_found := browser.findInterceptRule(event.Request.URL, stage, event.ResourceType)
+	entry := InterceptEntry{
+		URL:             event.Request.URL,
+		Stage:           stage,
+		Method:          event.Request.Method,
+		Status:          event.ResponseStatusCode,
+		RequestHeaders:  copyHeaderMap(event.Request.Headers),
+		ResponseHeaders: headerMapFromEntries(event.ResponseHeaders),
+		RequestBody:     event.Request.PostData,
+	}
+
+	if is_found == true {
+		entry.RuleID = rule.ID
+	}
+
+	var err error
+
+	if stage == "request" {
+		entry, err = browser.handleFetchRequest(ctx, event, rule, is_found, entry)
+	} else {
+		entry, err = browser.handleFetchResponse(ctx, event, rule, is_found, entry)
+	}
+
+	if err != nil {
+		entry.Error = err.Error()
+	}
+
+	browser.recordInterceptEntry(entry)
+
+}
+
+func (browser *Browser) findInterceptRule(url string, stage string, resource_type string) (InterceptRule, bool) {
+
+	browser.intercept_mutex.RLock()
+	defer browser.intercept_mutex.RUnlock()
+
+	for _, rule := range browser.intercept_rules {
+
+		if matchesInterceptRule(rule, url, stage, resource_type) == true {
+			return rule, true
+		}
+
+	}
+
+	return InterceptRule{}, false
+
+}
+
+func (browser *Browser) recordInterceptEntry(entry InterceptEntry) {
+
+	if len(entry.RequestBody) > 64*1024 {
+		entry.RequestBody = entry.RequestBody[0 : 64*1024]
+	}
+
+	if len(entry.ResponseBody) > 64*1024 {
+		entry.ResponseBody = entry.ResponseBody[0 : 64*1024]
+	}
+
+	browser.intercept_mutex.Lock()
+	defer browser.intercept_mutex.Unlock()
+
+	browser.intercept_entries = append(browser.intercept_entries, entry)
+
+	if len(browser.intercept_entries) > interceptMaxEntries {
+		browser.intercept_entries = browser.intercept_entries[len(browser.intercept_entries)-interceptMaxEntries:]
+	}
+
+}
+
+func (browser *Browser) handleFetchRequest(ctx context.Context, event fetchRequestPaused, rule InterceptRule, is_found bool, entry InterceptEntry) (InterceptEntry, error) {
+
+	params := map[string]any{
+		"requestId": event.RequestID,
+	}
+
+	if is_found == true {
+
+		if rule.RewriteURL != "" {
+			params["url"] = rule.RewriteURL
+		}
+
+		if rule.Method != "" {
+			params["method"] = rule.Method
+		}
+
+		if rule.Body != "" {
+			params["postData"] = base64.StdEncoding.EncodeToString([]byte(rule.Body))
+		}
+
+		if len(rule.SetHeaders) > 0 || len(rule.RemoveHeaders) > 0 {
+
+			headers := applyHeaderChanges(event.Request.Headers, rule.SetHeaders, rule.RemoveHeaders)
+			params["headers"] = headerEntriesFromMap(headers)
+			entry.RequestHeaders = copyHeaderMap(headers)
+
+		}
+
+	}
+
+	_, err0 := browser.Client.Call(ctx, "Fetch.continueRequest", params, browser.PageSessionID)
+
+	if err0 != nil {
+
+		fallback := map[string]any{"requestId": event.RequestID}
+		_, err1 := browser.Client.Call(ctx, "Fetch.continueRequest", fallback, browser.PageSessionID)
+
+		if err1 != nil {
+			browser.failPausedRequest(ctx, event.RequestID)
+		}
+
+		return entry, err0
+
+	}
+
+	if is_found == true && rule.Body != "" {
+		entry.RequestBody = rule.Body
+	}
+
+	return entry, nil
+
+}
+
+func (browser *Browser) handleFetchResponse(ctx context.Context, event fetchRequestPaused, rule InterceptRule, is_found bool, entry InterceptEntry) (InterceptEntry, error) {
+
+	if is_found == true && rule.ResponseBody != "" {
+		return browser.fulfillFetchResponse(ctx, event, rule, entry)
+	} else {
+
+		params := map[string]any{
+			"requestId": event.RequestID,
+		}
+
+		if is_found == true && (rule.Status > 0 || len(rule.SetHeaders) > 0 || len(rule.RemoveHeaders) > 0) {
+
+			headers := applyHeaderChanges(headerMapFromEntries(event.ResponseHeaders), rule.SetHeaders, rule.RemoveHeaders)
+			status := event.ResponseStatusCode
+
+			if rule.Status > 0 {
+				status = rule.Status
+			}
+
+			params["responseCode"] = status
+			params["responseHeaders"] = headerEntriesFromMap(headers)
+			entry.ResponseHeaders = headerMapFromEntries(headerEntriesFromMap(headers))
+			entry.Status = status
+
+		}
+
+		_, err0 := browser.Client.Call(ctx, "Fetch.continueResponse", params, browser.PageSessionID)
+
+		if err0 != nil {
+
+			browser.failPausedRequest(ctx, event.RequestID)
+			return entry, err0
+
+		}
+
+		return entry, nil
+
+	}
+
+}
+
+func (browser *Browser) fulfillFetchResponse(ctx context.Context, event fetchRequestPaused, rule InterceptRule, entry InterceptEntry) (InterceptEntry, error) {
+
+	headers := applyHeaderChanges(headerMapFromEntries(event.ResponseHeaders), rule.SetHeaders, rule.RemoveHeaders)
+	removeHeaderCaseInsensitive(headers, []string{"Content-Length", "Content-Encoding"})
+
+	status := event.ResponseStatusCode
+
+	if rule.Status > 0 {
+		status = rule.Status
+	}
+
+	params := map[string]any{
+		"requestId":       event.RequestID,
+		"responseCode":    status,
+		"responseHeaders": headerEntriesFromMap(headers),
+		"body":            base64.StdEncoding.EncodeToString([]byte(rule.ResponseBody)),
+	}
+
+	_, err3 := browser.Client.Call(ctx, "Fetch.fulfillRequest", params, browser.PageSessionID)
+
+	if err3 != nil {
+		return entry, err3
+	} else {
+
+		entry.Status = status
+		entry.ResponseHeaders = headerMapFromEntries(headerEntriesFromMap(headers))
+		entry.ResponseBody = rule.ResponseBody
+
+		return entry, nil
+
+	}
+
+}
+
+func (browser *Browser) failPausedRequest(ctx context.Context, request_id string) {
+
+	_, _ = browser.Client.Call(ctx, "Fetch.failRequest", map[string]any{
+		"requestId":   request_id,
+		"errorReason": "Failed",
+	}, browser.PageSessionID)
 
 }

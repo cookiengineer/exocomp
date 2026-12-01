@@ -91,25 +91,27 @@ func (client *Client) Call(ctx context.Context, method string, params any, sessi
 	err0 := websocket.JSON.Send(client.conn, request)
 	client.write_mutex.Unlock()
 
-	if err0 != nil { //nolint:branch/guard
+	if err0 != nil {
 		return nil, fmt.Errorf("chromium.Client: Cannot send DevTools command.")
-	}
+	} else {
 
-	select {
+		select {
 
-	case message := <-response:
+		case message := <-response:
 
-		if message.Error != nil {
-			return nil, fmt.Errorf("chromium.Client: %s", message.Error.Message)
-		} else {
-			return message.Result, nil
+			if message.Error != nil {
+				return nil, fmt.Errorf("chromium.Client: %s", message.Error.Message)
+			} else {
+				return message.Result, nil
+			}
+
+		case <-ctx.Done():
+			return nil, fmt.Errorf("chromium.Client: DevTools command timed out.")
+
+		case <-client.closed:
+			return nil, fmt.Errorf("chromium.Client: DevTools connection closed.")
+
 		}
-
-	case <-ctx.Done():
-		return nil, fmt.Errorf("chromium.Client: DevTools command timed out.")
-
-	case <-client.closed:
-		return nil, fmt.Errorf("chromium.Client: DevTools connection closed.")
 
 	}
 
@@ -133,14 +135,12 @@ func (client *Client) readLoop() {
 		message := cdpMessage{}
 		err0 := websocket.JSON.Receive(client.conn, &message)
 
-		if err0 != nil { //nolint:branch/guard
+		if err0 != nil {
 
 			client.Close()
 			return
 
-		}
-
-		if message.ID != 0 {
+		} else if message.ID != 0 {
 
 			client.mutex.Lock()
 			response := client.pending[message.ID]
