@@ -109,7 +109,14 @@ func (dialog *PermissionDialog) Render(buffer *utils_tty.Buffer, rect utils_tty.
 		styles.DialogMuted,
 	)
 
-	if containsNetworkCapability(dialog.Question.Capabilities) == true && rect.Height >= 8 {
+	if containsProgramsDefineCapability(dialog.Question.Capabilities) == true && rect.Height >= 8 {
+		buffer.WriteString(
+			rect.X+2,
+			rect.Y+rect.Height-2,
+			utils_tty.Truncate("programs.Define permits arbitrary Go code inside the sandbox.", rect.Width-4),
+			styles.DialogMuted,
+		)
+	} else if containsNetworkCapability(dialog.Question.Capabilities) == true && rect.Height >= 8 {
 		buffer.WriteString(
 			rect.X+2,
 			rect.Y+rect.Height-2,
