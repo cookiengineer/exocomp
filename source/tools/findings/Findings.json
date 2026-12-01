@@ -74,7 +74,7 @@
 		"type": "function",
 		"function": {
 			"name": "findings.Import",
-			"description": "Import scanner output as candidate findings. Currently supports nuclei JSONL. The artifact is read from inside the sandbox; raw scanner content is never returned.",
+			"description": "Import scanner output as candidate findings. Supports nuclei JSONL and SARIF 2.1.0. The artifact is read from inside the sandbox; raw scanner content is never returned.",
 			"parameters": {
 				"type": "object",
 				"properties": {
@@ -84,7 +84,7 @@
 					},
 					"format": {
 						"type": "string",
-						"enum": ["nuclei"],
+						"enum": ["nuclei", "sarif"],
 						"default": "nuclei",
 						"description": "Artifact format. Defaults to \"nuclei\"."
 					},

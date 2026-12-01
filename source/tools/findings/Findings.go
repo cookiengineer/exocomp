@@ -457,7 +457,7 @@ func (tool *Findings) Import(arguments utils_chat.Arguments) (string, error) {
 			format = strings.ToLower(strings.TrimSpace(value))
 		}
 
-		if format == "nuclei" {
+		if format == "nuclei" || format == "sarif" {
 
 			command, _ := arguments.String("command")
 
@@ -483,26 +483,10 @@ func (tool *Findings) Import(arguments utils_chat.Arguments) (string, error) {
 
 					if err_store := utils_findings.WriteScanArtifact(tool.Playground, scan_id, data); err_store == nil {
 
-						parsed, invalid, err1 := parseNucleiResults(data, scan_id)
-
-						if err1 == nil {
-
-							imported, skipped, invalid, err2 := importFindingsResults(tool, parsed, invalid, command)
-
-							if err2 == nil {
-								return fmt.Sprintf(
-									"findings.Import: Imported %d candidates, skipped %d duplicates, %d invalid results (scan %s).",
-									imported,
-									skipped,
-									invalid,
-									scan_id,
-								), nil
-							} else {
-								return "", fmt.Errorf("findings.Import: %s", err2.Error())
-							}
-
+						if format == "nuclei" {
+							return importNucleiArtifact(tool, data, scan_id, command)
 						} else {
-							return "", fmt.Errorf("findings.Import: %s", err1.Error())
+							return importSarifArtifact(tool, data, scan_id, command, sandbox)
 						}
 
 					} else {
