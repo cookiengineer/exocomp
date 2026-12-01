@@ -42,10 +42,10 @@ source/
     containers/    containers.*    podman containers
     facts/         facts.*         observations, negative results and constraints
     files/         files.*         sandboxed file and folder access
-    findings/      findings.*      findings, evidence and reports
+    findings/      findings.*      findings, evidence, reports and importer adapters
     humans/        humans.*        questions and capabilities
     processes/          processes.*          detached long-running commands
-    programs/      programs.*      installed program execution
+    programs/      programs.*      installed and playground-defined program execution
     requirements/  requirements.*  implementation specifications
     shell/         shell.*         interactive PTY sessions
     skills/        skills.*        Agent Skills
@@ -55,8 +55,9 @@ source/
   types/         Shared types (Agent, Config, Asset, Bug, Fact, Finding, ...)
   schemas/       Wire types (Message, ToolCall, ChatRequest/Response, ...)
   utils/         Shared helpers (api, ast, bytes, capabilities, chat, cli,
-                 findings, fmt, fs, http, landlock, podman, rand, sandbox,
-                 seatbelt, shell, slices, strings, time, tty)
+                 findings, fmt, fs, http, landlock, podman, programbuild,
+                 programstore, rand, sandbox, sarif, seatbelt, shell, slices,
+                 strings, time, tty)
   ui/
     jsonl/       Child-process frontend with JSONL over stdin/stdout
     tty/         Interactive terminal frontend
@@ -192,6 +193,7 @@ contains a reason and a list of `types.Capability` entries:
 - `files.Read` with an absolute path or folder.
 - `files.Write` with an absolute path or folder (implies read access).
 - `network.Connect` with an exact domain, exact IP or CIDR.
+- `programs.Define` with a sandbox-relative Go source path.
 
 The human selects capabilities individually. Granted capabilities live in
 `engine.Session.Capabilities` with `json:"-"`, so they are never written to the
@@ -394,8 +396,12 @@ registers them on the `Session` keyed by namespace (the part before the first
   from assets and findings.
 - `browser.*` starts headless Chromium through the DevTools protocol. Browser
   sessions expose navigation, JavaScript evaluation, clicks, typing, network
-  observations, structured HTTP requests using the browser cookie jar, and
-  Netscape `cookies.txt` import/export for CLI tools.
+  observations, structured HTTP requests using the browser cookie jar,
+  Netscape `cookies.txt` import/export for CLI tools, and automatic request or
+  response rewriting through the CDP `Fetch` domain. `browser.Intercept` adds a
+  matching rule, `browser.InterceptList` returns observed headers and capped
+  bodies, and `browser.InterceptDisable` removes rules. Interception applies to
+  page traffic, not `browser.Request`.
 - `processes.*` starts detached host programs with output logs and TTLs. `programs.Execute` is for short synchronous commands, `shell.*` is
   for interactive PTYs, and `containers.Execute` is for synchronous container
   commands. Container commands are not started through `processes`.
@@ -404,8 +410,20 @@ registers them on the `Session` keyed by namespace (the part before the first
   losing assets, findings or facts.
 - `assets.*` stores a deduplicated inventory under
   `<playground>/.exocomp/assets/index.json`. `assets.Import` parses httpx,
-  naabu, subfinder, dnsx, tlsx, katana, gobuster and urlfinder artifacts.
-  `assets.Export` writes host lists, URL lists or JSON into `./work`.
+  naabu, subfinder, dnsx, tlsx, katana, gobuster, urlfinder, ffuf and
+  fingerprintx artifacts. `assets.Export` writes host lists, URL lists or JSON
+  into `./work`.
+- `findings.Import` parses nuclei JSONL and SARIF 2.1.0. SARIF parsing and
+  neutral result views live in `utils/sarif`; the findings tool maps those views
+  to findings, derives `vuln_class` from CWE tags and redacts common secret
+  formats before binding evidence.
+- `programs.Define` compiles a sandbox-relative `main.go` after the human grants
+  a `programs.Define` capability for that source path. Only standard library and
+  `golang.org/x/...` imports are allowed. `utils/programbuild` validates and
+  builds the source; `utils/programstore` owns the registry under
+  `<playground>/.exocomp/programs/`, the binary cache and integrity checks.
+  Definitions are reusable by agents that share the playground. Bundled and
+  host program names are reserved and cannot be redefined.
 - There is no `scans.*` tool. Agents run the preshipped Go scanner binaries
   through `programs.Execute` or `shell.*` and write structured artifacts under
   `./work/scans/`. The importers consume those artifacts, so the model never
@@ -500,7 +518,10 @@ request/response loop:
 | `utils/execution` | Shared program allowlist, argument sanitization and sandbox command preparation. |
 | `utils/fs` | Atomic file replacement and cross-process advisory locks. |
 | `utils/http` | MIME content types and the HTTP handler helper. |
+| `utils/programbuild` | Go source validation and sandboxed program builds. |
+| `utils/programstore` | Defined-program registry, binary artifact cache, overwrite policy and integrity verification. |
 | `utils/sandbox` | Sandbox path validation and process execution. |
+| `utils/sarif` | SARIF 2.1.0 document types, JSON marshal/unmarshal and neutral result views. |
 | `utils/shell` | Generic shell parsing, formatting, terminal filtering, process groups, signals and shell environments. |
 | `utils/slices` | Order-preserving unique string slices. |
 | `tools/<namespace>` | Tool schemas, argument adaptation, result formatting and tool-specific errors. |

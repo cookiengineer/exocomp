@@ -102,3 +102,20 @@ Gobuster `v3.8.2` is pinned in `toolchain/programs.json` and allowed for the
 `webscanner` role. Agents run it directly with `-o results.txt`. `assets.Import`
 parses the text lines into `endpoint` assets and keeps the status and size
 properties from each line.
+
+## Additional Programs
+
+The manifest also pins `ffuf`, `gitleaks`, `gosec`, `grpcurl` and
+`fingerprintx`. They are standalone Go programs and build with
+`CGO_ENABLED=0`.
+
+- `ffuf` writes JSON with `-of json`; `assets.Import` reads it with
+  `format="ffuf"`.
+- `gitleaks` and `gosec` write SARIF; `findings.Import` reads it with
+  `format="sarif"`.
+- `fingerprintx` writes JSONL; `assets.Import` reads it with
+  `format="fingerprintx"`.
+- `grpcurl` output is bound as evidence directly.
+
+`gosec` is pinned to `v2.22.0`, the newest release without the AI SDK
+dependencies. `fingerprintx` is archived upstream and pinned exactly.
