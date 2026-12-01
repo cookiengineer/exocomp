@@ -63,6 +63,25 @@ request. `agents.Fire` is the hard stop.
 The software-lead looks for `exocomp-agent` next to its own binary first, then on
 `PATH`. Set `EXOCOMP_AGENT` to override the lookup during development.
 
+### Bundled Programs and PATH
+
+Packaged installations place the bundled agent programs under
+`/opt/exocomp-programs/bin`. The `exocomp`, `exocomp-agent`, `exocomp-web` and
+`agimus` binaries prepend that directory to the process `PATH` at startup. The
+change applies only to the exocomp process and its children; it does not modify
+the user's login shell or the system-wide `PATH`.
+
+Set `EXOCOMP_PROGRAMS` to override the directory, for example when running a
+development build:
+
+```bash
+EXOCOMP_PROGRAMS="$PWD/build/cache/linux/amd64" exocomp terminal;
+```
+
+The override is used only when the directory exists. If `EXOCOMP_PROGRAMS` is
+unset, the default is `/opt/exocomp-programs/bin`. If the selected directory
+does not exist, `PATH` is left unchanged.
+
 ## Browser and Session Usage
 
 The `browser` tool requires a locally installed Chromium. It opens headless

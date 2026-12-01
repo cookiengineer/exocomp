@@ -251,9 +251,7 @@ QwenSeek3.8 (Qwen3.8 trained on reasoning traces from DeepSeek):
 ### License
 
 Dual Licensed. AGPL3 for private usage. EULA for commercial usage available.
-For a commercial license, contact [Cookie Engineer](https://cookie.engineer).
+The AGPL3 license text is available in [LICENSE.txt](./LICENSE.txt).
 
-As you might have imagined, this is a not-so-serious project at this stage.
-Maybe it works, maybe it doesn't. Only the future will be able to tell whether
-the LLM hype of agentic coding/debugging environments was justified.
+For a commercial license, contact [Cookie Engineer](https://cookie.engineer).
 

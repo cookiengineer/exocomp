@@ -3,10 +3,10 @@ package build
 import "fmt"
 import "os"
 import "path/filepath"
+import "strings"
 
-func BuildPrograms(base_dir string, operating_system string, architecture string) error {
+func BuildPrograms(base_dir string, operating_system string, architecture string, programs_dir string) error {
 
-	programs_dir := filepath.Join(base_dir, "installer", "assets", "programs")
 	vendor_dir := filepath.Join(base_dir, "vendor")
 	cache_dir := filepath.Join(base_dir, "build", "cache", operating_system, architecture)
 
@@ -33,7 +33,11 @@ func BuildPrograms(base_dir string, operating_system string, architecture string
 				asset_output := filepath.Join(programs_dir, binary_name)
 				stamp_path := cache_output + ".version"
 				cache_path, _ := filepath.Rel(base_dir, cache_output)
-				path, _ := filepath.Rel(base_dir, asset_output)
+				path, rel_err := filepath.Rel(base_dir, asset_output)
+
+				if rel_err != nil || strings.HasPrefix(path, "..") == true {
+					path = asset_output
+				}
 
 				if isProgramCached(cache_output, program.Version) == true {
 

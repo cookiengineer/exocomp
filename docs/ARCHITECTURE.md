@@ -185,6 +185,12 @@ session summarizer look for it next to the running binary first, then on `PATH`;
 `EXOCOMP_AGENT` overrides both for development. `exocomp` and `exocomp-web`
 expose only their own frontend and have no `agent` mode.
 
+Packaged programs live in `/opt/exocomp-programs/bin`.
+`PrependExocompProgramsToPath` prepends `EXOCOMP_PROGRAMS` or that default
+directory to the process environment before program lookup. The directory is
+added only when it exists, and the change is inherited by sandboxed child
+processes; it never modifies the user's login shell or the system-wide `PATH`.
+
 ### Temporary Capabilities
 
 `humans.AskPermission` lets an agent request temporary capabilities. A request

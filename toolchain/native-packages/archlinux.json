@@ -1,0 +1,107 @@
+{
+	"binutils": {
+		"commands": ["objdump", "readelf", "strings"],
+		"required-by": ["exocomp", "exocomp-programs"],
+		"description": "Binary analysis utilities"
+	},
+	"ca-certificates": {
+		"commands": [],
+		"required-by": ["exocomp", "exocomp-programs"],
+		"description": "CA certificate bundle"
+	},
+	"chromium": {
+		"commands": [],
+		"required-by": ["exocomp", "exocomp-programs"],
+		"description": "Headless browser for browser and scanner tools"
+	},
+	"coreutils": {
+		"commands": ["nohup"],
+		"required-by": ["exocomp-programs"],
+		"description": "Background process helper used by amass"
+	},
+	"curl": {
+		"commands": ["curl"],
+		"required-by": ["exocomp-programs"],
+		"description": "Command line HTTP client"
+	},
+	"file": {
+		"commands": ["file"],
+		"required-by": ["exocomp-programs"],
+		"description": "File type identification"
+	},
+	"gcc": {
+		"commands": ["gcc"],
+		"required-by": ["exocomp"],
+		"description": "C compiler and development headers"
+	},
+	"git": {
+		"commands": ["git"],
+		"required-by": ["exocomp", "exocomp-programs"],
+		"description": "Distributed version control system"
+	},
+	"go": {
+		"commands": ["go", "gofmt"],
+		"required-by": ["exocomp", "exocomp-programs"],
+		"description": "Go toolchain and formatter"
+	},
+	"gopls": {
+		"commands": ["gopls"],
+		"optional-by": ["exocomp"],
+		"description": "Go language server"
+	},
+	"ltrace": {
+		"commands": ["ltrace"],
+		"required-by": ["exocomp-programs"],
+		"description": "Library call tracer"
+	},
+	"masscan": {
+		"commands": ["masscan"],
+		"required-by": ["exocomp-programs"],
+		"description": "Native asynchronous port scanner"
+	},
+	"net-tools": {
+		"commands": ["arp", "netstat"],
+		"required-by": ["exocomp-programs"],
+		"description": "Routing and ARP helpers used by naabu"
+	},
+	"nmap": {
+		"commands": ["nmap"],
+		"required-by": ["exocomp-programs"],
+		"description": "Network discovery and security scanner"
+	},
+	"openbsd-netcat": {
+		"commands": ["nc"],
+		"required-by": ["exocomp-programs"],
+		"description": "Netcat network utility"
+	},
+	"openssl": {
+		"commands": ["openssl"],
+		"required-by": ["exocomp-programs"],
+		"description": "TLS toolkit used by tlsx"
+	},
+	"podman": {
+		"commands": [],
+		"required-by": ["exocomp"],
+		"description": "Rootless container runtime for the containers tool"
+	},
+	"radare2": {
+		"commands": ["rasm2"],
+		"required-by": ["exocomp-programs"],
+		"description": "Radare2 assembler and disassembler"
+	},
+	"strace": {
+		"commands": ["strace"],
+		"required-by": ["exocomp-programs"],
+		"description": "System call tracer"
+	},
+	"tinyxxd": {
+		"commands": ["xxd"],
+		"required-by": ["exocomp-programs"],
+		"description": "Hexadecimal dump utility"
+	},
+	"util-linux": {
+		"commands": ["hexdump"],
+		"required-by": ["exocomp-programs"],
+		"description": "Hexadecimal dump utility"
+	}
+}

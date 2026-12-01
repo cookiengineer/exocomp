@@ -1,8 +1,11 @@
 GO ?= go
 ARCH ?= $(shell $(GO) env GOARCH)
 TOOLCHAIN := $(GO) -C toolchain
+VERSION ?= $(shell date +%Y.%m.%d)
+PKGREL ?= 1
+PACKAGE_OUT ?= build/packages
 
-.PHONY: all build quick linux darwin windows webapp lint lint-toolchain test test-toolchain test-integration install clean
+.PHONY: all build quick linux darwin windows webapp package lint lint-toolchain test test-toolchain test-integration install clean
 
 all: build
 
@@ -23,6 +26,9 @@ windows:
 
 webapp:
 	$(TOOLCHAIN) run ./build-webapp
+
+package:
+	$(TOOLCHAIN) run ./package --arch=$(ARCH) --version=$(VERSION) --release=$(PKGREL) --out=$(PACKAGE_OUT)
 
 lint:
 	$(TOOLCHAIN) run ./lint

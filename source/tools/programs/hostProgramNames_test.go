@@ -4,34 +4,43 @@ import "encoding/json"
 import "os"
 import "testing"
 
-func TestHostProgramNamesMatchNativeManifest(t *testing.T) {
+func TestHostProgramNamesMatchNativePackages(t *testing.T) {
 
-	data, err0 := os.ReadFile("../../../toolchain/native-programs.json")
-
-	if err0 != nil {
-		t.Fatalf("Expected %v to be nil", err0)
+	files := []string{
+		"../../../toolchain/native-packages/archlinux.json",
+		"../../../toolchain/native-packages/debian.json",
 	}
 
-	entries := make([]struct {
-		Commands []string `json:"commands"`
-	}, 0)
+	for _, file := range files {
 
-	if err1 := json.Unmarshal(data, &entries); err1 != nil {
-		t.Fatalf("Expected %v to be nil", err1)
-	}
+		data, err0 := os.ReadFile(file)
 
-	available := make(map[string]bool)
-
-	for _, entry := range entries {
-		for _, command := range entry.Commands {
-			available[command] = true
+		if err0 != nil {
+			t.Fatalf("Expected %v to be nil", err0)
 		}
-	}
 
-	for _, name := range hostProgramNames() {
+		entries := make(map[string]struct {
+			Commands []string `json:"commands"`
+		})
 
-		if available[name] == false {
-			t.Errorf("Expected native manifest to contain host program %q", name)
+		if err1 := json.Unmarshal(data, &entries); err1 != nil {
+			t.Fatalf("Expected %v to be nil", err1)
+		}
+
+		available := make(map[string]bool)
+
+		for _, entry := range entries {
+			for _, command := range entry.Commands {
+				available[command] = true
+			}
+		}
+
+		for _, name := range hostProgramNames() {
+
+			if available[name] == false {
+				t.Errorf("Expected %s to contain host program %q", file, name)
+			}
+
 		}
 
 	}
