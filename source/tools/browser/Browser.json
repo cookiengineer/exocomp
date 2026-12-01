@@ -172,6 +172,68 @@
 	{
 		"type": "function",
 		"function": {
+			"name": "browser.Intercept",
+			"description": "Install an automatic request or response rewrite rule for matching page requests. Use it to add, replace or remove HTTP headers, change the method/body or rewrite the URL; response rules can change status, headers and body. Rules apply to browser page traffic, not browser.Request.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."},
+					"url_pattern": {"type": "string", "description": "Wildcard URL pattern, e.g. \"*/api/*\". Defaults to \"*\"."},
+					"stage": {"type": "string", "enum": ["request", "response"], "description": "Interception stage."},
+					"resource_type": {"type": "string", "description": "Optional CDP resource type filter, e.g. \"XHR\", \"Fetch\" or \"Document\"."},
+					"set_headers": {
+						"type": "object",
+						"additionalProperties": {"type": "string"},
+						"description": "Headers to add or replace."
+					},
+					"remove_headers": {
+						"type": "array",
+						"items": {"type": "string"},
+						"description": "Header names to remove."
+					},
+					"method": {"type": "string", "description": "Optional replacement request method (request stage only)."},
+					"body": {"type": "string", "description": "Optional replacement request body (request stage only)."},
+					"rewrite_url": {"type": "string", "description": "Optional replacement URL. The target host must be covered by network.Connect."},
+					"status": {"type": "integer", "minimum": 100, "maximum": 599, "description": "Optional replacement response status (response stage only)."},
+					"response_body": {"type": "string", "description": "Optional replacement response body (response stage only)."}
+				},
+				"required": ["session_id", "stage"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.InterceptList",
+			"description": "List recent intercepted requests and responses with their headers, status and capped body previews.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."},
+					"limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50, "description": "Maximum number of entries to return."}
+				},
+				"required": ["session_id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "browser.InterceptDisable",
+			"description": "Remove one interception rule or all rules from the browser session.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"session_id": {"type": "string", "description": "Browser session identifier."},
+					"rule_id": {"type": "string", "description": "Optional rule identifier. Omit to remove all rules."}
+				},
+				"required": ["session_id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
 			"name": "browser.Screenshot",
 			"description": "Capture the current page as a PNG artifact inside the sandbox.",
 			"parameters": {
