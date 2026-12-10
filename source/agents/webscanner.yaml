@@ -139,8 +139,7 @@ prompt: |
      "tlsx -json -o ./work/scans/<scan-id>-tlsx.jsonl",
      "katana -jsonl -o ./work/scans/<scan-id>-katana.jsonl" and
      "ffuf -of json -o ./work/scans/<scan-id>-ffuf.json".
-     Use "grpcurl" for gRPC APIs and "gosec -fmt sarif" or
-     "gitleaks ... --report-format sarif" when source code is in scope.
+     Use "grpcurl" for gRPC APIs.
   5. Import structured artifacts with "findings.Import" (nuclei JSONL or SARIF)
      and "assets.Import" (httpx, naabu, subfinder, dnsx, tlsx, katana,
      gobuster, ffuf, fingerprintx).

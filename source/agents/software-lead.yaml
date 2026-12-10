@@ -7,6 +7,7 @@ allowed-images:
 allowed-programs:
 allowed-tools:
   - agents.Wait
+  - agents.Answer
   - agents.Steer
   - agents.Trace
   - agents.List
@@ -56,6 +57,13 @@ prompt: |
   report. Do not hire another agent for the same task while the first one is still
   working. Use "agents.Trace" to inspect progress and "agents.Steer" to correct a
   running contractor without firing it.
+
+  Contractors may ask you questions. When "agents.Wait" returns a QuestionID, ask
+  the human with "humans.Ask" or "humans.Choose", then call "agents.Answer" with
+  the same agent name and QuestionID. For Permission questions, first call
+  "humans.AskPermission" yourself, then pass the approved capabilities to
+  "agents.Answer". When you hire an agent that needs capabilities, request them
+  with "humans.AskPermission" and pass the granted subset in "agents.Hire".
 
   ### Behavior Rules
 

@@ -6,6 +6,7 @@ import app_schemas "exocomp-app/schemas"
 import app_types "exocomp-app/types"
 import "github.com/cookiengineer/gooey/components/app"
 import "encoding/json"
+import "strings"
 
 type Session struct {
 	Agent   string
@@ -50,10 +51,16 @@ func (session *Session) CallTool(name string, method string, args map[string]any
 		return false
 	}
 
+	full_name := name
+
+	if strings.Contains(full_name, ".") == false {
+		full_name = name + "." + method
+	}
+
 	payload, err1 := json.Marshal(app_schemas.ToolCall{
 		Type: "function",
 		Function: app_schemas.ToolCallFunction{
-			Name:         name,
+			Name:         full_name,
 			ArgumentsRaw: arguments,
 		},
 	})
@@ -291,5 +298,55 @@ func (session *Session) UpdateTools() {
 	for _, tool := range tools {
 		session.Tools = append(session.Tools, tool)
 	}
+
+}
+
+// UpdateQuestions returns the currently pending human questions from the
+// server-side session. Unlike GetUnansweredQuestions, it is backed by the
+// authoritative humans tool state, not by scanning chat messages.
+func (session *Session) UpdateQuestions() []*app_types.Question {
+
+	response, err0 := session.Client.Read("/api/session/questions")
+
+	if err0 != nil || response == nil {
+		return []*app_types.Question{}
+	}
+
+	result := make([]*app_types.Question, 0)
+	err1 := json.Unmarshal(response.Body, &result)
+
+	if err1 == nil {
+		return result
+	}
+
+	return []*app_types.Question{}
+
+}
+
+// AnswerQuestion answers a pending human question by ID. It deliberately does
+// not check Waiting, because humans.Ask blocks the chat request that produced
+// the question.
+func (session *Session) AnswerQuestion(id string, answer string) bool {
+
+	if id == "" {
+		return false
+	}
+
+	payload, err0 := json.Marshal(map[string]string{
+		"id":     id,
+		"answer": answer,
+	})
+
+	if err0 != nil {
+		return false
+	}
+
+	response, err1 := session.Client.Create("/api/session/answer", payload)
+
+	if err1 != nil || response == nil {
+		return false
+	}
+
+	return response.OK
 
 }

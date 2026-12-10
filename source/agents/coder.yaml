@@ -13,6 +13,7 @@ allowed-programs:
 allowed-tools:
   - agents.Quit
   - agents.Switch
+  - bugs.Add
   - bugs.Fix
   - bugs.List
   - bugs.Search

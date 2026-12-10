@@ -626,3 +626,95 @@ func TestRoles_ExploiterAndReverserReadAssets(t *testing.T) {
 	}
 
 }
+
+func TestRoles_LeadAnswerAccess(t *testing.T) {
+
+	for _, role := range []string{"software-lead", "pentest-lead"} {
+
+		agent, ok := Roles[role]
+
+		if ok == false {
+			t.Errorf("Expected role %q to be present", role)
+		} else if slices.Contains(agent.AllowedTools, "agents.Answer") == false {
+			t.Errorf("Expected role %q to allow agents.Answer", role)
+		}
+
+	}
+
+}
+
+func TestRoles_SummarizerCannotAskOrSwitch(t *testing.T) {
+
+	agent, ok := Roles["summarizer"]
+
+	if ok == false {
+		t.Fatalf("Expected summarizer role")
+	}
+
+	if slices.Contains(agent.AllowedTools, "humans.AskPermission") == true {
+		t.Errorf("Expected summarizer to not allow humans.AskPermission")
+	}
+
+	if slices.Contains(agent.AllowedTools, "agents.Switch") == true {
+		t.Errorf("Expected summarizer to not allow agents.Switch")
+	}
+
+}
+
+func TestRoles_CoderCanAddBugs(t *testing.T) {
+
+	agent, ok := Roles["coder"]
+
+	if ok == false {
+		t.Fatalf("Expected coder role")
+	}
+
+	if slices.Contains(agent.AllowedTools, "bugs.Add") == false {
+		t.Errorf("Expected coder to allow bugs.Add")
+	}
+
+}
+
+func TestRoles_ThreathunterHasHttpx(t *testing.T) {
+
+	agent, ok := Roles["threathunter"]
+
+	if ok == false {
+		t.Fatalf("Expected threathunter role")
+	}
+
+	if slices.Contains(agent.AllowedPrograms, "httpx") == false {
+		t.Errorf("Expected threathunter to allow httpx")
+	}
+
+}
+
+func TestRoles_ArchitectCanAskHumans(t *testing.T) {
+
+	agent, ok := Roles["architect"]
+
+	if ok == false {
+		t.Fatalf("Expected architect role")
+	}
+
+	for _, tool := range []string{"humans.Ask", "humans.Choose"} {
+		if slices.Contains(agent.AllowedTools, tool) == false {
+			t.Errorf("Expected architect to allow %q", tool)
+		}
+	}
+
+}
+
+func TestRoles_WebscannerPromptDoesNotMentionGosecOrGitleaks(t *testing.T) {
+
+	agent, ok := Roles["webscanner"]
+
+	if ok == false {
+		t.Fatalf("Expected webscanner role")
+	}
+
+	if strings.Contains(agent.Prompt, "gosec") == true || strings.Contains(agent.Prompt, "gitleaks") == true {
+		t.Errorf("Expected webscanner prompt to not mention gosec or gitleaks")
+	}
+
+}

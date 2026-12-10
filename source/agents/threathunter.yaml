@@ -23,6 +23,7 @@ allowed-programs:
   - gofmt
   - gopls
   - grpcurl
+  - httpx
   - interactsh-client
   - mapcidr
   - masscan
