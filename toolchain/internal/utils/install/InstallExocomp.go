@@ -1,77 +1,70 @@
 package install
 
-import utils_files "exocomp-toolchain/internal/utils/files"
 import "fmt"
 import "os"
 import "path/filepath"
 import "runtime"
 
-func InstallExocomp(base_dir string) {
+func InstallExocomp(base_dir string) error {
 
 	build_dir := filepath.Join(base_dir, "build")
 	programs := []string{"exocomp", "exocomp-agent", "exocomp-sandbox", "exocomp-web", "agimus"}
+	prefix := ""
 
 	if runtime.GOOS == "darwin" {
 
-		for _, program := range programs {
-
-			prefix := "/usr/local/bin"
-			build := filepath.Join(build_dir, "darwin", program)
-			target := filepath.Join(prefix, program)
-
-			err := utils_files.CopyFile(build, target)
-
-			if err == nil {
-				fmt.Fprintf(os.Stdout, "-> Installed %s\n", target)
-			} else {
-				fmt.Fprintf(os.Stderr, "!! Error: %s\n", err.Error())
-			}
-
-		}
+		prefix = "/usr/local/bin"
 
 	} else if runtime.GOOS == "linux" {
 
-		for _, program := range programs {
-
-			prefix := "/usr/bin"
-			build := filepath.Join(build_dir, "linux", program)
-			target := filepath.Join(prefix, program)
-
-			err := utils_files.CopyFile(build, target)
-
-			if err == nil {
-				fmt.Fprintf(os.Stdout, "-> Installed %s\n", target)
-			} else {
-				fmt.Fprintf(os.Stderr, "!! Error: %s\n", err.Error())
-			}
-
-		}
+		prefix = "/usr/bin"
 
 	} else if runtime.GOOS == "windows" {
 
-		for _, program := range programs {
+		prefix = "C:\\Program Files"
 
-			prefix := "C:\\Program Files"
-
-			if runtime.GOARCH == "386" {
-				prefix = "C:\\Program Files (x86)"
-			}
-
-			build := filepath.Join(build_dir, "windows", fmt.Sprintf("%s.exe", program))
-			target := filepath.Join(prefix, fmt.Sprintf("%s.exe", program))
-
-			err := utils_files.CopyFile(build, target)
-
-			if err == nil {
-				fmt.Fprintf(os.Stdout, "-> Installed %s\n", target)
-			} else {
-				fmt.Fprintf(os.Stderr, "!! Error: %s\n", err.Error())
-			}
-
+		if runtime.GOARCH == "386" {
+			prefix = "C:\\Program Files (x86)"
 		}
 
 	} else {
-		fmt.Fprintf(os.Stderr, "!! Error: Unsupported operating system \"%s\"\n", runtime.GOOS)
+
+		return fmt.Errorf("install.InstallExocomp: Unsupported operating system \"%s\".", runtime.GOOS)
+
 	}
+
+	if runtime.GOOS == "linux" || runtime.GOOS == "darwin" {
+
+		target_dir := "/opt/exocomp-programs/bin"
+		err := InstallPrograms(base_dir, runtime.GOOS, runtime.GOARCH, target_dir)
+
+		if err != nil {
+			return err
+		}
+
+	}
+
+	for _, program := range programs {
+
+		name := program
+
+		if runtime.GOOS == "windows" {
+			name = fmt.Sprintf("%s.exe", program)
+		}
+
+		build := filepath.Join(build_dir, runtime.GOOS, name)
+		target := filepath.Join(prefix, name)
+
+		err := installProgram(build, target)
+
+		if err == nil {
+			fmt.Fprintf(os.Stdout, "-> Installed %s\n", target)
+		} else {
+			return fmt.Errorf("install.InstallExocomp: Cannot install %s: %s", target, err.Error())
+		}
+
+	}
+
+	return nil
 
 }

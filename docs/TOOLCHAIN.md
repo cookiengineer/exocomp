@@ -62,7 +62,7 @@ Run these from the repository root. The definitions live in the
 | `make test` | Run the `source/` unit tests. |
 | `make test-toolchain` | Run the `toolchain/` module tests. |
 | `make test-integration` | Check for and start a local llama-server. The test steps are still incomplete. |
-| `make install` | Run the installer. |
+| `make install` | Install the host-platform exocomp binaries and, on Linux and macOS, the cached agent programs into `/opt/exocomp-programs/bin`. |
 | `make clean` | Remove generated assets and `build/<operating-system>/`. |
 
 Cross-build another architecture with `ARCH`:
@@ -86,8 +86,11 @@ manifest version. A missing or stale entry is built lazily with
 
 The installer passes `installer/assets/programs` so it embeds the correct
 platform and architecture. The packaging command passes the staging directory
-that becomes `/opt/exocomp-programs/bin`. Exocomp's own binaries are rebuilt on
-every make invocation and written under `build/<operating-system>/`.
+that becomes `/opt/exocomp-programs/bin`. `make install` copies the host
+platform cache into `/opt/exocomp-programs/bin` and fails when a cached program
+is missing or stale, so run `make` (or `make linux`) first. Exocomp's own
+binaries are rebuilt on every make invocation and written under
+`build/<operating-system>/`.
 
 `make clean` removes generated assets and `build/<operating-system>/` but leaves
 `build/cache/` intact. Remove `build/cache/<operating-system>/<architecture>/`
@@ -114,6 +117,10 @@ The packages use a split install layout:
   `/opt/exocomp-programs/bin`.
 - `exocomp` adds `/opt/exocomp-programs/bin` to its own `PATH` at startup.
   The programs do not shadow native commands in the user's shell.
+
+`make install` uses the same split layout on Linux and macOS: the exocomp
+binaries go into `/usr/bin` or `/usr/local/bin`, and the cached agent programs
+go into `/opt/exocomp-programs/bin`.
 
 `EXOCOMP_PROGRAMS` overrides the directory that is prepended to `PATH`. It is
 read by `exocomp`, `exocomp-agent`, `exocomp-web` and `agimus`; the directory is

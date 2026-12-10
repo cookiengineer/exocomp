@@ -6,6 +6,7 @@ import utils_fs "exocomp/utils/fs"
 import "bufio"
 import "fmt"
 import "os"
+import "runtime"
 
 var mibi_byte uint64 = 1024 * 1024
 var gibi_byte uint64 = 1024 * 1024 * 1024
@@ -15,6 +16,12 @@ func Install(prefix string) {
 	err := utils_cli.CheckRoot()
 
 	if err == nil {
+
+		programs_prefix := prefix
+
+		if runtime.GOOS == "linux" {
+			programs_prefix = "/opt/exocomp-programs"
+		}
 
 		available_space := utils_fs.AvailableSpace(prefix)
 		install_options := make(map[string]bool, 0)
@@ -83,7 +90,7 @@ func Install(prefix string) {
 				errors = append(errors, err1)
 			}
 
-			err2 := InstallPrograms(prefix)
+			err2 := InstallPrograms(programs_prefix)
 
 			if err2 != nil {
 				errors = append(errors, err2)

@@ -8,7 +8,8 @@ import "path/filepath"
 
 func InstallPrograms(prefix string) error {
 
-	err0 := os.MkdirAll(filepath.Join(prefix, "bin"), 0755)
+	programs_dir := filepath.Join(prefix, "bin")
+	err0 := os.MkdirAll(programs_dir, 0755)
 
 	if err0 == nil {
 
@@ -23,7 +24,7 @@ func InstallPrograms(prefix string) error {
 
 				if err12 == nil {
 
-					path := filepath.Join(prefix, "bin", name)
+					path := filepath.Join(programs_dir, name)
 					err13 := os.WriteFile(path, buffer1, 0755)
 
 					if err13 == nil {

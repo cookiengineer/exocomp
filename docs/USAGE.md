@@ -65,9 +65,10 @@ The software-lead looks for `exocomp-agent` next to its own binary first, then o
 
 ### Bundled Programs and PATH
 
-Packaged installations place the bundled agent programs under
-`/opt/exocomp-programs/bin`. The `exocomp`, `exocomp-agent`, `exocomp-web` and
-`agimus` binaries prepend that directory to the process `PATH` at startup. The
+Packaged installations and `make install` place the bundled agent programs
+under `/opt/exocomp-programs/bin`. The `exocomp`, `exocomp-agent`,
+`exocomp-web` and `agimus` binaries prepend that directory to the process
+`PATH` at startup. The
 change applies only to the exocomp process and its children; it does not modify
 the user's login shell or the system-wide `PATH`.
 

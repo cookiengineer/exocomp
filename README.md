@@ -130,6 +130,9 @@ make quick;
 # Build all exocomp helper programs, the WASM Web App, exocomp binaries, and the exocomp installer
 make;
 
+# Install exocomp and the bundled agent programs (Linux and macOS)
+sudo make install;
+
 # Show exocomp usage instructions
 ./build/linux/exocomp;
 ```
