@@ -66,7 +66,7 @@ func Toolset(
 		switch tool_name {
 
 		case "agents":
-			tool = agents.NewAgents(allowed_methods, playground, sandbox, model, url, is_debug)
+			tool = agents.NewAgentsWithCapabilities(allowed_methods, playground, sandbox, model, url, is_debug, capabilities)
 
 		case "assets":
 			tool = assets.NewAssets(allowed_methods, playground, sandbox)
