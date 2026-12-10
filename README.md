@@ -4,12 +4,12 @@
 Self-hosted multi-agent Agentic Purpleteaming Environment tailored to Golang,
 written in Golang.
 
-### Screenshot
+### Screenshots
 
 | | |
 |:--:|:--:|
 | <img src="./docs/screenshot-01.png" width="100%" alt="software-lead summarizing verified findings"><br>**software-lead** summarizing verified findings | <img src="./docs/screenshot-02.png" width="100%" alt="webscanner saving evidence artifacts"><br>**webscanner** saving evidence artifacts and findings |
-| <img src="./docs/screenshot-03.png" width="100%" alt="webscanner finalizing coverage"><br>**webscanner** finalizing asset coverage and work report | <img src="./docs/screenshot-04.png" width="100%" alt="reproducer exporting the verification report"><br>**reproducer** exporting verification report and implemented PoCs |
+| <img src="./docs/screenshot-03.png" width="100%" alt="webscanner finalizing coverage"><br>**webscanner** finalizing asset coverage report | <img src="./docs/screenshot-04.png" width="100%" alt="reproducer exporting the verification report"><br>**reproducer** exporting PoC verification report |
 
 ### Features
 
