@@ -9,7 +9,6 @@ import app_components "exocomp-app/components"
 import engine "exocomp-app/engine"
 import app_types "exocomp-app/types"
 import "exocomp-app/schemas"
-import app_chat "exocomp-app/utils/chat"
 import app_cli "exocomp-app/utils/cli"
 import app_fmt "exocomp-app/utils/fmt"
 import "exocomp-app/views"
@@ -329,14 +328,39 @@ func (chat *Chat) UpdateWaiting() {
 
 }
 
+func sameQuestionIDs(current []*app_types.Question, next []*app_types.Question) bool {
+
+	if len(current) != len(next) {
+		return false
+	}
+
+	for i := 0; i < len(current); i++ {
+		if current[i].ID != next[i].ID {
+			return false
+		}
+	}
+
+	return true
+
+}
+
 func (chat *Chat) UpdateQuestions() {
 
-	agent := chat.Session.GetAgent("")
-	questions := app_chat.GetUnansweredQuestions(agent)
+	questions := chat.Session.UpdateQuestions()
 
 	if len(questions) > 0 {
-		chat.ShowQuestions(questions)
-		chat.Pause()
+
+		if len(chat.questions) == 0 {
+			chat.ShowQuestions(questions)
+			chat.Pause()
+		} else if sameQuestionIDs(chat.questions, questions) == false {
+			chat.ShowQuestions(questions)
+			chat.Pause()
+		}
+
+	} else if len(chat.questions) > 0 {
+		chat.hideAnswerQuestions()
+		chat.Resume()
 	}
 
 }
@@ -724,21 +748,26 @@ func (chat *Chat) HireAgent(data map[string]string) (bool, []string) {
 
 }
 
-func (chat *Chat) AnswerQuestion(question string, answer string) (bool, []string) {
+func (chat *Chat) AnswerQuestion(id string, answer string) (bool, []string) {
 
-	question = strings.TrimSpace(question)
+	id = strings.TrimSpace(id)
 	answer = strings.TrimSpace(answer)
 
-	if question == "" || answer == "" {
+	if id == "" {
+		return false, []string{"Invalid Question ID."}
+	}
+
+	if answer == "" {
 		return false, []string{"Invalid Answer, must not be empty."}
 	}
 
-	go chat.Session.CallTool("humans.Answer", "Answer", map[string]any{
-		"question": question,
-		"answer":   answer,
-	})
+	ok := chat.Session.AnswerQuestion(id, answer)
 
-	return true, []string{}
+	if ok == true {
+		return true, []string{}
+	} else {
+		return false, []string{"Cannot answer the question."}
+	}
 
 }
 
@@ -1002,7 +1031,7 @@ func (chat *Chat) ConfirmQuestion() {
 		answer = valueOf(dialog, "div[data-name=\"answers\"] textarea")
 	}
 
-	result, errors := chat.AnswerQuestion(question.Question, answer)
+	result, errors := chat.AnswerQuestion(question.ID, answer)
 
 	if result == false {
 		chat.showQuestionErrors(errors)
@@ -1137,7 +1166,7 @@ func (chat *Chat) ConfirmPermission() {
 		return
 	}
 
-	result, errors := chat.AnswerQuestion(question.Question, string(answer))
+	result, errors := chat.AnswerQuestion(question.ID, string(answer))
 
 	if result == false {
 		chat.showQuestionErrors(errors)
@@ -1155,7 +1184,7 @@ func (chat *Chat) DenyPermission() {
 	}
 
 	question := chat.questions[chat.question_index]
-	result, errors := chat.AnswerQuestion(question.Question, "[]")
+	result, errors := chat.AnswerQuestion(question.ID, "[]")
 
 	if result == false {
 		chat.showQuestionErrors(errors)

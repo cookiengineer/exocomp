@@ -5,7 +5,7 @@ VERSION ?= $(shell date +%Y.%m.%d)
 PKGREL ?= 1
 PACKAGE_OUT ?= build/packages
 
-.PHONY: all build quick linux darwin windows webapp package lint lint-toolchain test test-toolchain test-integration install clean
+.PHONY: all build quick linux darwin windows webapp package lint lint-toolchain test test-toolchain test-integration test-e2e install clean
 
 all: build
 
@@ -44,6 +44,9 @@ test-toolchain:
 
 test-integration:
 	$(TOOLCHAIN) run ./test
+
+test-e2e:
+	$(GO) -C e2e-tests test ./... -count=1
 
 install:
 	$(TOOLCHAIN) run ./install

@@ -26,6 +26,7 @@ type App struct {
 	Sidebar        *components.Sidebar
 	Footer         *components.Footer
 	Human          components.Dialog
+	HumanID        string
 	Role           string
 	SelectedAgent  string
 	status         string
@@ -274,6 +275,8 @@ func (app *App) checkHuman() {
 
 			if len(pending) > 0 {
 
+				app.HumanID = pending[0].ID
+
 				if pending[0].Type == "Choose" {
 					app.Human = components.NewChoiceDialog(pending[0])
 				} else if pending[0].Type == "Permission" {
@@ -373,17 +376,15 @@ func (app *App) handleKey(key utils_tty.Key) {
 
 		if submit == true {
 
-			question := app.Human.GetQuestion()
+			question_id := app.HumanID
 			app.Human = nil
+			app.HumanID = ""
 			app.Footer.Focused = true
 			app.setStatus("Answering human question...")
 
 			go func() {
 
-				err := app.Session.CallTool("", "humans", "Answer", map[string]any{
-					"question": question,
-					"answer":   answer,
-				})
+				err := app.Session.AnswerQuestion(question_id, answer)
 
 				if err == nil {
 					app.setStatus("")

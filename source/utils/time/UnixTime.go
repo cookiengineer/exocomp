@@ -21,6 +21,10 @@ func (ut *UnixTime) UnmarshalJSON(data []byte) error {
 
 }
 
+func (ut UnixTime) MarshalJSON() ([]byte, error) {
+	return json.Marshal(time.Time(ut).Unix())
+}
+
 func (ut UnixTime) Time() time.Time {
 	return time.Time(ut)
 }

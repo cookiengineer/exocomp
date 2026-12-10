@@ -116,7 +116,7 @@ func TestAgentSidebarListsLeadAndHiredAgents(t *testing.T) {
 		t.Errorf("Expected the lead first and hired agents sorted, got %q", text)
 	}
 
-	if strings.Contains(text, "software-lead") == false || strings.Contains(text, "working") == false || strings.Contains(text, "finished") == false {
+	if strings.Contains(text, "software-lead") == false || strings.Contains(text, "failed") == false || strings.Contains(text, "finished") == false {
 		t.Errorf("Expected agent roles and statuses to be listed, got %q", text)
 	}
 
