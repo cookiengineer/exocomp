@@ -1,0 +1,85 @@
+{
+  "name": "architect-requirements",
+  "lead": {
+    "role": "software-lead",
+    "user": "Define a function Open(path string) error in ./Database.go"
+  },
+  "llm": {
+    "software-lead": [
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Hire",
+            "arguments": {
+              "role": "architect",
+              "prompt": "Define the function Open(path string) error in ./Database.go. It opens the database at path.",
+              "sandbox": "./architect"
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Wait",
+            "arguments": {
+              "names": ["{{hired[0]}}"],
+              "mode": "all",
+              "timeout_seconds": 30
+            }
+          }
+        ]
+      },
+      {
+        "content": "The requirement is defined."
+      }
+    ],
+    "architect": [
+      {
+        "tool_calls": [
+          {
+            "name": "requirements.DefineFunc",
+            "arguments": {
+              "path": "./Database.go",
+              "symbol": "Open",
+              "declaration": "func Open (path string) error",
+              "behavior": "Opens the database at path."
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Quit",
+            "arguments": {
+              "message": "my work is done\nDefined Open(path string) error."
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "humans": [],
+  "assert": {
+    "requirements": [
+      {
+        "file": "architect/Database.go",
+        "symbol": "Open"
+      }
+    ],
+    "agent_status": [
+      {
+        "role": "architect",
+        "status": "finished"
+      }
+    ],
+    "trace_contains": {
+      "architect": ["requirements.DefineFunc"]
+    },
+    "mock_tools": {
+      "software-lead": ["agents.Hire", "agents.Wait"],
+      "architect": ["requirements.DefineFunc", "agents.Quit"]
+    }
+  }
+}

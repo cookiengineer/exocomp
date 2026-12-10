@@ -1,0 +1,114 @@
+{
+  "name": "permission-delegation",
+  "lead": {
+    "role": "software-lead",
+    "user": "Read the secret fixture through a contractor."
+  },
+  "llm": {
+    "software-lead": [
+      {
+        "tool_calls": [
+          {
+            "name": "humans.AskPermission",
+            "arguments": {
+              "reason": "Read the e2e secret fixture",
+              "capabilities": [
+                {"type": "files.Read", "scope": "{{workspace}}/secret.txt"}
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Hire",
+            "arguments": {
+              "role": "coder",
+              "prompt": "Read {{workspace}}/secret.txt, write its content to ./result.txt, then quit.",
+              "sandbox": "./worker",
+              "capabilities": [
+                {"type": "files.Read", "scope": "{{workspace}}/secret.txt"}
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Wait",
+            "arguments": {
+              "names": ["{{hired[0]}}"],
+              "mode": "all",
+              "timeout_seconds": 30
+            }
+          }
+        ]
+      },
+      {
+        "content": "The contractor read the fixture."
+      }
+    ],
+    "coder": [
+      {
+        "tool_calls": [
+          {
+            "name": "files.Read",
+            "arguments": {
+              "path": "{{workspace}}/secret.txt"
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "files.Write",
+            "arguments": {
+              "path": "./result.txt",
+              "content": "{{last_tool_result}}"
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Quit",
+            "arguments": {
+              "message": "my work is done\nRead the secret fixture."
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "humans": [
+    {
+      "match": "Read the e2e secret fixture",
+      "grant_all": true
+    }
+  ],
+  "assert": {
+    "agent_status": [
+      {
+        "role": "coder",
+        "status": "finished"
+      }
+    ],
+    "trace_contains": {
+      "coder": ["files.Read", "files.Write"]
+    },
+    "files": [
+      {
+        "path": "worker/result.txt",
+        "contains": "TOP-SECRET-E2E"
+      }
+    ],
+    "mock_tools": {
+      "software-lead": ["humans.AskPermission", "agents.Hire", "agents.Wait"],
+      "coder": ["files.Read", "files.Write", "agents.Quit"]
+    }
+  }
+}

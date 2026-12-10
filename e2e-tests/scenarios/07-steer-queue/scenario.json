@@ -1,0 +1,98 @@
+{
+  "name": "steer-queue",
+  "lead": {
+    "role": "software-lead",
+    "user": "Have a contractor acknowledge the task and then steer it to a filename."
+  },
+  "llm": {
+    "software-lead": [
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Hire",
+            "arguments": {
+              "role": "coder",
+              "prompt": "Acknowledge the task, then wait for the filename.",
+              "sandbox": "./worker"
+            }
+          }
+        ]
+      },
+      {
+        "delay_ms": 250,
+        "tool_calls": [
+          {
+            "name": "agents.Steer",
+            "arguments": {
+              "name": "{{hired[0]}}",
+              "message": "Use the filename steered.txt and write steered content."
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Wait",
+            "arguments": {
+              "names": ["{{hired[0]}}"],
+              "mode": "all",
+              "timeout_seconds": 30
+            }
+          }
+        ]
+      },
+      {
+        "content": "The contractor was steered."
+      }
+    ],
+    "coder": [
+      {
+        "delay_ms": 1000,
+        "content": "Ready for the filename."
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "files.Write",
+            "arguments": {
+              "path": "./steered.txt",
+              "content": "steered"
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Quit",
+            "arguments": {
+              "message": "my work is done\nWrote the steered file."
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "humans": [],
+  "assert": {
+    "agent_status": [
+      {
+        "role": "coder",
+        "status": "finished"
+      }
+    ],
+    "files": [
+      {
+        "path": "worker/steered.txt",
+        "contains": "steered"
+      }
+    ],
+    "mock_user": {
+      "coder": ["Use the filename steered.txt and write steered content."]
+    },
+    "mock_tools": {
+      "coder": ["files.Write", "agents.Quit"]
+    }
+  }
+}

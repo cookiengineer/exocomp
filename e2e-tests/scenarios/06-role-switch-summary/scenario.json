@@ -1,0 +1,46 @@
+{
+  "name": "role-switch-summary",
+  "lead": {
+    "role": "software-lead",
+    "user": "Switch to the architect profile."
+  },
+  "llm": {
+    "software-lead": [
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Switch",
+            "arguments": {
+              "role": "architect"
+            }
+          }
+        ]
+      }
+    ],
+    "summarizer": [
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Quit",
+            "arguments": {
+              "message": "my work is done\nSummary: the user wants to switch to the architect profile."
+            }
+          }
+        ]
+      }
+    ],
+    "architect": [
+      {
+        "content": "Switched to the architect profile."
+      }
+    ]
+  },
+  "humans": [],
+  "assert": {
+    "lead_role": "architect",
+    "lead_contains": "Summary: the user wants to switch to the architect profile.",
+    "mock_tools": {
+      "summarizer": ["agents.Quit"]
+    }
+  }
+}

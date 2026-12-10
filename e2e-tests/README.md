@@ -1,0 +1,38 @@
+# End-to-end scenarios
+
+These tests run the real Exocomp engine and the real `source/cmds/exocomp-agent`
+binary. Only the OpenAI-compatible model endpoint is mocked.
+
+Each scenario lives in `scenarios/<name>/`:
+
+- `scenario.json` — the Lead user prompt, scripted model turns per role, human
+  answers, and assertions.
+- `session.json` — a serialized `engine.Session` fixture. `{{WORKSPACE}}` and
+  `{{MOCK_URL}}` are rewritten by the harness before restore.
+- `workspace/` — optional files copied into the isolated temp playground.
+
+## Running
+
+```bash
+make test-e2e
+```
+
+`TestMain` builds `exocomp-agent` once, isolates `HOME` from the developer's
+global config, and every scenario gets a fresh temp workspace and a local mock
+HTTP server.
+
+## Adding a scenario
+
+1. Create `scenarios/<name>/scenario.json` and `session.json`.
+2. Put any initial sandbox files in `scenarios/<name>/workspace/`.
+3. Use `{{hired[0]}}`/`{{last_hired}}`, `{{last_question_id}}`,
+   `{{last_question}}`, `{{last_question_capabilities}}`,
+   `{{last_tool_result}}`, `{{last_finding_id}}`, `{{workspace}}` and
+   `{{scenario_dir}}` inside scripted arguments and content. The mock resolves
+   them from the request history.
+4. Assertions support requirements, findings, agent status, traces, files,
+   mock tool schemas and mock user messages.
+
+The mock identifies agents by the `Your name is "..."` and
+`Your own agent role is "..."` lines in their system prompt. If a role changes
+through `agents.Switch`, the next request is assigned the new role's script.

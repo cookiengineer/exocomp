@@ -1,0 +1,113 @@
+{
+  "name": "canonical-findings",
+  "lead": {
+    "role": "pentest-lead",
+    "user": "Create and evidence a finding."
+  },
+  "llm": {
+    "pentest-lead": [
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Hire",
+            "arguments": {
+              "role": "webscanner",
+              "prompt": "Create a high finding titled E2E Finding, write ./evidence.txt with proof, bind it as artifact evidence, then quit.",
+              "sandbox": "./webscanner"
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Wait",
+            "arguments": {
+              "names": ["{{hired[0]}}"],
+              "mode": "all",
+              "timeout_seconds": 30
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "findings.List",
+            "arguments": {}
+          }
+        ]
+      },
+      {
+        "content": "The finding and evidence are recorded."
+      }
+    ],
+    "webscanner": [
+      {
+        "tool_calls": [
+          {
+            "name": "files.Write",
+            "arguments": {
+              "path": "./evidence.txt",
+              "content": "proof of the e2e finding"
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "findings.Add",
+            "arguments": {
+              "title": "E2E Finding",
+              "severity": "high",
+              "vuln_class": "e2e",
+              "endpoint": "https://example.com/admin",
+              "impact": "The e2e test can exercise findings and evidence."
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "findings.BindEvidence",
+            "arguments": {
+              "id": "{{last_finding_id}}",
+              "kind": "artifact",
+              "title": "E2E evidence",
+              "artifact": "./evidence.txt"
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Quit",
+            "arguments": {
+              "message": "my work is done\nCreated the E2E Finding and bound evidence."
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "humans": [],
+  "assert": {
+    "findings": ["E2E Finding", "high"],
+    "agent_status": [
+      {
+        "role": "webscanner",
+        "status": "finished"
+      }
+    ],
+    "trace_contains": {
+      "webscanner": ["findings.Add", "findings.BindEvidence"]
+    },
+    "mock_tools": {
+      "pentest-lead": ["agents.Hire", "agents.Wait", "findings.List"],
+      "webscanner": ["files.Write", "findings.Add", "findings.BindEvidence", "agents.Quit"]
+    }
+  }
+}

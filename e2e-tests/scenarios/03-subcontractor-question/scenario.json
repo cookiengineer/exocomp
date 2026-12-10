@@ -1,0 +1,134 @@
+{
+  "name": "subcontractor-question",
+  "lead": {
+    "role": "software-lead",
+    "user": "Define the database configuration."
+  },
+  "llm": {
+    "software-lead": [
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Hire",
+            "arguments": {
+              "role": "architect",
+              "prompt": "Define the database configuration. Ask which database should be used if it is unclear.",
+              "sandbox": "./architect"
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Wait",
+            "arguments": {
+              "names": ["{{hired[0]}}"],
+              "mode": "all",
+              "timeout_seconds": 30
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "humans.Ask",
+            "arguments": {
+              "question": "{{last_question}}"
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Answer",
+            "arguments": {
+              "name": "{{hired[0]}}",
+              "question_id": "{{last_question_id}}",
+              "answer": "PostgreSQL"
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Wait",
+            "arguments": {
+              "names": ["{{hired[0]}}"],
+              "mode": "all",
+              "timeout_seconds": 30
+            }
+          }
+        ]
+      },
+      {
+        "content": "The architect defined the database configuration."
+      }
+    ],
+    "architect": [
+      {
+        "tool_calls": [
+          {
+            "name": "humans.Ask",
+            "arguments": {
+              "question": "Which database should be used?"
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "requirements.DefineStruct",
+            "arguments": {
+              "path": "./Database.go",
+              "symbol": "Config",
+              "declaration": "type Config struct { Engine string }",
+              "behavior": "Configures the database engine. The human selected PostgreSQL."
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Quit",
+            "arguments": {
+              "message": "my work is done\nDefined the Config struct."
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "humans": [
+    {
+      "match": "Which database",
+      "answer": "PostgreSQL"
+    }
+  ],
+  "assert": {
+    "requirements": [
+      {
+        "file": "architect/Database.go",
+        "symbol": "Config"
+      }
+    ],
+    "agent_status": [
+      {
+        "role": "architect",
+        "status": "finished"
+      }
+    ],
+    "trace_contains": {
+      "architect": ["humans.Ask", "requirements.DefineStruct"]
+    },
+    "mock_tools": {
+      "software-lead": ["agents.Hire", "agents.Wait", "humans.Ask", "agents.Answer"],
+      "architect": ["humans.Ask", "requirements.DefineStruct", "agents.Quit"]
+    }
+  }
+}

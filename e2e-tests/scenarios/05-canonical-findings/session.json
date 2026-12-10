@@ -1,0 +1,19 @@
+{
+  "agent": {
+    "name": "Peanut Lead",
+    "role": "pentest-lead",
+    "model": "mock-model",
+    "temperature": 0.7,
+    "sandbox": "{{WORKSPACE}}",
+    "messages": []
+  },
+  "config": {
+    "name": "Peanut Lead",
+    "role": "pentest-lead",
+    "model": "mock-model",
+    "temperature": 0.7,
+    "playground": "{{WORKSPACE}}",
+    "sandbox": "{{WORKSPACE}}",
+    "url": "{{MOCK_URL}}"
+  }
+}
