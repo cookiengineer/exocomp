@@ -146,10 +146,11 @@ func (input *Input) readUTF8(first byte) (Key, error) {
 
 		next, err := input.next(escapeTimeout)
 
-		if err != nil {
-			return Key{Type: KeyUnknown}, nil
-		} else {
+		if err == nil {
+
 			buffer = append(buffer, next)
+		} else {
+			return Key{Type: KeyUnknown}, nil
 		}
 
 	}
@@ -169,25 +170,28 @@ func (input *Input) readEscape() (Key, error) {
 
 	next, err := input.next(escapeTimeout)
 
-	if err != nil {
-		return Key{Type: KeyEscape}, nil
-	} else if next == '[' {
-		return input.readCSI()
-	} else if next == 'O' {
-		return input.readSS3()
-	} else {
+	if err == nil {
 
-		key, err0 := input.readSimple(next)
-
-		if err0 == nil {
-
-			key.Alt = true
-			return key, nil
-
+		if next == '[' {
+			return input.readCSI()
+		} else if next == 'O' {
+			return input.readSS3()
 		} else {
-			return Key{Type: KeyEscape}, nil
-		}
 
+			key, err0 := input.readSimple(next)
+
+			if err0 == nil {
+
+				key.Alt = true
+				return key, nil
+
+			} else {
+				return Key{Type: KeyEscape}, nil
+			}
+
+		}
+	} else {
+		return Key{Type: KeyEscape}, nil
 	}
 
 }
@@ -201,18 +205,21 @@ func (input *Input) readCSI() (Key, error) {
 
 		next, err := input.next(escapeTimeout)
 
-		if err != nil {
-			return Key{Type: KeyEscape}, nil
-		} else if next >= 0x40 && next <= 0x7e {
-			return input.decodeCSI(parameters.String(), intermediate, next)
-		} else {
+		if err == nil {
 
-			if next >= 0x20 && next <= 0x2f {
-				intermediate = next
+			if next >= 0x40 && next <= 0x7e {
+				return input.decodeCSI(parameters.String(), intermediate, next)
 			} else {
-				parameters.WriteByte(next)
-			}
 
+				if next >= 0x20 && next <= 0x2f {
+					intermediate = next
+				} else {
+					parameters.WriteByte(next)
+				}
+
+			}
+		} else {
+			return Key{Type: KeyEscape}, nil
 		}
 
 	}
@@ -223,9 +230,7 @@ func (input *Input) readSS3() (Key, error) {
 
 	next, err := input.next(escapeTimeout)
 
-	if err != nil {
-		return Key{Type: KeyEscape}, nil
-	} else {
+	if err == nil {
 
 		switch next {
 
@@ -251,7 +256,8 @@ func (input *Input) readSS3() (Key, error) {
 			return Key{Type: KeyUnknown}, nil
 
 		}
-
+	} else {
+		return Key{Type: KeyEscape}, nil
 	}
 
 }
@@ -366,9 +372,7 @@ func (input *Input) readPaste() (Key, error) {
 
 		next, err := input.next(0)
 
-		if err != nil {
-			return Key{Type: KeyPaste, Text: builder.String()}, nil
-		} else {
+		if err == nil {
 
 			sequence = append(sequence, next)
 
@@ -387,6 +391,8 @@ func (input *Input) readPaste() (Key, error) {
 
 			builder.WriteByte(next)
 
+		} else {
+			return Key{Type: KeyPaste, Text: builder.String()}, nil
 		}
 
 	}

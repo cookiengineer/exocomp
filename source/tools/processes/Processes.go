@@ -364,14 +364,16 @@ func (tool *Processes) Stop(id string, arguments utils_chat.Arguments) (string, 
 
 					err1 := stopProcess(tool, &process, is_force)
 
-					if err1 != nil {
+					if err1 == nil {
+
+						process.Status = "stopped"
+						process.FinishedAt = schemas.NewDatetime()
+						process.UpdatedAt = schemas.NewDatetime()
+						writeProcess(tool, process)
+
+					} else {
 						return "", fmt.Errorf("processes.Stop: %s", err1.Error())
 					}
-
-					process.Status = "stopped"
-					process.FinishedAt = schemas.NewDatetime()
-					process.UpdatedAt = schemas.NewDatetime()
-					writeProcess(tool, process)
 
 				}
 

@@ -7,9 +7,7 @@ func CanonicalPath(path string) string {
 
 	absolute, err0 := filepath.Abs(path)
 
-	if err0 != nil {
-		return filepath.Clean(path)
-	} else {
+	if err0 == nil {
 
 		resolved, err1 := filepath.EvalSymlinks(absolute)
 
@@ -28,6 +26,8 @@ func CanonicalPath(path string) string {
 
 		}
 
+	} else {
+		return filepath.Clean(path)
 	}
 
 }

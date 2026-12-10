@@ -13,12 +13,15 @@ func Verify(program Program) error {
 
 		hash, err1 := FileSHA256(program.BinaryPath)
 
-		if err1 != nil {
-			return fmt.Errorf("programstore.Verify: Cannot verify defined program \"%s\".", program.Name)
-		} else if hash != program.BinarySHA256 {
-			return fmt.Errorf("programstore.Verify: Defined program \"%s\" failed its integrity check.", program.Name)
+		if err1 == nil {
+
+			if hash != program.BinarySHA256 {
+				return fmt.Errorf("programstore.Verify: Defined program \"%s\" failed its integrity check.", program.Name)
+			} else {
+				return nil
+			}
 		} else {
-			return nil
+			return fmt.Errorf("programstore.Verify: Cannot verify defined program \"%s\".", program.Name)
 		}
 
 	}

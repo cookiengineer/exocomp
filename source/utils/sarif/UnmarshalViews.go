@@ -7,10 +7,11 @@ func UnmarshalViews(data []byte) ([]View, error) {
 
 	result := make([]View, 0)
 
-	if err := json.Unmarshal(data, &result); err != nil {
-		return nil, fmt.Errorf("sarif.UnmarshalViews: Cannot parse SARIF views.")
-	} else {
+	if err := json.Unmarshal(data, &result); err == nil {
+
 		return result, nil
+	} else {
+		return nil, fmt.Errorf("sarif.UnmarshalViews: Cannot parse SARIF views.")
 	}
 
 }

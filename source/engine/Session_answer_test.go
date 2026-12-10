@@ -26,20 +26,24 @@ func TestSession_AnswerQuestionAppendsSingleToolResult(t *testing.T) {
 	done := make(chan struct{})
 
 	go func() {
+
 		_ = session.CallTool("call_1", "humans", "Ask", map[string]any{"question": "What is your name?"})
 		close(done)
+
 	}()
 
 	deadline := time.Now().Add(2 * time.Second)
 	question_id := ""
 
-	for time.Now().Before(deadline) {
+	for time.Now().Before(deadline) == true {
 
 		questions := session.GetQuestions()
 
 		if len(questions) > 0 {
+
 			question_id = questions[0].ID
 			break
+
 		}
 
 		time.Sleep(10 * time.Millisecond)
@@ -55,9 +59,12 @@ func TestSession_AnswerQuestionAppendsSingleToolResult(t *testing.T) {
 	}
 
 	select {
+
 	case <-done:
+
 	case <-time.After(2 * time.Second):
 		t.Fatalf("Expected the Ask call to return")
+
 	}
 
 	count := 0

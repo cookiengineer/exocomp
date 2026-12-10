@@ -10,8 +10,8 @@ func Encode(capabilities []Capability) string {
 
 	if err == nil {
 		return base64.StdEncoding.EncodeToString(bytes)
+	} else {
+		return ""
 	}
-
-	return ""
 
 }

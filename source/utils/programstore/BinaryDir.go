@@ -13,10 +13,11 @@ func BinaryDir(playground string) (string, error) {
 
 	absolute, err1 := filepath.Abs(playground)
 
-	if err1 != nil {
-		return "", err1
-	} else {
+	if err1 == nil {
+
 		return filepath.Join(base, "exocomp", "programs", BytesSHA256([]byte(absolute))[0:16]), nil
+	} else {
+		return "", err1
 	}
 
 }

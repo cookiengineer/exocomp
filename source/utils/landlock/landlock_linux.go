@@ -192,9 +192,7 @@ func restrictPaths(policy Policy) error {
 
 	abi, err0 := landlockABI()
 
-	if err0 != nil {
-		return errUnsupported
-	} else {
+	if err0 == nil {
 
 		access := allAccessFS(abi)
 
@@ -210,29 +208,36 @@ func restrictPaths(policy Policy) error {
 
 				err2 := addPathRules(ruleset_fd, policy.ReadWrite, access, false)
 
-				if err2 != nil {
+				if err2 == nil {
+
+					err3 := addPathRules(ruleset_fd, policy.ReadOnly, readAccessFS()&access, true)
+
+					if err3 == nil {
+
+						err4 := addPathRules(ruleset_fd, policy.Devices, deviceAccessFS()&access, true)
+
+						if err4 == nil {
+
+							err5 := unix.Prctl(unix.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0)
+
+							if err5 == nil {
+
+								return restrictSelf(ruleset_fd, abi)
+							} else {
+								return err5
+							}
+
+						} else {
+							return err4
+						}
+
+					} else {
+						return err3
+					}
+
+				} else {
 					return err2
 				}
-
-				err3 := addPathRules(ruleset_fd, policy.ReadOnly, readAccessFS()&access, true)
-
-				if err3 != nil {
-					return err3
-				}
-
-				err4 := addPathRules(ruleset_fd, policy.Devices, deviceAccessFS()&access, true)
-
-				if err4 != nil {
-					return err4
-				}
-
-				err5 := unix.Prctl(unix.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0)
-
-				if err5 != nil {
-					return err5
-				}
-
-				return restrictSelf(ruleset_fd, abi)
 
 			} else {
 				return err1
@@ -240,6 +245,8 @@ func restrictPaths(policy Policy) error {
 
 		}
 
+	} else {
+		return errUnsupported
 	}
 
 }

@@ -7,9 +7,7 @@ func importSarifArtifact(tool *Findings, data []byte, scan_id string, command st
 
 	views, invalid, err0 := utils_sarif.ResultViews(data, sandbox)
 
-	if err0 != nil {
-		return "", fmt.Errorf("findings.Import: %s", err0.Error())
-	} else {
+	if err0 == nil {
 
 		parsed := make([]sarifImportResult, 0, len(views))
 
@@ -19,9 +17,7 @@ func importSarifArtifact(tool *Findings, data []byte, scan_id string, command st
 
 		imported, skipped, invalid, err1 := importSarifResults(tool, parsed, invalid, command)
 
-		if err1 != nil {
-			return "", fmt.Errorf("findings.Import: %s", err1.Error())
-		} else {
+		if err1 == nil {
 
 			return fmt.Sprintf(
 				"findings.Import: Imported %d candidates, skipped %d duplicates, %d invalid results (scan %s).",
@@ -30,9 +26,12 @@ func importSarifArtifact(tool *Findings, data []byte, scan_id string, command st
 				invalid,
 				scan_id,
 			), nil
-
+		} else {
+			return "", fmt.Errorf("findings.Import: %s", err1.Error())
 		}
 
+	} else {
+		return "", fmt.Errorf("findings.Import: %s", err0.Error())
 	}
 
 }

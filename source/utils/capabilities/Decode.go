@@ -9,17 +9,19 @@ func Decode(encoded string) ([]Capability, error) {
 
 	bytes, err0 := base64.StdEncoding.DecodeString(encoded)
 
-	if err0 != nil {
-		return nil, fmt.Errorf("capabilities.Decode: Invalid encoding.")
-	}
+	if err0 == nil {
 
-	result := make([]Capability, 0)
-	err1 := json.Unmarshal(bytes, &result)
+		result := make([]Capability, 0)
+		err1 := json.Unmarshal(bytes, &result)
 
-	if err1 == nil {
-		return result, nil
+		if err1 == nil {
+			return result, nil
+		} else {
+			return nil, fmt.Errorf("capabilities.Decode: Invalid payload.")
+		}
+
 	} else {
-		return nil, fmt.Errorf("capabilities.Decode: Invalid payload.")
+		return nil, fmt.Errorf("capabilities.Decode: Invalid encoding.")
 	}
 
 }

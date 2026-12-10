@@ -11,10 +11,13 @@ func watchQuestion(tool *Humans, question string, state *questionState) {
 	content := tool.contents[question]
 
 	if still_waiting == true {
+
 		delete(tool.states, question)
+
 		if content != nil {
 			delete(tool.by_id, content.ID)
 		}
+
 	}
 
 	tool.mutex.Unlock()

@@ -22,11 +22,12 @@ func ReadAssetsIndex(playground string) ([]types.Asset, error) {
 
 				result := make([]types.Asset, 0)
 
-				if err2 := json.Unmarshal(buffer, &result); err2 != nil {
+				if err2 := json.Unmarshal(buffer, &result); err2 == nil {
+
+					return result, nil
+				} else {
 					return nil, fmt.Errorf("findings.ReadAssetsIndex: Cannot parse assets index.")
 				}
-
-				return result, nil
 
 			} else if os.IsNotExist(err1) == true {
 				return make([]types.Asset, 0), nil

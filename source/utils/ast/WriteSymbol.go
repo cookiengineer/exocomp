@@ -8,9 +8,7 @@ func WriteSymbol(source []byte, symbol string, declaration string, declaration_t
 	fileset := token.NewFileSet()
 	file, err := parser.ParseFile(fileset, "", source, 0)
 
-	if err != nil {
-		return source
-	} else {
+	if err == nil {
 
 		replacement, name := parseDeclaration(declaration, declaration_type)
 
@@ -58,6 +56,8 @@ func WriteSymbol(source []byte, symbol string, declaration string, declaration_t
 
 		}
 
+	} else {
+		return source
 	}
 
 }

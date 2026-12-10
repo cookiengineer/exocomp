@@ -71,9 +71,11 @@ func NewClient(agent *types.Agent, config *types.Config) *Client {
 		humans_tool, ok := human_tool.(*humans.Humans)
 
 		if ok == true {
+
 			client.humans = humans_tool
 			humans_tool.OnQuestion = client.QuestionHook
 			humans_tool.OnDone = client.QuestionDoneHook
+
 		}
 
 	}
@@ -228,13 +230,17 @@ func (client *Client) InputLoop() {
 				err0 := json.Unmarshal([]byte(prompt[13:]), &answer)
 
 				if err0 == nil && client.humans != nil {
+
 					if client.Session.Config.Debug == true {
 						fmt.Fprintf(os.Stderr, "jsonl.Client: received answer id=%s\n", answer.ID)
 					}
+
 					_, err1 := client.humans.AnswerByID(answer.ID, answer.Answer)
+
 					if err1 != nil && client.Session.Config.Debug == true {
 						fmt.Fprintf(os.Stderr, "jsonl.Client: cannot answer id=%s: %s\n", answer.ID, err1.Error())
 					}
+
 				}
 
 			} else if role == "user" || role == "assistant" {
@@ -251,13 +257,16 @@ func (client *Client) InputLoop() {
 					err1 := json.Unmarshal([]byte(prompt), &tmp)
 
 					if err1 == nil && role == tmp.Role {
+
 						if client.Session.Config.Debug == true {
 							fmt.Fprintf(os.Stderr, "jsonl.Client: enqueue user message\n")
 						}
+
 						client.queue <- schemas.Message{
 							Role:    tmp.Role,
 							Content: tmp.Content,
 						}
+
 					} else {
 						fmt.Fprintf(os.Stderr, "Error: jsonl.Client: %s", "Invalid schemas.Message")
 					}
@@ -292,16 +301,23 @@ func (client *Client) MessageLoop() {
 			err := client.Session.SendChatRequest(message)
 
 			if err == nil {
+
 				if client.Session.Config.Debug == true {
 					fmt.Fprintf(os.Stderr, "jsonl.Client: queued user message sent\n")
 				}
+
 				break
+
 			} else if strings.Contains(err.Error(), "busy") == true {
+
 				time.Sleep(20 * time.Millisecond)
 				continue
+
 			} else {
+
 				fmt.Fprintf(os.Stderr, "Error: jsonl.Client: %s\n", err.Error())
 				break
+
 			}
 
 		}

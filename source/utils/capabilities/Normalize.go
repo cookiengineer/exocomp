@@ -27,28 +27,32 @@ func Normalize(capability Capability) (Capability, error) {
 
 				resolved, err0 := filepath.EvalSymlinks(cleaned)
 
-				if err0 != nil {
+				if err0 == nil {
+
+					stat, err1 := os.Stat(resolved)
+
+					if err1 == nil {
+
+						if stat.IsDir() == false && stat.Mode().IsRegular() == false {
+							return Capability{}, fmt.Errorf("capabilities.Normalize: Invalid scope \"%s\": Path must be a file or folder.", scope)
+						}
+
+						if IsPathDenied(resolved) == true {
+							return Capability{}, fmt.Errorf("capabilities.Normalize: Invalid scope \"%s\": Path is not allowed.", scope)
+						}
+
+						return Capability{
+							Type:  capability.Type,
+							Scope: resolved,
+						}, nil
+
+					} else {
+						return Capability{}, fmt.Errorf("capabilities.Normalize: Invalid scope \"%s\": Path does not exist.", scope)
+					}
+
+				} else {
 					return Capability{}, fmt.Errorf("capabilities.Normalize: Invalid scope \"%s\": Path does not exist.", scope)
 				}
-
-				stat, err1 := os.Stat(resolved)
-
-				if err1 != nil {
-					return Capability{}, fmt.Errorf("capabilities.Normalize: Invalid scope \"%s\": Path does not exist.", scope)
-				}
-
-				if stat.IsDir() == false && stat.Mode().IsRegular() == false {
-					return Capability{}, fmt.Errorf("capabilities.Normalize: Invalid scope \"%s\": Path must be a file or folder.", scope)
-				}
-
-				if IsPathDenied(resolved) == true {
-					return Capability{}, fmt.Errorf("capabilities.Normalize: Invalid scope \"%s\": Path is not allowed.", scope)
-				}
-
-				return Capability{
-					Type:  capability.Type,
-					Scope: resolved,
-				}, nil
 
 			} else {
 				return Capability{}, fmt.Errorf("capabilities.Normalize: Invalid scope \"%s\": Path must be absolute.", scope)

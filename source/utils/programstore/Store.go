@@ -9,36 +9,40 @@ func Store(playground string, entry Program, is_overwrite bool) error {
 
 		programs, err0 := Read(playground)
 
-		if err0 != nil {
-			return err0
-		} else if existing := Find(programs, entry.Name); existing != nil {
+		if err0 == nil {
 
-			if is_overwrite == false {
-				return fmt.Errorf("programstore.Store: Program \"%s\" already exists.", entry.Name)
-			} else {
+			if existing := Find(programs, entry.Name); existing != nil {
 
-				entry.CreatedAt = existing.CreatedAt
+				if is_overwrite == false {
+					return fmt.Errorf("programstore.Store: Program \"%s\" already exists.", entry.Name)
+				} else {
 
-				for index := range programs {
+					entry.CreatedAt = existing.CreatedAt
 
-					if programs[index].Name == entry.Name {
+					for index := range programs {
 
-						programs[index] = entry
-						break
+						if programs[index].Name == entry.Name {
+
+							programs[index] = entry
+							break
+
+						}
 
 					}
 
+					return Write(playground, programs)
+
 				}
 
+			} else {
+
+				programs = append(programs, entry)
 				return Write(playground, programs)
 
 			}
 
 		} else {
-
-			programs = append(programs, entry)
-			return Write(playground, programs)
-
+			return err0
 		}
 
 	})

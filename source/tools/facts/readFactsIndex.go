@@ -21,19 +21,21 @@ func readFactsIndex(tool *Facts) error {
 
 				entries := make([]types.Fact, 0)
 
-				if err2 := json.Unmarshal(buffer, &entries); err2 != nil {
+				if err2 := json.Unmarshal(buffer, &entries); err2 == nil {
+
+					for id := range tool.contents {
+						delete(tool.contents, id)
+					}
+
+					for _, fact := range entries {
+						tool.contents[fact.ID] = fact
+					}
+
+					return nil
+
+				} else {
 					return fmt.Errorf("facts.ReadFactsIndex: Cannot parse facts index.")
 				}
-
-				for id := range tool.contents {
-					delete(tool.contents, id)
-				}
-
-				for _, fact := range entries {
-					tool.contents[fact.ID] = fact
-				}
-
-				return nil
 
 			} else if os.IsNotExist(err1) == true {
 

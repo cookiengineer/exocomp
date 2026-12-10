@@ -30,11 +30,12 @@ func raiseLoopback() error {
 
 				err3 := unix.IoctlIfreq(fd, unix.SIOCSIFFLAGS, ifreq)
 
-				if err3 != nil {
+				if err3 == nil {
+
+					return nil
+				} else {
 					return fmt.Errorf("landlock.RaiseLoopback: Cannot raise loopback interface.")
 				}
-
-				return nil
 
 			} else {
 				return fmt.Errorf("landlock.RaiseLoopback: Cannot read loopback flags.")

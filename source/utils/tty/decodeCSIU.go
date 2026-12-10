@@ -8,9 +8,7 @@ func decodeCSIU(parameters string) (Key, error) {
 	parts := strings.Split(parameters, ";")
 	code, err := strconv.Atoi(parts[0])
 
-	if err != nil {
-		return Key{Type: KeyUnknown}, nil
-	} else {
+	if err == nil {
 
 		modifier := 1
 
@@ -44,6 +42,8 @@ func decodeCSIU(parameters string) (Key, error) {
 
 		}
 
+	} else {
+		return Key{Type: KeyUnknown}, nil
 	}
 
 }

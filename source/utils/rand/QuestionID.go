@@ -10,8 +10,8 @@ func QuestionID() string {
 
 	if _, err := rand.Read(buffer); err == nil {
 		return "q_" + hex.EncodeToString(buffer)
+	} else {
+		return "q_0000000000000000"
 	}
-
-	return "q_0000000000000000"
 
 }

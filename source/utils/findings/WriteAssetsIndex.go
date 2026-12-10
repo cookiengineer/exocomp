@@ -32,11 +32,12 @@ func WriteAssetsIndex(playground string, entries []types.Asset) error {
 
 			if err1 == nil {
 
-				if err2 := utils_fs.WriteFileAtomic(resolved, buffer, 0600); err2 != nil {
+				if err2 := utils_fs.WriteFileAtomic(resolved, buffer, 0600); err2 == nil {
+
+					return nil
+				} else {
 					return fmt.Errorf("findings.WriteAssetsIndex: Cannot persist assets index.")
 				}
-
-				return nil
 
 			} else {
 				return fmt.Errorf("findings.WriteAssetsIndex: Cannot serialize assets index.")

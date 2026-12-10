@@ -12,9 +12,7 @@ func parseDeclaration(declaration string, declaration_type string) (string, stri
 	fileset := token.NewFileSet()
 	file, err := parser.ParseFile(fileset, "", []byte("package dummy\n"+declaration), 0)
 
-	if err != nil {
-		return "", ""
-	} else {
+	if err == nil {
 
 		for _, decl := range file.Decls {
 
@@ -68,6 +66,8 @@ func parseDeclaration(declaration string, declaration_type string) (string, stri
 
 		return "", ""
 
+	} else {
+		return "", ""
 	}
 
 }

@@ -53,14 +53,16 @@ func TestQuestionsRouteListsAndAnswers(t *testing.T) {
 	done := make(chan struct{})
 
 	go func() {
+
 		_ = session.CallTool("call_1", "humans", "Ask", map[string]any{"question": "What is your name?"})
 		close(done)
+
 	}()
 
 	deadline := time.Now().Add(2 * time.Second)
 	questions := make([]*types.Question, 0)
 
-	for time.Now().Before(deadline) {
+	for time.Now().Before(deadline) == true {
 
 		request := httptest.NewRequest(http.MethodGet, "/api/session/questions", nil)
 		response := httptest.NewRecorder()
@@ -100,9 +102,12 @@ func TestQuestionsRouteListsAndAnswers(t *testing.T) {
 	}
 
 	select {
+
 	case <-done:
+
 	case <-time.After(2 * time.Second):
 		t.Fatalf("Expected the Ask call to return")
+
 	}
 
 }

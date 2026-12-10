@@ -191,11 +191,15 @@ func (tool *Agents) Call(method string, arguments map[string]any) (string, error
 			capabilities := make([]types.Capability, 0)
 
 			if raw_capabilities, has_capabilities := arguments["capabilities"]; has_capabilities == true {
+
 				parsed, err := utils_capabilities.Parse(raw_capabilities)
-				if err != nil {
+
+				if err == nil {
+					capabilities = parsed
+				} else {
 					return "", fmt.Errorf("agents.%s: %s", method, err.Error())
 				}
-				capabilities = parsed
+
 			}
 
 			if ok1 == true && agents_roles.IsCoordinatorRole(utils_fmt.FormatAgentRole(role)) == true {
@@ -236,11 +240,15 @@ func (tool *Agents) Call(method string, arguments map[string]any) (string, error
 			capabilities := make([]types.Capability, 0)
 
 			if raw_capabilities, has_capabilities := arguments["capabilities"]; has_capabilities == true {
+
 				parsed, err := utils_capabilities.Parse(raw_capabilities)
-				if err != nil {
+
+				if err == nil {
+					capabilities = parsed
+				} else {
 					return "", fmt.Errorf("agents.%s: %s", method, err.Error())
 				}
-				capabilities = parsed
+
 			}
 
 			if ok1 == true && ok2 == true && ok3 == true {
@@ -729,16 +737,16 @@ func (tool *Agents) GetNames() []string {
 func (tool *Agents) hireModel(role string) string {
 
 	if types.GlobalConfig != nil && types.GlobalConfig.Model != "" {
-		if _, ok := types.GlobalConfig.Providers[types.GlobalConfig.Model]; ok {
+		if _, ok := types.GlobalConfig.Providers[types.GlobalConfig.Model]; ok == true {
 			return types.GlobalConfig.Model
 		}
 	}
 
-	if template, ok := agents_roles.Roles[role]; ok && template != nil {
+	if template, ok := agents_roles.Roles[role]; ok == true && template != nil {
 		return template.Model
+	} else {
+		return tool.Model
 	}
-
-	return tool.Model
 
 }
 
@@ -746,21 +754,34 @@ func (tool *Agents) Hire(role string, prompt string, sandbox string, capabilitie
 
 	template, ok_template := agents_roles.Roles[role]
 
-	if ok_template == false || template == nil {
+	if ok_template == true && template != nil {
+		return tool.hire(role, prompt, sandbox, capabilities...)
+	} else {
 		return "", fmt.Errorf("agents.Hire: Unknown agent role \"%s\".", role)
 	}
+
+}
+
+func (tool *Agents) hire(role string, prompt string, sandbox string, capabilities ...types.Capability) (string, error) {
 
 	normalized_capabilities := make([]types.Capability, 0, len(capabilities))
 
 	for _, capability := range capabilities {
+
 		normalized, err := utils_capabilities.Normalize(capability)
-		if err != nil {
+
+		if err == nil {
+
+			if tool.Capabilities != nil && tool.Capabilities.Covers(normalized) == true {
+				normalized_capabilities = append(normalized_capabilities, normalized)
+			} else {
+				return "", fmt.Errorf("agents.Hire: Capability \"%s\" is not granted to the lead.", normalized.Label())
+			}
+
+		} else {
 			return "", fmt.Errorf("agents.Hire: %s", err.Error())
 		}
-		if tool.Capabilities == nil || tool.Capabilities.Covers(normalized) == false {
-			return "", fmt.Errorf("agents.Hire: Capability \"%s\" is not granted to the lead.", normalized.Label())
-		}
-		normalized_capabilities = append(normalized_capabilities, normalized)
+
 	}
 
 	name := utils_rand.AgentName(role)
@@ -1040,12 +1061,17 @@ func (tool *Agents) pendingQuestions(names []string) []*types.Question {
 	defer tool.mutex.Unlock()
 
 	for _, name := range names {
+
 		prefix := name + "\x00"
+
 		for key, question := range tool.pending {
+
 			if strings.HasPrefix(key, prefix) == true && question != nil {
 				result = append(result, question)
 			}
+
 		}
+
 	}
 
 	sort.Slice(result, func(a int, b int) bool {
@@ -1072,14 +1098,21 @@ func (tool *Agents) Answer(name string, question_id string, answer string, capab
 	normalized := make([]types.Capability, 0, len(capabilities))
 
 	for _, capability := range capabilities {
+
 		item, err := utils_capabilities.Normalize(capability)
-		if err != nil {
+
+		if err == nil {
+
+			if tool.Capabilities != nil && tool.Capabilities.Covers(item) == true {
+				normalized = append(normalized, item)
+			} else {
+				return "", fmt.Errorf("agents.Answer: Capability \"%s\" is not granted to the lead.", item.Label())
+			}
+
+		} else {
 			return "", fmt.Errorf("agents.Answer: %s", err.Error())
 		}
-		if tool.Capabilities == nil || tool.Capabilities.Covers(item) == false {
-			return "", fmt.Errorf("agents.Answer: Capability \"%s\" is not granted to the lead.", item.Label())
-		}
-		normalized = append(normalized, item)
+
 	}
 
 	if question.Type == "Permission" {
@@ -1096,10 +1129,12 @@ func (tool *Agents) Answer(name string, question_id string, answer string, capab
 		}
 
 		bytes, err := json.Marshal(normalized)
-		if err != nil {
+
+		if err == nil {
+			answer = string(bytes)
+		} else {
 			return "", fmt.Errorf("agents.Answer: Cannot encode capabilities.")
 		}
-		answer = string(bytes)
 
 	} else if len(normalized) > 0 {
 		return "", fmt.Errorf("agents.Answer: Capabilities are only valid for Permission questions.")
@@ -1111,21 +1146,25 @@ func (tool *Agents) Answer(name string, question_id string, answer string, capab
 		Capabilities: normalized,
 	})
 
-	if err0 != nil {
+	if err0 == nil {
+
+		process.write_mutex.Lock()
+		_, err1 := io.WriteString(process.stdin, "types.Answer:"+string(payload)+"\n")
+		process.write_mutex.Unlock()
+
+		if err1 == nil {
+
+			tool.removeQuestion(name, question.ID)
+
+			return fmt.Sprintf("agents.Answer: Answer sent to agent \"%s\".", name), nil
+
+		} else {
+			return "", fmt.Errorf("agents.Answer: Cannot write answer to agent \"%s\".", name)
+		}
+
+	} else {
 		return "", fmt.Errorf("agents.Answer: Cannot encode answer.")
 	}
-
-	process.write_mutex.Lock()
-	_, err1 := io.WriteString(process.stdin, "types.Answer:"+string(payload)+"\n")
-	process.write_mutex.Unlock()
-
-	if err1 != nil {
-		return "", fmt.Errorf("agents.Answer: Cannot write answer to agent \"%s\".", name)
-	}
-
-	tool.removeQuestion(name, question.ID)
-
-	return fmt.Sprintf("agents.Answer: Answer sent to agent \"%s\".", name), nil
 
 }
 

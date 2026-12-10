@@ -281,9 +281,11 @@ func (tool *Humans) answerLocked(question *types.Question, answer string) string
 	state, is_waiting := tool.states[question.Question]
 
 	if is_waiting == true {
+
 		delete(tool.states, question.Question)
 		state.cancel()
 		close(state.done)
+
 	}
 
 	return fmt.Sprintf("humans.Answer: Answer for Question \"%s\" is:\n===\n%s\n===", question.Question, answer)
@@ -316,32 +318,36 @@ func (tool *Humans) Ask(text string) (string, error) {
 	tool.mutex.Unlock()
 
 	if tool.OnQuestion != nil {
-		if err := tool.OnQuestion(question); err != nil {
-			tool.mutex.Lock()
-			delete(tool.states, question.Question)
-			delete(tool.contents, question.Question)
-			delete(tool.by_id, question.ID)
-			tool.mutex.Unlock()
+
+		if err := tool.OnQuestion(question); err == nil {
+			return awaitQuestion(tool, question, state)
+		} else {
+
+			discardQuestion(tool, question)
 			cancel()
 			return "", err
+
 		}
+
+	} else {
+		return awaitQuestion(tool, question, state)
 	}
-
-	go watchQuestion(tool, question.Question, state)
-
-	return tool.Await(question.Question)
 
 }
 
 func (tool *Humans) AskPermission(reason string, capabilities []types.Capability) (string, error) {
 
-	if len(capabilities) <= 32 {
+	if len(capabilities) > 32 {
+		return "", fmt.Errorf("humans.AskPermission: Too many capabilities (maximum 32).")
+	} else {
 
 		missing, err0 := tool.Capabilities.Missing(capabilities)
 
 		if err0 == nil {
 
-			if len(missing) > 0 {
+			if len(missing) == 0 {
+				return "humans.AskPermission: All requested capabilities are already granted.", nil
+			} else {
 
 				question_text := strings.TrimSpace(reason)
 
@@ -377,117 +383,96 @@ func (tool *Humans) AskPermission(reason string, capabilities []types.Capability
 					cancel()
 					return "", fmt.Errorf("humans.AskPermission: Permission request \"%s\" is already pending.", question.Question)
 
-				}
-
-				tool.contents[question.Question] = question
-				tool.by_id[question.ID] = question
-				tool.states[question.Question] = state
-				tool.mutex.Unlock()
-
-				if tool.OnQuestion != nil {
-					if err := tool.OnQuestion(question); err != nil {
-						tool.mutex.Lock()
-						delete(tool.states, question.Question)
-						delete(tool.contents, question.Question)
-						delete(tool.by_id, question.ID)
-						tool.mutex.Unlock()
-						cancel()
-						return "", err
-					}
-				}
-
-				go watchQuestion(tool, question.Question, state)
-
-				_, err1 := tool.Await(question.Question)
-
-				if err1 == nil {
-
-					tool.mutex.RLock()
-					answer_text := question.Answer
-					tool.mutex.RUnlock()
-
-					answer, err2 := utils_capabilities.ParseAnswer(answer_text)
-
-					if err2 == nil {
-
-						requested := make(map[string]types.Capability, len(missing))
-
-						for _, capability := range missing {
-							requested[capability.Key()] = capability
-						}
-
-						granted := make([]types.Capability, 0)
-						denied := make([]types.Capability, 0)
-
-						granted_keys := make(map[string]bool, len(answer))
-
-						for _, capability := range answer {
-
-							normalized, err3 := utils_capabilities.Normalize(capability)
-
-							if err3 == nil {
-
-								if requested_capability, ok := requested[normalized.Key()]; ok == true && granted_keys[normalized.Key()] == false {
-
-									granted = append(granted, requested_capability)
-									granted_keys[normalized.Key()] = true
-
-								}
-
-							}
-
-						}
-
-						for _, capability := range missing {
-
-							if granted_keys[capability.Key()] == false {
-								denied = append(denied, capability)
-							}
-
-						}
-
-						if len(granted) > 0 {
-
-							err4 := tool.Capabilities.Grant(granted)
-
-							if err4 != nil {
-								return "", fmt.Errorf("humans.AskPermission: %s", err4.Error())
-							}
-
-						}
-
-						return permissionSummary(granted, denied), nil
-
-					} else {
-						return "", fmt.Errorf("humans.AskPermission: Invalid permission answer.")
-					}
-
 				} else {
 
-					tool.mutex.Lock()
-
-					if existing, ok := tool.contents[question.Question]; ok == true && existing.Answer == "" {
-						delete(tool.contents, question.Question)
-						delete(tool.by_id, question.ID)
-					}
-
+					tool.contents[question.Question] = question
+					tool.by_id[question.ID] = question
+					tool.states[question.Question] = state
 					tool.mutex.Unlock()
 
-					return "", err1
+					if tool.OnQuestion != nil {
+
+						if err := tool.OnQuestion(question); err == nil {
+							return tool.awaitPermission(question, missing, state)
+						} else {
+
+							discardQuestion(tool, question)
+							cancel()
+							return "", err
+
+						}
+
+					} else {
+						return tool.awaitPermission(question, missing, state)
+					}
 
 				}
 
-			} else {
-				return "humans.AskPermission: All requested capabilities are already granted.", nil
 			}
-
 		} else {
 			return "", fmt.Errorf("humans.AskPermission: %s", err0.Error())
 		}
 
-	} else {
-		return "", fmt.Errorf("humans.AskPermission: Too many capabilities (maximum 32).")
 	}
+
+}
+
+func (tool *Humans) awaitPermission(question *types.Question, missing []types.Capability, state *questionState) (string, error) {
+
+	_, err0 := awaitQuestion(tool, question, state)
+
+	if err0 == nil {
+		return resolvePermission(tool, question, missing)
+	} else {
+
+		discardQuestion(tool, question)
+		return "", err0
+
+	}
+
+}
+
+func (tool *Humans) Choose(text string, options []string, is_multiple bool) (string, error) {
+
+	question := &types.Question{
+		ID:       utils_rand.QuestionID(),
+		Type:     "Choose",
+		Agent:    tool.AgentName,
+		Question: strings.TrimSpace(text),
+		Options:  options,
+		Multiple: is_multiple,
+		Answer:   "",
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), tool.Timeout)
+	state := &questionState{
+		ctx:    ctx,
+		cancel: cancel,
+		done:   make(chan struct{}),
+	}
+
+	tool.mutex.Lock()
+	tool.contents[question.Question] = question
+	tool.by_id[question.ID] = question
+	tool.states[question.Question] = state
+	tool.mutex.Unlock()
+
+	if tool.OnQuestion != nil {
+
+		if err := tool.OnQuestion(question); err == nil {
+			return awaitQuestion(tool, question, state)
+		} else {
+
+			discardQuestion(tool, question)
+			cancel()
+			return "", err
+
+		}
+
+	} else {
+		return awaitQuestion(tool, question, state)
+	}
+
 }
 
 // NOTE: Await blocks until the human answered the question. This mirrors
@@ -522,49 +507,6 @@ func (tool *Humans) Await(reference string) (string, error) {
 	} else {
 		return "", fmt.Errorf("humans.Await: Question \"%s\" was never asked!", reference)
 	}
-
-}
-
-func (tool *Humans) Choose(text string, options []string, is_multiple bool) (string, error) {
-
-	question := &types.Question{
-		ID:       utils_rand.QuestionID(),
-		Type:     "Choose",
-		Agent:    tool.AgentName,
-		Question: strings.TrimSpace(text),
-		Options:  options,
-		Multiple: is_multiple,
-		Answer:   "",
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), tool.Timeout)
-	state := &questionState{
-		ctx:    ctx,
-		cancel: cancel,
-		done:   make(chan struct{}),
-	}
-
-	tool.mutex.Lock()
-	tool.contents[question.Question] = question
-	tool.by_id[question.ID] = question
-	tool.states[question.Question] = state
-	tool.mutex.Unlock()
-
-	if tool.OnQuestion != nil {
-		if err := tool.OnQuestion(question); err != nil {
-			tool.mutex.Lock()
-			delete(tool.states, question.Question)
-			delete(tool.contents, question.Question)
-			delete(tool.by_id, question.ID)
-			tool.mutex.Unlock()
-			cancel()
-			return "", err
-		}
-	}
-
-	go watchQuestion(tool, question.Question, state)
-
-	return tool.Await(question.Question)
 
 }
 

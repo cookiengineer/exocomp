@@ -36,11 +36,12 @@ func writeFactsIndex(tool *Facts) error {
 
 			if err1 == nil {
 
-				if err2 := utils_fs.WriteFileAtomic(resolved, buffer, 0600); err2 != nil {
+				if err2 := utils_fs.WriteFileAtomic(resolved, buffer, 0600); err2 == nil {
+
+					return nil
+				} else {
 					return fmt.Errorf("facts.WriteFactsIndex: Cannot persist facts index.")
 				}
-
-				return nil
 
 			} else {
 				return fmt.Errorf("facts.WriteFactsIndex: Cannot serialize facts index.")

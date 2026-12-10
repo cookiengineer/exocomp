@@ -7,11 +7,6 @@ import "fmt"
 import "io"
 import "net/http"
 
-type answerRequest struct {
-	ID     string `json:"id"`
-	Answer string `json:"answer"`
-}
-
 func Answer(session *engine.Session, request *http.Request, response http.ResponseWriter) {
 
 	if request.Method == http.MethodPost {
@@ -40,7 +35,7 @@ func Answer(session *engine.Session, request *http.Request, response http.Respon
 					}
 
 				} else {
-					handlers.BadRequest(session, fmt.Errorf("Invalid answer payload."), request, response)
+					handlers.BadRequest(session, fmt.Errorf("session.Answer: Invalid answer payload."), request, response)
 				}
 
 			} else {

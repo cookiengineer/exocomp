@@ -886,9 +886,7 @@ func (tool *Browser) Intercept(arguments utils_chat.Arguments) (string, error) {
 
 	session, err0 := tool.session(arguments)
 
-	if err0 != nil {
-		return "", err0
-	} else {
+	if err0 == nil {
 
 		url_pattern, _ := arguments.String("url_pattern")
 		stage, _ := arguments.String("stage")
@@ -929,10 +927,13 @@ func (tool *Browser) Intercept(arguments utils_chat.Arguments) (string, error) {
 
 				host, err1 := urlHost(rewrite_url)
 
-				if err1 != nil {
+				if err1 == nil {
+
+					if canConnectHost(tool.Capabilities, host) == false {
+						return "", fmt.Errorf("browser.Intercept: Missing network.Connect permission for \"%s\".", host)
+					}
+				} else {
 					return "", fmt.Errorf("browser.Intercept: Invalid parameter \"rewrite_url\".")
-				} else if canConnectHost(tool.Capabilities, host) == false {
-					return "", fmt.Errorf("browser.Intercept: Missing network.Connect permission for \"%s\".", host)
 				}
 
 			}
@@ -953,14 +954,17 @@ func (tool *Browser) Intercept(arguments utils_chat.Arguments) (string, error) {
 				ResponseBody:  response_body,
 			})
 
-			if err2 != nil {
-				return "", fmt.Errorf("browser.Intercept: %s", err2.Error())
-			} else {
+			if err2 == nil {
+
 				return fmt.Sprintf("browser.Intercept: Rule \"%s\" installed for %s requests matching \"%s\".", rule_id, stage, strings.TrimSpace(url_pattern)), nil
+			} else {
+				return "", fmt.Errorf("browser.Intercept: %s", err2.Error())
 			}
 
 		}
 
+	} else {
+		return "", err0
 	}
 
 }
@@ -969,9 +973,7 @@ func (tool *Browser) InterceptList(arguments utils_chat.Arguments) (string, erro
 
 	session, err0 := tool.session(arguments)
 
-	if err0 != nil {
-		return "", err0
-	} else {
+	if err0 == nil {
 
 		limit := 50
 
@@ -1024,6 +1026,8 @@ func (tool *Browser) InterceptList(arguments utils_chat.Arguments) (string, erro
 
 		return strings.Join(result, "\n"), nil
 
+	} else {
+		return "", err0
 	}
 
 }
@@ -1032,23 +1036,26 @@ func (tool *Browser) InterceptDisable(arguments utils_chat.Arguments) (string, e
 
 	session, err0 := tool.session(arguments)
 
-	if err0 != nil {
-		return "", err0
-	} else {
+	if err0 == nil {
 
 		rule_id, _ := arguments.String("rule_id")
 
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 
-		if err1 := session.Browser.RemoveInterceptRule(ctx, strings.TrimSpace(rule_id)); err1 != nil {
-			return "", fmt.Errorf("browser.InterceptDisable: %s", err1.Error())
-		} else if strings.TrimSpace(rule_id) == "" {
-			return "browser.InterceptDisable: All interception rules removed.", nil
+		if err1 := session.Browser.RemoveInterceptRule(ctx, strings.TrimSpace(rule_id)); err1 == nil {
+
+			if strings.TrimSpace(rule_id) == "" {
+				return "browser.InterceptDisable: All interception rules removed.", nil
+			} else {
+				return fmt.Sprintf("browser.InterceptDisable: Rule \"%s\" removed.", strings.TrimSpace(rule_id)), nil
+			}
 		} else {
-			return fmt.Sprintf("browser.InterceptDisable: Rule \"%s\" removed.", strings.TrimSpace(rule_id)), nil
+			return "", fmt.Errorf("browser.InterceptDisable: %s", err1.Error())
 		}
 
+	} else {
+		return "", err0
 	}
 
 }

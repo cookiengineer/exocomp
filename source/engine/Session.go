@@ -193,8 +193,10 @@ func (session *Session) InstallAgents(agents []*types.Agent) {
 					if agent != nil {
 
 						if agent.Status == "working" {
+
 							agent.Status = "failed"
 							agent.FinishedAt = schemas.NewDatetime()
+
 						}
 
 						agents_tool.SetAgent(agent)
@@ -344,10 +346,13 @@ func (session *Session) CallTool(id string, name string, method string, argument
 	raw_name := strings.TrimSpace(name)
 
 	if index := strings.Index(raw_name, "."); index != -1 {
+
 		if strings.TrimSpace(method) == "" {
 			method = strings.TrimSpace(raw_name[index+1:])
 		}
+
 		raw_name = strings.TrimSpace(raw_name[0:index])
+
 	}
 
 	namespace := strings.ToLower(raw_name)

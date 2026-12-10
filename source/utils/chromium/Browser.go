@@ -838,7 +838,15 @@ func (browser *Browser) handleFetchRequest(ctx context.Context, event fetchReque
 
 	_, err0 := browser.Client.Call(ctx, "Fetch.continueRequest", params, browser.PageSessionID)
 
-	if err0 != nil {
+	if err0 == nil {
+
+		if is_found == true && rule.Body != "" {
+			entry.RequestBody = rule.Body
+		}
+
+		return entry, nil
+
+	} else {
 
 		fallback := map[string]any{"requestId": event.RequestID}
 		_, err1 := browser.Client.Call(ctx, "Fetch.continueRequest", fallback, browser.PageSessionID)
@@ -850,12 +858,6 @@ func (browser *Browser) handleFetchRequest(ctx context.Context, event fetchReque
 		return entry, err0
 
 	}
-
-	if is_found == true && rule.Body != "" {
-		entry.RequestBody = rule.Body
-	}
-
-	return entry, nil
 
 }
 
@@ -887,14 +889,15 @@ func (browser *Browser) handleFetchResponse(ctx context.Context, event fetchRequ
 
 		_, err0 := browser.Client.Call(ctx, "Fetch.continueResponse", params, browser.PageSessionID)
 
-		if err0 != nil {
+		if err0 == nil {
+
+			return entry, nil
+		} else {
 
 			browser.failPausedRequest(ctx, event.RequestID)
 			return entry, err0
 
 		}
-
-		return entry, nil
 
 	}
 
@@ -920,9 +923,7 @@ func (browser *Browser) fulfillFetchResponse(ctx context.Context, event fetchReq
 
 	_, err3 := browser.Client.Call(ctx, "Fetch.fulfillRequest", params, browser.PageSessionID)
 
-	if err3 != nil {
-		return entry, err3
-	} else {
+	if err3 == nil {
 
 		entry.Status = status
 		entry.ResponseHeaders = headerMapFromEntries(headerEntriesFromMap(headers))
@@ -930,6 +931,8 @@ func (browser *Browser) fulfillFetchResponse(ctx context.Context, event fetchReq
 
 		return entry, nil
 
+	} else {
+		return entry, err3
 	}
 
 }

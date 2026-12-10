@@ -13,8 +13,11 @@ func (tool *dispatchTool) Name() string {
 }
 
 func (tool *dispatchTool) Call(method string, arguments map[string]any) (string, error) {
+
 	tool.Calls = append(tool.Calls, method)
+
 	return method, nil
+
 }
 
 func (tool *dispatchTool) GetContent(id string) (any, error) {
@@ -26,25 +29,36 @@ func (tool *dispatchTool) GetContentIdentifiers() []string {
 }
 
 func (tool *dispatchTool) HasMethod(method string) bool {
+
 	for _, known := range tool.Methods {
+
 		if known == method {
 			return true
 		}
+
 	}
+
 	return false
+
 }
 
 func (tool *dispatchTool) Schemas() []schemas.Tool {
+
 	result := make([]schemas.Tool, 0, len(tool.Methods))
+
 	for _, method := range tool.Methods {
+
 		result = append(result, schemas.Tool{
 			Type: "function",
 			Function: schemas.ToolFunction{
 				Name: "files." + method,
 			},
 		})
+
 	}
+
 	return result
+
 }
 
 func TestSession_CallToolResolvesCamelCase(t *testing.T) {
@@ -54,9 +68,11 @@ func TestSession_CallToolResolvesCamelCase(t *testing.T) {
 	session.SetTool(tool)
 
 	for _, method := range []string{"ReadSymbol", "read_symbol", "Readsymbol"} {
+
 		if err := session.CallTool("call_"+method, "files", method, map[string]any{}); err != nil {
 			t.Errorf("Expected method %q to resolve, got %s", method, err)
 		}
+
 	}
 
 	if len(tool.Calls) != 3 {

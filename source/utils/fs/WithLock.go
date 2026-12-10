@@ -25,12 +25,16 @@ func WithLock(path string, fn func() error) error {
 					err4 := withUnlockFile(file)
 					err5 := file.Close()
 
-					if err3 != nil {
-						return err3
-					} else if err4 != nil {
-						return err4
+					if err3 == nil {
+
+						if err4 == nil {
+
+							return err5
+						} else {
+							return err4
+						}
 					} else {
-						return err5
+						return err3
 					}
 
 				} else {

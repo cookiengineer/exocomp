@@ -91,9 +91,7 @@ func (client *Client) Call(ctx context.Context, method string, params any, sessi
 	err0 := websocket.JSON.Send(client.conn, request)
 	client.write_mutex.Unlock()
 
-	if err0 != nil {
-		return nil, fmt.Errorf("chromium.Client: Cannot send DevTools command.")
-	} else {
+	if err0 == nil {
 
 		select {
 
@@ -112,7 +110,8 @@ func (client *Client) Call(ctx context.Context, method string, params any, sessi
 			return nil, fmt.Errorf("chromium.Client: DevTools connection closed.")
 
 		}
-
+	} else {
+		return nil, fmt.Errorf("chromium.Client: Cannot send DevTools command.")
 	}
 
 }
@@ -135,30 +134,33 @@ func (client *Client) readLoop() {
 		message := cdpMessage{}
 		err0 := websocket.JSON.Receive(client.conn, &message)
 
-		if err0 != nil {
+		if err0 == nil {
+
+			if message.ID != 0 {
+
+				client.mutex.Lock()
+				response := client.pending[message.ID]
+				client.mutex.Unlock()
+
+				if response != nil {
+					response <- message
+				}
+
+			} else if message.Method != "" {
+
+				client.mutex.Lock()
+				handler := client.event_handler
+				client.mutex.Unlock()
+
+				if handler != nil {
+					handler(message.Method, message.Params, message.SessionID)
+				}
+
+			}
+		} else {
 
 			client.Close()
 			return
-
-		} else if message.ID != 0 {
-
-			client.mutex.Lock()
-			response := client.pending[message.ID]
-			client.mutex.Unlock()
-
-			if response != nil {
-				response <- message
-			}
-
-		} else if message.Method != "" {
-
-			client.mutex.Lock()
-			handler := client.event_handler
-			client.mutex.Unlock()
-
-			if handler != nil {
-				handler(message.Method, message.Params, message.SessionID)
-			}
 
 		}
 

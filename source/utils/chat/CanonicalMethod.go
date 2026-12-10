@@ -1,6 +1,7 @@
 package chat
 
 import "exocomp/types"
+import "strings"
 
 // CanonicalMethod returns the exact method name registered on the tool.
 // Models sometimes emit "read_symbol" or "Readsymbol" instead of "ReadSymbol";
@@ -9,9 +10,7 @@ func CanonicalMethod(tool types.Tool, requested string) (string, bool) {
 
 	if tool == nil {
 		return "", false
-	}
-
-	if tool.HasMethod(requested) == true {
+	} else if tool.HasMethod(requested) == true {
 		return requested, true
 	}
 
@@ -20,14 +19,7 @@ func CanonicalMethod(tool types.Tool, requested string) (string, bool) {
 	for _, schema := range tool.Schemas() {
 
 		name := schema.Function.Name
-		index := -1
-
-		for i := 0; i < len(name); i++ {
-			if name[i] == '.' {
-				index = i
-				break
-			}
-		}
+		index := strings.Index(name, ".")
 
 		if index != -1 && index+1 < len(name) {
 

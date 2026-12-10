@@ -23,10 +23,11 @@ func validateDefineTarget(tool *Programs, source_rel string, source_abs string) 
 
 			has_external, err1 := utils_programbuild.ValidateSource(source_abs)
 
-			if err1 != nil {
-				return source_rel, false, fmt.Errorf("programs.Define: %s", err1.Error())
-			} else {
+			if err1 == nil {
+
 				return source_rel, has_external, nil
+			} else {
+				return source_rel, false, fmt.Errorf("programs.Define: %s", err1.Error())
 			}
 
 		}
