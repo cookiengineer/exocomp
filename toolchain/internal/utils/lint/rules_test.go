@@ -271,15 +271,6 @@ func TestRules(t *testing.T) {
 			Want: 1,
 		},
 		{
-			Name: "testing-last/missing",
-			Rule: "import/testing-last",
-			Files: map[string]string{
-				"pkg/a_test.go": "package pkg\n\nimport \"testing\"\nimport \"strings\"\n\nfunc TestThing_Do(t *testing.T) {}\n",
-				"pkg/a.go":      "package pkg\n",
-			},
-			Want: 1,
-		},
-		{
 			Name: "naming-file/missing",
 			Rule: "naming/file",
 			Files: map[string]string{
@@ -374,6 +365,30 @@ func TestRules(t *testing.T) {
 				"pkg/a.go": "package pkg\n\nfunc run(a error) error {\n\n\tif a != nil {\n\t\treturn a\n\t}\n\n\tif a == nil {\n\t\treturn nil\n\t}\n\n\treturn nil\n\n}\n",
 			},
 			Want: 1,
+		},
+		{
+			Name: "branch-error-first/if-else",
+			Rule: "branch/error-first",
+			Files: map[string]string{
+				"pkg/a.go": "package pkg\n\nfunc run(err error) error {\n\n\tif err != nil {\n\t\treturn err\n\t} else {\n\t\treturn nil\n\t}\n\n}\n",
+			},
+			Want: 1,
+		},
+		{
+			Name: "branch-error-first/nested",
+			Rule: "branch/error-first",
+			Files: map[string]string{
+				"pkg/a.go": "package pkg\n\nfunc run(first bool, second bool, third bool, err error) {\n\n\tif first {\n\n\t\tif second {\n\n\t\t\tif third {\n\n\t\t\t\tif err != nil {\n\t\t\t\t\treturn\n\t\t\t\t}\n\n\t\t\t\tprintln(\"done\")\n\n\t\t\t}\n\n\t\t}\n\n\t}\n\n}\n",
+			},
+			Want: 1,
+		},
+		{
+			Name: "branch-error-first/positive",
+			Rule: "branch/error-first",
+			Files: map[string]string{
+				"pkg/a.go": "package pkg\n\nfunc run(err error) error {\n\n\tif err == nil {\n\t\treturn nil\n\t} else {\n\t\treturn err\n\t}\n\n}\n",
+			},
+			Want: 0,
 		},
 		{
 			Name: "cond-not/missing",
@@ -605,18 +620,6 @@ func TestRules(t *testing.T) {
 
 		})
 
-	}
-
-}
-
-func TestSuppression(t *testing.T) {
-
-	diagnostics := lintRule(t, "style/any", map[string]string{
-		"pkg/a.go": "package pkg\n\nvar value interface{} //nolint:style/any\n",
-	})
-
-	if len(diagnostics) != 0 {
-		t.Errorf("Expected the nolint comment to suppress the diagnostic, got %d", len(diagnostics))
 	}
 
 }

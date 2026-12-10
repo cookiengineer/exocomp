@@ -7,15 +7,14 @@ import "strings"
 
 // File is one parsed Go file.
 type File struct {
-	Path     string
-	Rel      string
-	Src      []byte
-	AST      *ast.File
-	Lines    []string
-	Fset     *token.FileSet
-	Pkg      *Package
-	IsTest   bool
-	Suppress map[int]map[string]bool
+	Path   string
+	Rel    string
+	Src    []byte
+	AST    *ast.File
+	Lines  []string
+	Fset   *token.FileSet
+	Pkg    *Package
+	IsTest bool
 }
 
 // Position returns the token position of pos.
@@ -49,18 +48,4 @@ func (file *File) Diagnostic(rule string, pos token.Pos, format string, argument
 		Rule:     rule,
 		Message:  fmt.Sprintf(format, arguments...),
 	}
-}
-
-func (file *File) IsSuppressed(line int, rule string) bool {
-
-	rules := file.Suppress[line]
-
-	if rules == nil {
-		return false
-	} else if rules["all"] == true {
-		return true
-	} else {
-		return rules[rule]
-	}
-
 }

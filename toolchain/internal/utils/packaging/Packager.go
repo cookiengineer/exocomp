@@ -36,10 +36,14 @@ func NewPackager(base_dir string, version string, release int, arch string, outp
 	_, arch_err := ArchName(arch)
 	_, debian_err := DebianArchName(arch)
 
-	if arch_err != nil {
+	if arch_err == nil {
+
+		if debian_err != nil {
+			return nil, debian_err
+		}
+
+	} else {
 		return nil, arch_err
-	} else if debian_err != nil {
-		return nil, debian_err
 	}
 
 	normalized, err0 := NormalizeVersion(version)

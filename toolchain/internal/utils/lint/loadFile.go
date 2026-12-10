@@ -31,8 +31,6 @@ func loadFile(context *Context, root string, path string) (*File, error) {
 				IsTest: strings.HasSuffix(path, "_test.go"),
 			}
 
-			file.Suppress = parseSuppressions(context.Fset, parsed)
-
 			return file, nil
 
 		} else {

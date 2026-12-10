@@ -29,10 +29,6 @@ func (context *Context) Run(selected map[string]bool) []Diagnostic {
 
 				diagnostic.Rule = rule.ID
 
-				if file.IsSuppressed(diagnostic.Position.Line, rule.ID) == true {
-					continue
-				}
-
 				result = append(result, diagnostic)
 
 			}
@@ -53,10 +49,6 @@ func (context *Context) Run(selected map[string]bool) []Diagnostic {
 
 				diagnostic.Rule = rule.ID
 
-				if context.isSuppressed(diagnostic) == true {
-					continue
-				}
-
 				result = append(result, diagnostic)
 
 			}
@@ -68,19 +60,5 @@ func (context *Context) Run(selected map[string]bool) []Diagnostic {
 	sortDiagnostics(result)
 
 	return result
-
-}
-
-func (context *Context) isSuppressed(diagnostic Diagnostic) bool {
-
-	for _, file := range context.Files {
-
-		if file.Path == diagnostic.Position.Filename {
-			return file.IsSuppressed(diagnostic.Position.Line, diagnostic.Rule)
-		}
-
-	}
-
-	return false
 
 }
