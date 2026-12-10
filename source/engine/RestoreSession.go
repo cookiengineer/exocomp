@@ -6,7 +6,7 @@ import net_http "net/http"
 import "path/filepath"
 import "sync"
 
-func RestoreSession(playground string, backup Session) *Session {
+func RestoreSession(playground string, backup Session, config *types.Config) *Session {
 
 	client := &net_http.Client{
 		Timeout: utils_chat.RetryRequestTimeout,
@@ -30,6 +30,10 @@ func RestoreSession(playground string, backup Session) *Session {
 	}
 
 	if backup.Config != nil {
+
+		// NOTE: Provider credentials and URLs always come from the current
+		// runtime config, not from the restored session backup.
+		session.Config.MergeProviders(config)
 
 		if backup.Config.Playground == backup.Config.Sandbox {
 

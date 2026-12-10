@@ -3,6 +3,9 @@
 /build/*
 !/build/.gitkeep
 
+# Ignore runtime session state (may contain credentials)
+.exocomp/
+
 # Ignore vendor
 /vendor/*
 !/vendor/.gitkeep

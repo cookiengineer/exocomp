@@ -60,7 +60,15 @@ func (recovery *Recovery) BackupAgent(agent *types.Agent) error {
 
 func (recovery *Recovery) BackupSession(session *Session) error {
 
-	bytes, err1 := json.MarshalIndent(session, "", "\t")
+	// NOTE: Strip provider tokens before persisting the session, otherwise
+	// stale credentials would be restored from the playground on restart.
+	backup := *session
+
+	if backup.Config != nil {
+		backup.Config = backup.Config.ForBackup()
+	}
+
+	bytes, err1 := json.MarshalIndent(&backup, "", "\t")
 
 	if err1 == nil {
 
@@ -206,7 +214,7 @@ func (recovery *Recovery) RestoreAgent(name string) *types.Agent {
 
 }
 
-func (recovery *Recovery) RestoreSession() *Session {
+func (recovery *Recovery) RestoreSession(config *types.Config) *Session {
 
 	path := filepath.Join(recovery.Playground, ".exocomp", "session.json")
 	bytes, err1 := os.ReadFile(path)
@@ -217,7 +225,7 @@ func (recovery *Recovery) RestoreSession() *Session {
 		err2 := json.Unmarshal(bytes, &tmp)
 
 		if err2 == nil {
-			return RestoreSession(recovery.Playground, tmp)
+			return RestoreSession(recovery.Playground, tmp, config)
 		} else {
 			return nil
 		}

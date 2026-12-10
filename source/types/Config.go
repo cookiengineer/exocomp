@@ -336,6 +336,57 @@ func (config *Config) Public() *Config {
 
 }
 
+// ForBackup returns a copy of the config that is safe to persist. Provider
+// tokens are removed so session backups never store credentials.
+func (config *Config) ForBackup() *Config {
+
+	clone := *config
+	clone.Providers = make(map[string]Provider, len(config.Providers))
+
+	for model, provider := range config.Providers {
+		provider.Token = ""
+		clone.Providers[model] = provider
+	}
+
+	return &clone
+
+}
+
+// MergeProviders overlays the provider definitions of current onto the config.
+// Providers that exist in both are replaced by current, so fresh tokens and
+// URLs always win. Providers that only exist in the restored config lose their
+// token, which prevents stale credentials from being reused after a rotation.
+func (config *Config) MergeProviders(current *Config) {
+
+	if config == nil || current == nil {
+		return
+	}
+
+	merged := make(map[string]Provider, len(config.Providers)+len(current.Providers))
+
+	for model, provider := range config.Providers {
+
+		if _, ok := current.Providers[model]; ok == true {
+			continue
+		}
+
+		provider.Token = ""
+		merged[model] = provider
+
+	}
+
+	for model, provider := range current.Providers {
+		merged[model] = provider
+	}
+
+	config.Providers = merged
+
+	if current.URL != nil {
+		config.URL = current.URL
+	}
+
+}
+
 func (config Config) MarshalJSON() ([]byte, error) {
 
 	url_str := ""

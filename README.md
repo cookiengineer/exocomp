@@ -179,6 +179,10 @@ providers:
     token: "abc-1234567890abcdef"
 ```
 
+Session backups in `<playground>/.exocomp/` never store provider tokens. When a
+session is restored, provider URLs and tokens are taken from the current
+configuration, so rotating a token does not require deleting the backup.
+
 
 ### Testing
 

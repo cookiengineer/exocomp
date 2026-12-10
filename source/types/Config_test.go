@@ -179,3 +179,125 @@ func TestProvider_MarshalJSON_OmitsPricing(t *testing.T) {
 	}
 
 }
+
+func TestConfig_ForBackup_RedactsTokens(t *testing.T) {
+
+	url, _ := net_url.Parse("https://api.deepseek.com")
+
+	config := &Config{
+		Providers: map[string]Provider{
+			"deepseek-v4-pro:cloud": {
+				Model: "deepseek-v4-pro:cloud",
+				URL:   url,
+				Alias: "deepseek-v4-pro",
+				Token: "sk-secret",
+			},
+		},
+	}
+
+	backup := config.ForBackup()
+
+	if backup == config {
+		t.Errorf("Expected ForBackup to return a copy")
+	}
+
+	if config.Providers["deepseek-v4-pro:cloud"].Token != "sk-secret" {
+		t.Errorf("Expected the original token to be preserved")
+	}
+
+	provider, ok := backup.Providers["deepseek-v4-pro:cloud"]
+
+	if ok != true {
+		t.Fatalf("Expected provider to be present in the backup")
+	}
+
+	if provider.Token != "" {
+		t.Errorf("Expected the backup token to be empty, got %q", provider.Token)
+	}
+
+	if provider.Alias != "deepseek-v4-pro" {
+		t.Errorf("Expected Alias %q to be %q", provider.Alias, "deepseek-v4-pro")
+	}
+
+}
+
+func TestConfig_MergeProviders_CurrentWins(t *testing.T) {
+
+	current_url, _ := net_url.Parse("https://api.deepseek.com")
+	stale_url, _ := net_url.Parse("https://stale.example.com")
+
+	config := &Config{
+		URL: current_url,
+		Providers: map[string]Provider{
+			"deepseek-v4-pro:cloud": {
+				URL:   stale_url,
+				Alias: "stale-alias",
+				Token: "sk-stale",
+			},
+			"removed-model": {
+				URL:   stale_url,
+				Token: "sk-removed",
+			},
+		},
+	}
+
+	current := &Config{
+		URL: current_url,
+		Providers: map[string]Provider{
+			"deepseek-v4-pro:cloud": {
+				URL:   current_url,
+				Alias: "deepseek-v4-pro",
+				Token: "sk-current",
+			},
+		},
+	}
+
+	config.MergeProviders(current)
+
+	provider, ok := config.Providers["deepseek-v4-pro:cloud"]
+
+	if ok != true {
+		t.Fatalf("Expected provider to be present")
+	}
+
+	if provider.Token != "sk-current" {
+		t.Errorf("Expected Token %q to be %q", provider.Token, "sk-current")
+	}
+
+	if provider.Alias != "deepseek-v4-pro" {
+		t.Errorf("Expected Alias %q to be %q", provider.Alias, "deepseek-v4-pro")
+	}
+
+	if provider.URL != current_url {
+		t.Errorf("Expected URL %q to be %q", provider.URL.String(), current_url.String())
+	}
+
+	removed, ok := config.Providers["removed-model"]
+
+	if ok != true {
+		t.Fatalf("Expected provider that is only in the backup to remain")
+	}
+
+	if removed.Token != "" {
+		t.Errorf("Expected stale token to be cleared, got %q", removed.Token)
+	}
+
+}
+
+func TestConfig_MergeProviders_NilCurrent(t *testing.T) {
+
+	config := &Config{
+		Providers: map[string]Provider{
+			"deepseek-v4-pro:cloud": {
+				Token: "sk-stale",
+			},
+		},
+	}
+
+	config.MergeProviders(nil)
+
+	if config.Providers["deepseek-v4-pro:cloud"].Token != "sk-stale" {
+		t.Errorf("Expected a nil current config to be a no-op")
+	}
+
+}

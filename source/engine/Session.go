@@ -88,7 +88,7 @@ func NewSessionWithRecovery(agent *types.Agent, config *types.Config) (*Session,
 
 	if recovery.HasBackup() == true {
 
-		session = recovery.RestoreSession()
+		session = recovery.RestoreSession(config)
 
 		if session != nil {
 
@@ -1708,7 +1708,7 @@ func SessionFromFolder(source string, config *types.Config) (*Session, string, e
 
 			}
 
-			return RestoreSession(backup.Config.Playground, *backup), old_playground, nil
+			return RestoreSession(backup.Config.Playground, *backup, config), old_playground, nil
 
 		} else {
 			return nil, "", err2
