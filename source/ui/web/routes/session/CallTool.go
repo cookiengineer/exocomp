@@ -26,7 +26,7 @@ func CallTool(session *engine.Session, request *http.Request, response http.Resp
 				if err1 == nil {
 
 					tool_id, err2 := tool_call.GetID()
-					tool_name, err3 := tool_call.GetName()
+					tool_namespace, err3 := tool_call.GetNamespace()
 					tool_method, err4 := tool_call.GetMethod()
 					tool_arguments, err5 := tool_call.GetArguments()
 
@@ -38,7 +38,7 @@ func CallTool(session *engine.Session, request *http.Request, response http.Resp
 
 								if err5 == nil {
 
-									err6 := session.CallTool(tool_id, tool_name, tool_method, tool_arguments)
+									err6 := session.CallTool(tool_id, tool_namespace, tool_method, tool_arguments)
 
 									if err6 == nil {
 

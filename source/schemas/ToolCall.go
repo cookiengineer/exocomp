@@ -23,7 +23,7 @@ func (toolcall *ToolCall) GetName() (string, error) {
 		if len(tmp) == 2 && len(tmp[0]) > 0 && len(tmp[1]) >= 2 {
 
 			tool := strings.TrimSpace(strings.ToLower(tmp[0]))
-			method := strings.TrimSpace(toUpperCase(tmp[1]))
+			method := strings.TrimSpace(tmp[1])
 
 			if tool != "" && method != "" {
 				return tool + "." + method, nil
@@ -41,6 +41,24 @@ func (toolcall *ToolCall) GetName() (string, error) {
 
 }
 
+func (toolcall *ToolCall) GetNamespace() (string, error) {
+
+	if strings.Contains(toolcall.Function.Name, ".") == true {
+
+		tmp := strings.Split(toolcall.Function.Name, ".")
+
+		if len(tmp) == 2 && len(tmp[0]) > 0 && len(tmp[1]) >= 2 {
+			return strings.TrimSpace(strings.ToLower(tmp[0])), nil
+		} else {
+			return "", fmt.Errorf("schemas.ToolCall.GetNamespace: Invalid name \"%s\".", toolcall.Function.Name)
+		}
+
+	} else {
+		return "", fmt.Errorf("schemas.ToolCall.GetNamespace: Invalid name \"%s\".", toolcall.Function.Name)
+	}
+
+}
+
 func (toolcall *ToolCall) GetMethod() (string, error) {
 
 	if strings.Contains(toolcall.Function.Name, ".") == true {
@@ -49,7 +67,7 @@ func (toolcall *ToolCall) GetMethod() (string, error) {
 
 		if len(tmp) == 2 && len(tmp[0]) > 0 && len(tmp[1]) >= 2 {
 
-			method := strings.TrimSpace(toUpperCase(tmp[1]))
+			method := strings.TrimSpace(tmp[1])
 
 			if method != "" {
 				return method, nil

@@ -1,6 +1,7 @@
 package engine
 
 import "exocomp/schemas"
+import "exocomp/tools/agents"
 import "exocomp/tools/humans"
 import "exocomp/types"
 import "encoding/json"
@@ -328,6 +329,25 @@ func TestSession_CallTool_HumansAnswer_NoPanic(t *testing.T) {
 	case <-done:
 	case <-time.After(1 * time.Second):
 		t.Fatalf("Expected Ask to return after the answer")
+	}
+
+}
+
+func TestSession_InstallAgentsMarksRestoredWorkingAsFailed(t *testing.T) {
+
+	session := newTestSession()
+	tool := agents.NewAgents([]string{"List"}, session.Config.Playground, session.Config.Sandbox, "test-model", nil, false)
+	session.SetTool(tool)
+	session.InstallAgents([]*types.Agent{{Name: "Test Agent", Role: "coder", Status: "working"}})
+
+	agent := tool.GetAgent("Test Agent")
+
+	if agent == nil {
+		t.Fatalf("Expected restored agent to be installed")
+	} else if agent.Status != "failed" {
+		t.Errorf("Expected restored working agent to be failed, got %q", agent.Status)
+	} else if agent.FinishedAt.Time.IsZero() == true {
+		t.Errorf("Expected restored agent to have a finished timestamp")
 	}
 
 }

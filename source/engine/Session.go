@@ -5,6 +5,7 @@ import "exocomp/agents"
 import "exocomp/schemas"
 import "exocomp/tools"
 import tools_agents "exocomp/tools/agents"
+import tools_humans "exocomp/tools/humans"
 import "exocomp/types"
 import utils_capabilities "exocomp/utils/capabilities"
 import utils_chat "exocomp/utils/chat"
@@ -190,7 +191,14 @@ func (session *Session) InstallAgents(agents []*types.Agent) {
 				for _, agent := range agents {
 
 					if agent != nil {
+
+						if agent.Status == "working" {
+							agent.Status = "failed"
+							agent.FinishedAt = schemas.NewDatetime()
+						}
+
 						agents_tool.SetAgent(agent)
+
 					}
 
 				}
@@ -308,7 +316,21 @@ func (session *Session) Init() error {
 
 	// NOTE: First Message is System Prompt
 	if len(session.Agent.Messages) > 0 {
-		return session.inferChatCompletions()
+
+		session.mutex.Lock()
+		session.Waiting = true
+		session.mutex.Unlock()
+
+		err := session.inferChatCompletions()
+
+		session.mutex.Lock()
+		session.Waiting = false
+		session.mutex.Unlock()
+
+		session.notifyChange()
+
+		return err
+
 	} else {
 		return fmt.Errorf("Session.Init: Session is empty, waiting for LLM system prompt.")
 	}
@@ -319,112 +341,35 @@ func (session *Session) CallTool(id string, name string, method string, argument
 
 	defer session.notifyChange()
 
-	tool := session.GetTool(name)
+	raw_name := strings.TrimSpace(name)
 
-	if tool != nil && tool.HasMethod(method) == true {
+	if index := strings.Index(raw_name, "."); index != -1 {
+		if strings.TrimSpace(method) == "" {
+			method = strings.TrimSpace(raw_name[index+1:])
+		}
+		raw_name = strings.TrimSpace(raw_name[0:index])
+	}
+
+	namespace := strings.ToLower(raw_name)
+	tool := session.GetTool(namespace)
+
+	if tool != nil {
+
+		canonical, ok := utils_chat.CanonicalMethod(tool, method)
+
+		if ok == true {
+			method = canonical
+		} else {
+			tool = nil
+		}
+
+	}
+
+	if tool != nil {
 
 		result, err0 := tool.Call(method, arguments)
 
-		if name == "humans" && method == "Answer" {
-
-			found_tool_calls := make([]schemas.ToolCall, 0)
-			found_index := int(-1)
-
-			session.mutex.Lock()
-
-			for m := len(session.Agent.Messages) - 1; m >= 0; m-- {
-
-				message := session.Agent.Messages[m]
-
-				if message.Role == "assistant" {
-
-					tool_calls, err := utils_chat.FindToolCalls(message, []string{
-						"humans.Ask",
-						"humans.Choose",
-						"humans.AskPermission",
-					})
-
-					if err == nil {
-
-						for _, tool_call := range tool_calls {
-							found_tool_calls = append(found_tool_calls, tool_call)
-						}
-
-						found_index = m
-						break
-
-					}
-
-				}
-
-			}
-
-			if found_index != -1 && len(found_tool_calls) > 0 {
-
-				for _, tool_call := range found_tool_calls {
-
-					tool_call_name, err1 := tool_call.GetName()
-					tool_call_id, err2 := tool_call.GetID()
-					tool_call_arguments, err3 := tool_call.GetArguments()
-
-					if err1 == nil && err2 == nil && err3 == nil {
-
-						question1, ok1 := arguments["question"].(string)
-						question2, ok2 := tool_call_arguments["question"].(string)
-
-						if ok1 == true && ok2 == true && question1 == question2 {
-
-							// NOTE: Find out if question was already answered with a Tool Message
-							found_answer := false
-
-							for m := found_index + 1; m < len(session.Agent.Messages); m++ {
-
-								message := session.Agent.Messages[m]
-
-								if message.Role == "tool" && message.ToolCallID == tool_call_id {
-
-									found_answer = true
-									break
-
-								}
-
-							}
-
-							if found_answer == false {
-
-								content := ""
-
-								if err0 == nil {
-									content = strings.TrimSpace(result)
-								} else {
-									content = fmt.Sprintf("Error: humans.Answer: %s", err0.Error())
-								}
-
-								// NOTE: Append custom Tool Message matching the previous humans.Ask/humans.Choose Tool Call
-								tmp := &schemas.Message{
-									Role:       "tool",
-									Content:    content,
-									ToolCallID: tool_call_id,
-									ToolName:   tool_call_name,
-									Created:    schemas.NewDatetime(),
-								}
-								session.Agent.Messages = append(session.Agent.Messages, tmp)
-
-							}
-
-						}
-
-					}
-
-				}
-
-			}
-
-			session.mutex.Unlock()
-
-			return nil
-
-		} else if name == "skills" && method == "Load" {
+		if namespace == "skills" && method == "Load" {
 
 			content := ""
 
@@ -457,7 +402,7 @@ func (session *Session) CallTool(id string, name string, method string, argument
 				Role:       "tool",
 				Content:    content,
 				ToolCallID: id,
-				ToolName:   name,
+				ToolName:   namespace + "." + method,
 				Created:    schemas.NewDatetime(),
 			}
 			session.Agent.Messages = append(session.Agent.Messages, tmp)
@@ -469,7 +414,7 @@ func (session *Session) CallTool(id string, name string, method string, argument
 				return nil
 			}
 
-		} else if name == "skills" && method == "Unload" {
+		} else if namespace == "skills" && method == "Unload" {
 
 			content := ""
 
@@ -502,7 +447,7 @@ func (session *Session) CallTool(id string, name string, method string, argument
 				Role:       "tool",
 				Content:    content,
 				ToolCallID: id,
-				ToolName:   name,
+				ToolName:   namespace + "." + method,
 				Created:    schemas.NewDatetime(),
 			}
 			session.Agent.Messages = append(session.Agent.Messages, tmp)
@@ -514,7 +459,7 @@ func (session *Session) CallTool(id string, name string, method string, argument
 				return nil
 			}
 
-		} else if name == "agents" && method == "Switch" && err0 == nil {
+		} else if namespace == "agents" && method == "Switch" && err0 == nil {
 
 			// NOTE: A successful switch already installed the fresh system prompt and history summary.
 			return nil
@@ -534,7 +479,7 @@ func (session *Session) CallTool(id string, name string, method string, argument
 				Role:       "tool",
 				Content:    content,
 				ToolCallID: id,
-				ToolName:   name,
+				ToolName:   namespace + "." + method,
 				Created:    schemas.NewDatetime(),
 			}
 			session.Agent.Messages = append(session.Agent.Messages, tmp)
@@ -554,7 +499,7 @@ func (session *Session) CallTool(id string, name string, method string, argument
 		json_blob, _ := json.Marshal(schemas.ToolCall{
 			Type: "function",
 			Function: schemas.ToolCallFunction{
-				Name:         name,
+				Name:         namespace + "." + method,
 				ArgumentsRaw: args_blob,
 			},
 		})
@@ -563,20 +508,68 @@ func (session *Session) CallTool(id string, name string, method string, argument
 		tmp := &schemas.Message{
 			Role: "tool",
 			Content: strings.Join([]string{
-				fmt.Sprintf("Error: %s.%s: Tool does not exist or is not allowed.", name, method),
+				fmt.Sprintf("Error: %s.%s: Tool does not exist or is not allowed.", namespace, method),
 				"",
 				string(json_blob),
 			}, "\n"),
 			ToolCallID: id,
-			ToolName:   name,
+			ToolName:   namespace + "." + method,
 			Created:    schemas.NewDatetime(),
 		}
 		session.Agent.Messages = append(session.Agent.Messages, tmp)
 		session.mutex.Unlock()
 
-		return fmt.Errorf("Session.CallTool: %s.%s: Tool does not exist or is not allowed.", name, method)
+		return fmt.Errorf("Session.CallTool: %s.%s: Tool does not exist or is not allowed.", namespace, method)
 
 	}
+
+}
+
+// GetQuestions returns the currently pending human questions of the main
+// session. Contractor questions are proxied through agents.Wait and are not
+// shown directly in the UI.
+func (session *Session) GetQuestions() []*types.Question {
+
+	result := make([]*types.Question, 0)
+
+	tool := session.GetTool("humans")
+
+	if tool != nil {
+
+		if humans_tool, ok := tool.(*tools_humans.Humans); ok == true {
+			result = append(result, humans_tool.Snapshot()...)
+		}
+
+	}
+
+	return result
+
+}
+
+// AnswerQuestion resolves a pending human question by its stable ID. It does
+// not append a tool message: the blocked humans.Ask/humans.Choose call owns the
+// tool result and appends it when it resumes.
+func (session *Session) AnswerQuestion(id string, answer string) error {
+
+	tool := session.GetTool("humans")
+
+	if tool != nil {
+
+		if humans_tool, ok := tool.(*tools_humans.Humans); ok == true {
+
+			_, err := humans_tool.AnswerByID(id, answer)
+
+			if err == nil {
+				return nil
+			} else {
+				return err
+			}
+
+		}
+
+	}
+
+	return fmt.Errorf("Session.AnswerQuestion: No humans tool available.")
 
 }
 
@@ -815,13 +808,11 @@ func (session *Session) GetTool(search string) types.Tool {
 		tmp2 := strings.TrimSpace(search[strings.Index(search, ".")+1:])
 
 		name := strings.ToLower(tmp1)
-		method := strings.ToUpper(tmp2[0:1]) + strings.ToLower(tmp2[1:])
-
 		tool, ok := session.tools[name]
 
 		if ok == true {
 
-			if tool.HasMethod(method) == true {
+			if _, found := utils_chat.CanonicalMethod(tool, tmp2); found == true {
 				return tool
 			}
 
@@ -1015,16 +1006,15 @@ func (session *Session) ReceiveChatResponse(response schemas.Message) error {
 			for _, tool_call := range response.ToolCalls {
 
 				tool_id, err0 := tool_call.GetID()
-				tool_name, err1 := tool_call.GetName()
+				tool_namespace, err1 := tool_call.GetNamespace()
 				tool_method, err2 := tool_call.GetMethod()
 				tool_arguments, err3 := tool_call.GetArguments()
 
 				if err0 == nil && err1 == nil && err2 == nil && err3 == nil {
 
 					// NOTE: agents.Wait blocks until the named agents finish or time out.
-					// NOTE: questions.Ask blocks until the question is answered.
-					// NOTE: questions.Choice blocks until the question is answered.
-					session.CallTool(tool_id, tool_name, tool_method, tool_arguments)
+					// NOTE: humans.Ask blocks until the question is answered.
+					session.CallTool(tool_id, tool_namespace, tool_method, tool_arguments)
 
 				}
 
