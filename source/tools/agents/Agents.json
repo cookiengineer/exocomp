@@ -9,12 +9,17 @@
 				"properties": {
 					"names": {
 						"type": "array",
-						"items": {"type": "string"},
+						"items": {
+							"type": "string"
+						},
 						"description": "Agent names, exactly as returned by agents.Hire or listed by agents.List."
 					},
 					"mode": {
 						"type": "string",
-						"enum": ["any", "all"],
+						"enum": [
+							"any",
+							"all"
+						],
 						"default": "all",
 						"description": "Wait for any finished agent or for all named agents."
 					},
@@ -26,7 +31,9 @@
 						"description": "Maximum time to wait. Zero returns the current status immediately."
 					}
 				},
-				"required": ["names"]
+				"required": [
+					"names"
+				]
 			}
 		}
 	},
@@ -47,7 +54,10 @@
 						"description": "The corrective instruction to queue for the running agent."
 					}
 				},
-				"required": ["name", "message"]
+				"required": [
+					"name",
+					"message"
+				]
 			}
 		}
 	},
@@ -71,7 +81,9 @@
 						"description": "Maximum number of recent steps to return."
 					}
 				},
-				"required": ["name"]
+				"required": [
+					"name"
+				]
 			}
 		}
 	},
@@ -110,10 +122,25 @@
 					"role": {
 						"type": "string",
 						"description": "The agent role to switch to, one of agents.Roles, e.g. \"architect\", \"coder\" or \"tester\".",
-						"enum": ["architect", "coder", "exploiter", "pentest-lead", "software-lead", "reproducer", "reverser", "summarizer", "tester", "threathunter", "webresearcher", "webscanner"]
+						"enum": [
+							"architect",
+							"coder",
+							"exploiter",
+							"pentest-lead",
+							"software-lead",
+							"reproducer",
+							"reverser",
+							"summarizer",
+							"tester",
+							"threathunter",
+							"webresearcher",
+							"webscanner"
+						]
 					}
 				},
-				"required": ["role"]
+				"required": [
+					"role"
+				]
 			}
 		}
 	},
@@ -128,7 +155,18 @@
 					"role": {
 						"type": "string",
 						"description": "The agent role, one of the non-coordinator roles returned by agents.Roles, e.g. \"architect\", \"coder\" or \"tester\".",
-						"enum": ["architect", "coder", "exploiter", "reproducer", "reverser", "summarizer", "tester", "threathunter", "webresearcher", "webscanner"]
+						"enum": [
+							"architect",
+							"coder",
+							"exploiter",
+							"reproducer",
+							"reverser",
+							"summarizer",
+							"tester",
+							"threathunter",
+							"webresearcher",
+							"webscanner"
+						]
 					},
 					"prompt": {
 						"type": "string",
@@ -137,9 +175,91 @@
 					"sandbox": {
 						"type": "string",
 						"description": "Relative folder path the agent may read and write, e.g. \"./utils\". Use a distinct folder per contractor. Omit or use \".\" for the current sandbox."
+					},
+					"capabilities": {
+						"type": "array",
+						"description": "Optional subset of capabilities already granted to the lead. The child receives only these capabilities.",
+						"items": {
+							"type": "object",
+							"properties": {
+								"type": {
+									"type": "string",
+									"enum": [
+										"files.Read",
+										"files.Write",
+										"network.Connect",
+										"programs.Define"
+									]
+								},
+								"scope": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"type",
+								"scope"
+							]
+						}
 					}
 				},
-				"required": ["role", "prompt"]
+				"required": [
+					"role",
+					"prompt"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "agents.Answer",
+			"description": "Resolve a pending human question reported by agents.Wait. For Permission questions, pass the capabilities the human approved; they must be a subset of the child's request and already granted to the lead.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Agent name as reported by agents.Wait."
+					},
+					"question_id": {
+						"type": "string",
+						"description": "QuestionID as reported by agents.Wait."
+					},
+					"answer": {
+						"type": "string",
+						"description": "The answer text for Ask/Choose questions."
+					},
+					"capabilities": {
+						"type": "array",
+						"description": "Approved capabilities for a Permission question.",
+						"items": {
+							"type": "object",
+							"properties": {
+								"type": {
+									"type": "string",
+									"enum": [
+										"files.Read",
+										"files.Write",
+										"network.Connect",
+										"programs.Define"
+									]
+								},
+								"scope": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"type",
+								"scope"
+							]
+						}
+					}
+				},
+				"required": [
+					"name",
+					"question_id",
+					"answer"
+				]
 			}
 		}
 	},
@@ -156,7 +276,9 @@
 						"description": "The agent's unique name, exactly as returned by agents.Hire or listed by agents.List."
 					}
 				},
-				"required": ["name"]
+				"required": [
+					"name"
+				]
 			}
 		}
 	},
@@ -173,7 +295,9 @@
 						"description": "The final work report. If it contains the phrase \"my work is done\", the process exits successfully; otherwise it exits with an error."
 					}
 				},
-				"required": ["message"]
+				"required": [
+					"message"
+				]
 			}
 		}
 	}

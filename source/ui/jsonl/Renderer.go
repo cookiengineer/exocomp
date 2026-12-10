@@ -10,6 +10,7 @@ import "time"
 
 type Renderer struct {
 	Session  *engine.Session
+	Output   *sync.Mutex
 	mutex    *sync.RWMutex
 	rendered int
 }
@@ -18,6 +19,7 @@ func NewRenderer(session *engine.Session) *Renderer {
 
 	return &Renderer{
 		Session:  session,
+		Output:   &sync.Mutex{},
 		mutex:    &sync.RWMutex{},
 		rendered: 0,
 	}
@@ -80,18 +82,14 @@ func (renderer *Renderer) RenderMessages(messages []*schemas.Message) {
 			continue
 		} else {
 
-			dummy := schemas.Message{
-				Role:    message.Role,
-				Content: message.Content,
-				Created: message.Created,
-			}
-
-			bytes, err := json.Marshal(dummy)
+			bytes, err := json.Marshal(message)
 
 			if err == nil {
 
+				renderer.Output.Lock()
 				fmt.Fprintf(os.Stdout, "schemas.Message:%s\n", string(bytes))
 				os.Stdout.Sync()
+				renderer.Output.Unlock()
 
 			}
 

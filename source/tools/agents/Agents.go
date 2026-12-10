@@ -3,6 +3,7 @@ package agents
 import agents_roles "exocomp/agents"
 import "exocomp/schemas"
 import "exocomp/types"
+import utils_capabilities "exocomp/utils/capabilities"
 import utils_chat "exocomp/utils/chat"
 import utils_cli "exocomp/utils/cli"
 import utils_findings "exocomp/utils/findings"
@@ -33,38 +34,53 @@ type agentProcess struct {
 }
 
 type Agents struct {
-	Methods     []string
-	Playground  string
-	Sandbox     string
-	Model       string
-	URL         *net_url.URL
-	Debug       bool
-	Timeout     time.Duration
-	IdleTimeout time.Duration
-	OnQuit      func(report string, success bool)
-	OnSwitch    func(role string) (string, error)
-	readError   error
-	mutex       *sync.Mutex
-	contents    map[string]*types.Agent
-	processes   map[string]*agentProcess
+	Methods        []string
+	Playground     string
+	Sandbox        string
+	Model          string
+	URL            *net_url.URL
+	Debug          bool
+	Timeout        time.Duration
+	IdleTimeout    time.Duration
+	SummaryTimeout time.Duration
+	Capabilities   *utils_capabilities.Set
+	OnQuit         func(report string, success bool)
+	OnSwitch       func(role string) (string, error)
+	readError      error
+	schemaMutex    sync.RWMutex
+	mutex          *sync.Mutex
+	contents       map[string]*types.Agent
+	processes      map[string]*agentProcess
+	pending        map[string]*types.Question
 }
 
 func NewAgents(methods []string, playground string, sandbox string, model string, url *net_url.URL, is_debug bool) *Agents {
+	return NewAgentsWithCapabilities(methods, playground, sandbox, model, url, is_debug, nil)
+}
+
+func NewAgentsWithCapabilities(methods []string, playground string, sandbox string, model string, url *net_url.URL, is_debug bool, capabilities *utils_capabilities.Set) *Agents {
 
 	agents := &Agents{
-		Methods:     methods,
-		Playground:  playground,
-		Sandbox:     sandbox,
-		Model:       model,
-		URL:         url,
-		Debug:       is_debug,
-		Timeout:     30 * time.Minute,
-		IdleTimeout: 5 * time.Minute,
-		OnQuit:      nil,
-		OnSwitch:    nil,
-		mutex:       &sync.Mutex{},
-		contents:    make(map[string]*types.Agent),
-		processes:   make(map[string]*agentProcess),
+		Methods:        methods,
+		Playground:     playground,
+		Sandbox:        sandbox,
+		Model:          model,
+		URL:            url,
+		Debug:          is_debug,
+		Timeout:        30 * time.Minute,
+		IdleTimeout:    5 * time.Minute,
+		SummaryTimeout: 5 * time.Minute,
+		Capabilities:   capabilities,
+		OnQuit:         nil,
+		OnSwitch:       nil,
+		mutex:          &sync.Mutex{},
+		contents:       make(map[string]*types.Agent),
+		processes:      make(map[string]*agentProcess),
+		pending:        make(map[string]*types.Question),
+	}
+
+	if agents.Capabilities == nil {
+		agents.Capabilities = utils_capabilities.NewSet()
 	}
 
 	// NOTE: readAgents() allowed only at bootup time
@@ -172,6 +188,15 @@ func (tool *Agents) Call(method string, arguments map[string]any) (string, error
 			role, ok1 := arguments["role"].(string)
 			prompt, ok2 := arguments["prompt"].(string)
 			sandbox, ok3 := arguments["sandbox"].(string)
+			capabilities := make([]types.Capability, 0)
+
+			if raw_capabilities, has_capabilities := arguments["capabilities"]; has_capabilities == true {
+				parsed, err := utils_capabilities.Parse(raw_capabilities)
+				if err != nil {
+					return "", fmt.Errorf("agents.%s: %s", method, err.Error())
+				}
+				capabilities = parsed
+			}
 
 			if ok1 == true && agents_roles.IsCoordinatorRole(utils_fmt.FormatAgentRole(role)) == true {
 
@@ -183,6 +208,7 @@ func (tool *Agents) Call(method string, arguments map[string]any) (string, error
 					utils_fmt.FormatAgentRole(role),
 					utils_fmt.FormatMultiLine(prompt),
 					sandbox,
+					capabilities...,
 				)
 
 			} else if ok1 == true && ok2 == true && ok3 == false {
@@ -191,6 +217,7 @@ func (tool *Agents) Call(method string, arguments map[string]any) (string, error
 					utils_fmt.FormatAgentRole(role),
 					utils_fmt.FormatMultiLine(prompt),
 					".",
+					capabilities...,
 				)
 
 			} else if ok1 == true && ok2 == false && ok3 == true {
@@ -199,6 +226,27 @@ func (tool *Agents) Call(method string, arguments map[string]any) (string, error
 				return "", fmt.Errorf("agents.%s: %s", method, "Invalid parameter \"role\" is not a string.")
 			} else {
 				return "", fmt.Errorf("agents.%s: %s", method, "Invalid parameters \"role\" is not a string and \"prompt\" is not a string.")
+			}
+
+		} else if method == "Answer" {
+
+			name, ok1 := arguments["name"].(string)
+			question_id, ok2 := arguments["question_id"].(string)
+			answer, ok3 := arguments["answer"].(string)
+			capabilities := make([]types.Capability, 0)
+
+			if raw_capabilities, has_capabilities := arguments["capabilities"]; has_capabilities == true {
+				parsed, err := utils_capabilities.Parse(raw_capabilities)
+				if err != nil {
+					return "", fmt.Errorf("agents.%s: %s", method, err.Error())
+				}
+				capabilities = parsed
+			}
+
+			if ok1 == true && ok2 == true && ok3 == true {
+				return tool.Answer(utils_fmt.FormatAgentName(name), question_id, utils_fmt.FormatMultiLine(answer), capabilities)
+			} else {
+				return "", fmt.Errorf("agents.%s: Invalid parameters \"name\", \"question_id\" and \"answer\" are required.", method)
 			}
 
 		} else if method == "Fire" {
@@ -271,6 +319,9 @@ func (tool *Agents) HasMethod(method string) bool {
 
 func (tool *Agents) Schemas() []schemas.Tool {
 
+	tool.schemaMutex.Lock()
+	defer tool.schemaMutex.Unlock()
+
 	result := make([]schemas.Tool, 0)
 
 	for _, method := range tool.Methods {
@@ -293,6 +344,14 @@ func (tool *Agents) Schemas() []schemas.Tool {
 				}
 
 				sort.Strings(roles)
+
+				properties := make(map[string]schemas.ToolFunctionParameterProperty, len(schema.Function.Parameters.Properties))
+
+				for key, property := range schema.Function.Parameters.Properties {
+					properties[key] = property
+				}
+
+				schema.Function.Parameters.Properties = properties
 
 				property, ok := schema.Function.Parameters.Properties["role"]
 
@@ -355,7 +414,9 @@ func (tool *Agents) waitForAgents(names []string, mode string, timeout_seconds i
 
 		tool.mutex.Unlock()
 
-		if mode == "any" && finished > 0 {
+		if len(tool.pendingQuestions(names)) > 0 {
+			break
+		} else if mode == "any" && finished > 0 {
 
 			break
 
@@ -380,11 +441,18 @@ func (tool *Agents) waitForAgents(names []string, mode string, timeout_seconds i
 
 	}
 
+	questions := tool.pendingQuestions(names)
+
 	tool.mutex.Lock()
 	defer tool.mutex.Unlock()
 
 	finished := 0
 	lines := make([]string, 0, len(names))
+	questions_by_name := make(map[string][]*types.Question)
+
+	for _, question := range questions {
+		questions_by_name[question.Agent] = append(questions_by_name[question.Agent], question)
+	}
 
 	for _, name := range names {
 
@@ -400,6 +468,32 @@ func (tool *Agents) waitForAgents(names []string, mode string, timeout_seconds i
 
 			if status == "" {
 				status = "unknown"
+			}
+
+			if pending := questions_by_name[name]; len(pending) > 0 {
+
+				for _, question := range pending {
+
+					lines = append(lines, fmt.Sprintf(
+						"- Name: \"%s\", Role: %s, Status: %s, QuestionID: \"%s\", Type: %s, Question: %s",
+						name,
+						agent.Role,
+						status,
+						question.ID,
+						question.Type,
+						question.Question,
+					))
+
+					if len(question.Capabilities) > 0 {
+						if encoded, err := json.Marshal(question.Capabilities); err == nil {
+							lines = append(lines, "  Capabilities: "+string(encoded))
+						}
+					}
+
+				}
+
+				continue
+
 			}
 
 			report := getAgentWorkReport(agent)
@@ -425,7 +519,7 @@ func (tool *Agents) waitForAgents(names []string, mode string, timeout_seconds i
 	}
 
 	result := make([]string, 0)
-	result = append(result, fmt.Sprintf("agents.Wait: %d agents, mode=%s, timed_out=%t, %d finished.", len(names), mode, timed_out, finished))
+	result = append(result, fmt.Sprintf("agents.Wait: %d agents, mode=%s, timed_out=%t, %d finished, %d pending questions.", len(names), mode, timed_out, finished, len(questions)))
 	result = append(result, lines...)
 
 	return strings.Join(result, "\n"), nil
@@ -632,7 +726,42 @@ func (tool *Agents) GetNames() []string {
 
 }
 
-func (tool *Agents) Hire(role string, prompt string, sandbox string) (string, error) {
+func (tool *Agents) hireModel(role string) string {
+
+	if types.GlobalConfig != nil && types.GlobalConfig.Model != "" {
+		if _, ok := types.GlobalConfig.Providers[types.GlobalConfig.Model]; ok {
+			return types.GlobalConfig.Model
+		}
+	}
+
+	if template, ok := agents_roles.Roles[role]; ok && template != nil {
+		return template.Model
+	}
+
+	return tool.Model
+
+}
+
+func (tool *Agents) Hire(role string, prompt string, sandbox string, capabilities ...types.Capability) (string, error) {
+
+	template, ok_template := agents_roles.Roles[role]
+
+	if ok_template == false || template == nil {
+		return "", fmt.Errorf("agents.Hire: Unknown agent role \"%s\".", role)
+	}
+
+	normalized_capabilities := make([]types.Capability, 0, len(capabilities))
+
+	for _, capability := range capabilities {
+		normalized, err := utils_capabilities.Normalize(capability)
+		if err != nil {
+			return "", fmt.Errorf("agents.Hire: %s", err.Error())
+		}
+		if tool.Capabilities == nil || tool.Capabilities.Covers(normalized) == false {
+			return "", fmt.Errorf("agents.Hire: Capability \"%s\" is not granted to the lead.", normalized.Label())
+		}
+		normalized_capabilities = append(normalized_capabilities, normalized)
+	}
 
 	name := utils_rand.AgentName(role)
 
@@ -658,14 +787,22 @@ func (tool *Agents) Hire(role string, prompt string, sandbox string) (string, er
 
 			if err2 == nil {
 
+				model := tool.hireModel(role)
+				resolved_url := ""
+
+				if tool.URL != nil {
+					resolved_url = tool.URL.String()
+				}
+
 				arguments := []string{
 					fmt.Sprintf("--name=\"%s\"", name),
 					fmt.Sprintf("--role=\"%s\"", role),
+					fmt.Sprintf("--model=\"%s\"", model),
 					fmt.Sprintf("--prompt=\"%s\"", prompt),
 					// --temperature set by agent role
 					fmt.Sprintf("--playground=\"%s\"", tool.Sandbox),
 					fmt.Sprintf("--sandbox=\"%s\"", resolved),
-					fmt.Sprintf("--url=\"%s\"", tool.URL.String()),
+					fmt.Sprintf("--url=\"%s\"", resolved_url),
 				}
 
 				if tool.Debug == true {
@@ -682,6 +819,11 @@ func (tool *Agents) Hire(role string, prompt string, sandbox string) (string, er
 				ctx, cancel := context.WithTimeout(context.Background(), timeout)
 				cmd := exec.CommandContext(ctx, exe, arguments...)
 				cmd.Dir = resolved
+				cmd.Env = append(os.Environ(), "EXOCOMP_CAPABILITIES="+utils_capabilities.Encode(normalized_capabilities))
+
+				if tool.Debug == true {
+					cmd.Stderr = os.Stderr
+				}
 
 				stdin_pipe, err3 := cmd.StdinPipe()
 
@@ -701,7 +843,7 @@ func (tool *Agents) Hire(role string, prompt string, sandbox string) (string, er
 							agent := agents_roles.NewAgent(types.NewConfig(
 								name,
 								role,
-								tool.Model,
+								model,
 								prompt,
 								0.0, // Don't change temperature
 								tool.Sandbox,
@@ -878,6 +1020,115 @@ func (tool *Agents) Roles() (string, error) {
 
 }
 
+func (tool *Agents) pendingKey(name string, id string) string {
+	return name + "\x00" + id
+}
+
+func (tool *Agents) removeQuestion(name string, id string) {
+
+	tool.mutex.Lock()
+	delete(tool.pending, tool.pendingKey(name, id))
+	tool.mutex.Unlock()
+
+}
+
+func (tool *Agents) pendingQuestions(names []string) []*types.Question {
+
+	result := make([]*types.Question, 0)
+
+	tool.mutex.Lock()
+	defer tool.mutex.Unlock()
+
+	for _, name := range names {
+		prefix := name + "\x00"
+		for key, question := range tool.pending {
+			if strings.HasPrefix(key, prefix) == true && question != nil {
+				result = append(result, question)
+			}
+		}
+	}
+
+	sort.Slice(result, func(a int, b int) bool {
+		return result[a].ID < result[b].ID
+	})
+
+	return result
+
+}
+
+func (tool *Agents) Answer(name string, question_id string, answer string, capabilities []types.Capability) (string, error) {
+
+	tool.mutex.Lock()
+	question, ok := tool.pending[tool.pendingKey(name, question_id)]
+	process, running := tool.processes[name]
+	tool.mutex.Unlock()
+
+	if ok == false || question == nil {
+		return "", fmt.Errorf("agents.Answer: Question \"%s\" is not pending for agent \"%s\".", question_id, name)
+	} else if running == false || process == nil || process.stdin == nil {
+		return "", fmt.Errorf("agents.Answer: Agent \"%s\" is not working.", name)
+	}
+
+	normalized := make([]types.Capability, 0, len(capabilities))
+
+	for _, capability := range capabilities {
+		item, err := utils_capabilities.Normalize(capability)
+		if err != nil {
+			return "", fmt.Errorf("agents.Answer: %s", err.Error())
+		}
+		if tool.Capabilities == nil || tool.Capabilities.Covers(item) == false {
+			return "", fmt.Errorf("agents.Answer: Capability \"%s\" is not granted to the lead.", item.Label())
+		}
+		normalized = append(normalized, item)
+	}
+
+	if question.Type == "Permission" {
+
+		requested := make(map[string]bool, len(question.Capabilities))
+		for _, capability := range question.Capabilities {
+			requested[capability.Key()] = true
+		}
+
+		for _, capability := range normalized {
+			if requested[capability.Key()] == false {
+				return "", fmt.Errorf("agents.Answer: Capability \"%s\" was not requested by the agent.", capability.Label())
+			}
+		}
+
+		bytes, err := json.Marshal(normalized)
+		if err != nil {
+			return "", fmt.Errorf("agents.Answer: Cannot encode capabilities.")
+		}
+		answer = string(bytes)
+
+	} else if len(normalized) > 0 {
+		return "", fmt.Errorf("agents.Answer: Capabilities are only valid for Permission questions.")
+	}
+
+	payload, err0 := json.Marshal(types.Answer{
+		ID:           question.ID,
+		Answer:       answer,
+		Capabilities: normalized,
+	})
+
+	if err0 != nil {
+		return "", fmt.Errorf("agents.Answer: Cannot encode answer.")
+	}
+
+	process.write_mutex.Lock()
+	_, err1 := io.WriteString(process.stdin, "types.Answer:"+string(payload)+"\n")
+	process.write_mutex.Unlock()
+
+	if err1 != nil {
+		return "", fmt.Errorf("agents.Answer: Cannot write answer to agent \"%s\".", name)
+	}
+
+	tool.removeQuestion(name, question.ID)
+
+	return fmt.Sprintf("agents.Answer: Answer sent to agent \"%s\".", name), nil
+
+}
+
 func (tool *Agents) SendMessage(name string, content string) (string, error) {
 
 	sanitized_name := utils_fmt.FormatAgentName(name)
@@ -978,10 +1229,10 @@ func (tool *Agents) summarizeMessages(prompt string) (string, error) {
 
 		if err1 == nil {
 
-			timeout := tool.Timeout
+			timeout := tool.SummaryTimeout
 
 			if timeout <= 0 {
-				timeout = 30 * time.Minute
+				timeout = 5 * time.Minute
 			}
 
 			resolved_url := ""
@@ -1020,28 +1271,7 @@ func (tool *Agents) summarizeMessages(prompt string) (string, error) {
 
 				os.RemoveAll(tmp)
 
-				lines := strings.Split(strings.TrimSpace(stdout_buffer.String()), "\n")
-
-				if len(lines) > 0 {
-
-					line := strings.TrimSpace(lines[len(lines)-1])
-					summary := schemas.Message{}
-
-					if strings.HasPrefix(line, "schemas.Message:") == true {
-						line = strings.TrimSpace(line[16:])
-					}
-
-					err3 := json.Unmarshal([]byte(line), &summary)
-
-					if err3 == nil {
-						return strings.TrimSpace(summary.Content), nil
-					} else {
-						return "", fmt.Errorf("agents.Summarize: Cannot parse summary.")
-					}
-
-				} else {
-					return "", fmt.Errorf("agents.Summarize: Cannot parse summary.")
-				}
+				return parseSummaryOutput(stdout_buffer.String())
 
 			} else {
 

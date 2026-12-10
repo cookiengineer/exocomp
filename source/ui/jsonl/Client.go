@@ -3,20 +3,26 @@ package jsonl
 import "exocomp/engine"
 import "exocomp/schemas"
 import "exocomp/tools/agents"
+import "exocomp/tools/humans"
 import "exocomp/types"
+import utils_capabilities "exocomp/utils/capabilities"
 import "bufio"
 import "encoding/json"
 import "fmt"
 import "os"
 import "os/signal"
 import "strings"
+import "sync"
 import "syscall"
 import "time"
 
 type Client struct {
 	Renderer *Renderer
 	Session  *engine.Session
+	Output   *sync.Mutex
 	role     string
+	queue    chan schemas.Message
+	humans   *humans.Humans
 }
 
 func NewClient(agent *types.Agent, config *types.Config) *Client {
@@ -26,6 +32,12 @@ func NewClient(agent *types.Agent, config *types.Config) *Client {
 	session := engine.NewSession(agent, config)
 	renderer := NewRenderer(session)
 
+	if encoded := strings.TrimSpace(os.Getenv("EXOCOMP_CAPABILITIES")); encoded != "" {
+		if capabilities, err := utils_capabilities.Decode(encoded); err == nil {
+			_ = session.Capabilities.Grant(capabilities)
+		}
+	}
+
 	session.InstallTools()
 	session.InstallAdapters()
 
@@ -34,7 +46,10 @@ func NewClient(agent *types.Agent, config *types.Config) *Client {
 	client := &Client{
 		Renderer: renderer,
 		Session:  session,
+		Output:   renderer.Output,
 		role:     "user",
+		queue:    make(chan schemas.Message, 64),
+		humans:   nil,
 	}
 
 	tool := session.GetTool("agents.Quit")
@@ -49,8 +64,49 @@ func NewClient(agent *types.Agent, config *types.Config) *Client {
 
 	}
 
+	human_tool := session.GetTool("humans")
+
+	if human_tool != nil {
+
+		humans_tool, ok := human_tool.(*humans.Humans)
+
+		if ok == true {
+			client.humans = humans_tool
+			humans_tool.OnQuestion = client.QuestionHook
+			humans_tool.OnDone = client.QuestionDoneHook
+		}
+
+	}
+
 	return client
 
+}
+
+func (client *Client) writeLine(prefix string, payload any) error {
+
+	bytes, err0 := json.Marshal(payload)
+
+	if err0 == nil {
+
+		client.Output.Lock()
+		_, err1 := fmt.Fprintf(os.Stdout, "%s:%s\n", prefix, string(bytes))
+		os.Stdout.Sync()
+		client.Output.Unlock()
+
+		return err1
+
+	} else {
+		return err0
+	}
+
+}
+
+func (client *Client) QuestionHook(question *types.Question) error {
+	return client.writeLine("types.Question", question)
+}
+
+func (client *Client) QuestionDoneHook(question *types.Question) {
+	_ = client.writeLine("types.QuestionDone", types.QuestionDone{ID: question.ID})
 }
 
 func (client *Client) QuitHook(report string, is_success bool) {
@@ -64,6 +120,7 @@ func (client *Client) QuitHook(report string, is_success bool) {
 		} else {
 			time.Sleep(20 * time.Millisecond)
 		}
+
 	}
 
 	os.Stdout.Sync()
@@ -104,6 +161,10 @@ func (client *Client) Init() bool {
 
 	go func() {
 		client.InputLoop()
+	}()
+
+	go func() {
+		client.MessageLoop()
 	}()
 
 	go func() {
@@ -148,6 +209,7 @@ func (client *Client) Init() bool {
 func (client *Client) InputLoop() {
 
 	scanner := bufio.NewScanner(os.Stdin)
+	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
 
 	for scanner.Scan() == true {
 
@@ -156,13 +218,32 @@ func (client *Client) InputLoop() {
 
 		if prompt != "" && client.Session != nil {
 
-			if role == "user" || role == "assistant" {
+			if client.Session.Config.Debug == true {
+				fmt.Fprintf(os.Stderr, "jsonl.Client: input %q\n", prompt)
+			}
+
+			if strings.HasPrefix(prompt, "types.Answer:") == true {
+
+				answer := types.Answer{}
+				err0 := json.Unmarshal([]byte(prompt[13:]), &answer)
+
+				if err0 == nil && client.humans != nil {
+					if client.Session.Config.Debug == true {
+						fmt.Fprintf(os.Stderr, "jsonl.Client: received answer id=%s\n", answer.ID)
+					}
+					_, err1 := client.humans.AnswerByID(answer.ID, answer.Answer)
+					if err1 != nil && client.Session.Config.Debug == true {
+						fmt.Fprintf(os.Stderr, "jsonl.Client: cannot answer id=%s: %s\n", answer.ID, err1.Error())
+					}
+				}
+
+			} else if role == "user" || role == "assistant" {
 
 				command := types.ParseCommand(prompt)
 
 				if command != nil {
 
-					client.Session.CallTool("", command.Name, command.Method, command.Arguments)
+					client.Session.CallTool("", command.Namespace, command.Method, command.Arguments)
 
 				} else if strings.HasPrefix(prompt, "{") && strings.HasSuffix(prompt, "}") {
 
@@ -170,22 +251,57 @@ func (client *Client) InputLoop() {
 					err1 := json.Unmarshal([]byte(prompt), &tmp)
 
 					if err1 == nil && role == tmp.Role {
-
-						err2 := client.Session.SendChatRequest(schemas.Message{
+						if client.Session.Config.Debug == true {
+							fmt.Fprintf(os.Stderr, "jsonl.Client: enqueue user message\n")
+						}
+						client.queue <- schemas.Message{
 							Role:    tmp.Role,
 							Content: tmp.Content,
-						})
-
-						if err2 != nil {
-							fmt.Fprintf(os.Stderr, "Error: jsonl.Client: %s\n", err2.Error())
 						}
-
 					} else {
 						fmt.Fprintf(os.Stderr, "Error: jsonl.Client: %s", "Invalid schemas.Message")
 					}
 
 				}
 
+			}
+
+		}
+
+	}
+
+}
+
+// MessageLoop serializes user messages behind the current inference request.
+// The previous implementation called SendChatRequest directly from InputLoop,
+// which dropped agents.Steer messages whenever the agent was busy.
+func (client *Client) MessageLoop() {
+
+	for message := range client.queue {
+
+		for client.Session.IsWaiting() == true {
+			time.Sleep(20 * time.Millisecond)
+		}
+
+		if client.Session.Config.Debug == true {
+			fmt.Fprintf(os.Stderr, "jsonl.Client: sending queued user message\n")
+		}
+
+		for {
+
+			err := client.Session.SendChatRequest(message)
+
+			if err == nil {
+				if client.Session.Config.Debug == true {
+					fmt.Fprintf(os.Stderr, "jsonl.Client: queued user message sent\n")
+				}
+				break
+			} else if strings.Contains(err.Error(), "busy") == true {
+				time.Sleep(20 * time.Millisecond)
+				continue
+			} else {
+				fmt.Fprintf(os.Stderr, "Error: jsonl.Client: %s\n", err.Error())
+				break
 			}
 
 		}
@@ -233,8 +349,10 @@ func (client *Client) RenderContextUsage() {
 
 	if err == nil {
 
+		client.Output.Lock()
 		fmt.Fprintf(os.Stdout, "types.ContextUsage:%s\n", string(bytes))
 		os.Stdout.Sync()
+		client.Output.Unlock()
 
 	}
 

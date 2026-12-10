@@ -3,6 +3,7 @@ package agents
 import "exocomp/schemas"
 import "bufio"
 import "io"
+import "strings"
 
 func readProcess(tool *Agents, name string, process *agentProcess, stdout_pipe io.ReadCloser) {
 
@@ -28,7 +29,7 @@ func readProcess(tool *Agents, name string, process *agentProcess, stdout_pipe i
 		process.stdin.Close()
 	}
 
-	process.cmd.Wait()
+	wait_err := process.cmd.Wait()
 
 	tool.mutex.Lock()
 
@@ -36,21 +37,24 @@ func readProcess(tool *Agents, name string, process *agentProcess, stdout_pipe i
 
 	if ok == true && agent.Status == "working" {
 
-		if getAgentWorkReport(agent) != "" {
+		report := getAgentWorkReport(agent)
+		agent.FinishedAt = schemas.NewDatetime()
 
-			agent.FinishedAt = schemas.NewDatetime()
+		if wait_err == nil && report != "" {
 			agent.Status = "finished"
-
 		} else {
-
-			agent.FinishedAt = schemas.NewDatetime()
 			agent.Status = "failed"
-
 		}
 
 	}
 
 	delete(tool.processes, name)
+
+	for key := range tool.pending {
+		if strings.HasPrefix(key, name+"\x00") == true {
+			delete(tool.pending, key)
+		}
+	}
 
 	tool.mutex.Unlock()
 

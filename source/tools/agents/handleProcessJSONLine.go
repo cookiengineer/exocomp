@@ -56,6 +56,34 @@ func handleProcessJSONLine(tool *Agents, name string, line []byte) {
 
 		}
 
+	} else if strings.HasPrefix(text, "types.Question:") == true {
+
+		buffer := []byte(text[15:])
+		question := types.Question{}
+
+		err := json.Unmarshal(buffer, &question)
+
+		if err == nil {
+
+			if question.Agent == "" {
+				question.Agent = name
+			}
+
+			tool.pending[tool.pendingKey(name, question.ID)] = &question
+
+		}
+
+	} else if strings.HasPrefix(text, "types.QuestionDone:") == true {
+
+		buffer := []byte(text[19:])
+		done := types.QuestionDone{}
+
+		err := json.Unmarshal(buffer, &done)
+
+		if err == nil {
+			delete(tool.pending, tool.pendingKey(name, done.ID))
+		}
+
 	}
 
 }
