@@ -1,6 +1,7 @@
 package humans
 
 import "exocomp/types"
+import "encoding/json"
 import "fmt"
 import "strings"
 
@@ -48,6 +49,10 @@ func permissionSummary(granted []types.Capability, denied []types.Capability) st
 			lines = append(lines, "- "+capability.Label())
 		}
 
+	}
+
+	if encoded, err := json.Marshal(granted); err == nil {
+		lines = append(lines, "GrantedCapabilities: "+string(encoded))
 	}
 
 	return strings.Join(lines, "\n")

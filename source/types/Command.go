@@ -5,6 +5,7 @@ import "strings"
 
 type Command struct {
 	Name      string         `json:"name"`
+	Namespace string         `json:"namespace"`
 	Method    string         `json:"method"`
 	Arguments map[string]any `json:"arguments"`
 }
@@ -13,6 +14,7 @@ func ParseCommand(prompt string) *Command {
 
 	command := &Command{
 		Name:      "",
+		Namespace: "",
 		Method:    "",
 		Arguments: make(map[string]any),
 	}
@@ -36,6 +38,7 @@ func (command *Command) Parse(prompt string) error {
 		if strings.Contains(name, ".") == true {
 
 			command.Name = strings.TrimSpace(name)
+			command.Namespace = strings.TrimSpace(command.Name[0:strings.Index(command.Name, ".")])
 			command.Method = strings.TrimSpace(command.Name[strings.LastIndex(command.Name, ".")+1:])
 			command.Arguments = parseCommandArguments(strings.TrimSpace(prompt[1+len(name)+1:]))
 

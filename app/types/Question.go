@@ -1,6 +1,8 @@
 package types
 
 type Question struct {
+	ID           string       `json:"id"`
+	ToolCallID   string       `json:"tool_call_id,omitempty"`
 	Type         string       `json:"type"`
 	Agent        string       `json:"agent,omitempty"`
 	Question     string       `json:"question"`

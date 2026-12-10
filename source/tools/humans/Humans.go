@@ -4,6 +4,7 @@ import "exocomp/schemas"
 import "exocomp/types"
 import utils_capabilities "exocomp/utils/capabilities"
 import utils_fmt "exocomp/utils/fmt"
+import utils_rand "exocomp/utils/rand"
 import "context"
 import "encoding/json"
 import "fmt"
@@ -25,8 +26,11 @@ type Humans struct {
 	Capabilities *utils_capabilities.Set
 	Timeout      time.Duration
 	contents     map[string]*types.Question
+	by_id        map[string]*types.Question
 	states       map[string]*questionState
 	mutex        *sync.RWMutex
+	OnQuestion   func(question *types.Question) error
+	OnDone       func(question *types.Question)
 }
 
 func NewHumans(methods []string, playground string, sandbox string) *Humans {
@@ -49,6 +53,7 @@ func NewHumansWithCapabilities(
 		Capabilities: capabilities,
 		Timeout:      15 * time.Minute,
 		contents:     make(map[string]*types.Question),
+		by_id:        make(map[string]*types.Question),
 		states:       make(map[string]*questionState),
 		mutex:        &sync.RWMutex{},
 	}
@@ -242,43 +247,55 @@ func (tool *Humans) Answer(question string, answer string) (string, error) {
 	tool.mutex.Lock()
 	defer tool.mutex.Unlock()
 
-	answered := false
-
 	for _, other := range tool.contents {
 
 		if other.Question == question {
-
-			other.Answer = answer
-
-			state, is_waiting := tool.states[question]
-
-			if is_waiting == true {
-
-				delete(tool.states, question)
-				state.cancel()
-				close(state.done)
-
-			}
-
-			answered = true
-			break
-
+			return tool.answerLocked(other, answer), nil
 		}
 
 	}
 
-	if answered == true {
-		return fmt.Sprintf("humans.Answer: Answer for Question \"%s\" is:\n===\n%s\n===", question, answer), nil
+	return "", fmt.Errorf("humans.Answer: Question \"%s\" was never asked!", question)
+
+}
+
+func (tool *Humans) AnswerByID(id string, answer string) (string, error) {
+
+	tool.mutex.Lock()
+	defer tool.mutex.Unlock()
+
+	question, ok := tool.by_id[id]
+
+	if ok == true && question != nil {
+		return tool.answerLocked(question, answer), nil
 	} else {
-		return "", fmt.Errorf("humans.Answer: Question \"%s\" was never asked!", question)
+		return "", fmt.Errorf("humans.AnswerByID: Question \"%s\" was never asked!", id)
 	}
+
+}
+
+func (tool *Humans) answerLocked(question *types.Question, answer string) string {
+
+	question.Answer = answer
+
+	state, is_waiting := tool.states[question.Question]
+
+	if is_waiting == true {
+		delete(tool.states, question.Question)
+		state.cancel()
+		close(state.done)
+	}
+
+	return fmt.Sprintf("humans.Answer: Answer for Question \"%s\" is:\n===\n%s\n===", question.Question, answer)
 
 }
 
 func (tool *Humans) Ask(text string) (string, error) {
 
 	question := &types.Question{
+		ID:       utils_rand.QuestionID(),
 		Type:     "Ask",
+		Agent:    tool.AgentName,
 		Question: strings.TrimSpace(text),
 		Options:  []string{},
 		Multiple: false,
@@ -294,8 +311,21 @@ func (tool *Humans) Ask(text string) (string, error) {
 
 	tool.mutex.Lock()
 	tool.contents[question.Question] = question
+	tool.by_id[question.ID] = question
 	tool.states[question.Question] = state
 	tool.mutex.Unlock()
+
+	if tool.OnQuestion != nil {
+		if err := tool.OnQuestion(question); err != nil {
+			tool.mutex.Lock()
+			delete(tool.states, question.Question)
+			delete(tool.contents, question.Question)
+			delete(tool.by_id, question.ID)
+			tool.mutex.Unlock()
+			cancel()
+			return "", err
+		}
+	}
 
 	go watchQuestion(tool, question.Question, state)
 
@@ -320,6 +350,7 @@ func (tool *Humans) AskPermission(reason string, capabilities []types.Capability
 				}
 
 				question := &types.Question{
+					ID:           utils_rand.QuestionID(),
 					Type:         "Permission",
 					Agent:        tool.AgentName,
 					Question:     question_text,
@@ -349,8 +380,21 @@ func (tool *Humans) AskPermission(reason string, capabilities []types.Capability
 				}
 
 				tool.contents[question.Question] = question
+				tool.by_id[question.ID] = question
 				tool.states[question.Question] = state
 				tool.mutex.Unlock()
+
+				if tool.OnQuestion != nil {
+					if err := tool.OnQuestion(question); err != nil {
+						tool.mutex.Lock()
+						delete(tool.states, question.Question)
+						delete(tool.contents, question.Question)
+						delete(tool.by_id, question.ID)
+						tool.mutex.Unlock()
+						cancel()
+						return "", err
+					}
+				}
 
 				go watchQuestion(tool, question.Question, state)
 
@@ -424,6 +468,7 @@ func (tool *Humans) AskPermission(reason string, capabilities []types.Capability
 
 					if existing, ok := tool.contents[question.Question]; ok == true && existing.Answer == "" {
 						delete(tool.contents, question.Question)
+						delete(tool.by_id, question.ID)
 					}
 
 					tool.mutex.Unlock()
@@ -483,7 +528,9 @@ func (tool *Humans) Await(reference string) (string, error) {
 func (tool *Humans) Choose(text string, options []string, is_multiple bool) (string, error) {
 
 	question := &types.Question{
+		ID:       utils_rand.QuestionID(),
 		Type:     "Choose",
+		Agent:    tool.AgentName,
 		Question: strings.TrimSpace(text),
 		Options:  options,
 		Multiple: is_multiple,
@@ -499,8 +546,21 @@ func (tool *Humans) Choose(text string, options []string, is_multiple bool) (str
 
 	tool.mutex.Lock()
 	tool.contents[question.Question] = question
+	tool.by_id[question.ID] = question
 	tool.states[question.Question] = state
 	tool.mutex.Unlock()
+
+	if tool.OnQuestion != nil {
+		if err := tool.OnQuestion(question); err != nil {
+			tool.mutex.Lock()
+			delete(tool.states, question.Question)
+			delete(tool.contents, question.Question)
+			delete(tool.by_id, question.ID)
+			tool.mutex.Unlock()
+			cancel()
+			return "", err
+		}
+	}
 
 	go watchQuestion(tool, question.Question, state)
 
@@ -516,7 +576,7 @@ func (tool *Humans) Snapshot() []*types.Question {
 
 	for _, question := range tool.contents {
 
-		if question.Answer == "" {
+		if _, pending := tool.states[question.Question]; pending == true && question.Answer == "" {
 			result = append(result, question)
 		}
 
