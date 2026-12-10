@@ -204,8 +204,11 @@ contains a reason and a list of `types.Capability` entries:
 The human selects capabilities individually. Granted capabilities live in
 `engine.Session.Capabilities` with `json:"-"`, so they are never written to the
 config, recovery backup or any other on-disk state. They are cleared when the
-session ends or the agent role switches, and are not inherited by hired child
-agents.
+session ends or the agent role switches. They are not inherited implicitly by
+hired child agents. The Lead can delegate an already-granted subset through
+`agents.Hire`; contractors may also request a capability through their proxied
+`humans.AskPermission`, which the Lead relays to the human and forwards with
+`agents.Answer`.
 
 `files.Read` and `files.Write` are enforced by the OS sandbox: paths are added
 to the landlock/seatbelt policy for subsequent `files.*`, `programs.Execute`,
@@ -289,6 +292,9 @@ JSON on `stdout`. `stderr` is free-form logging. Every line is formatted as
 |:-------|:--------|:---------|:---------|
 | `schemas.Message` | [schemas.Message](../source/schemas/Message.go) | child renderer | parent reader |
 | `types.ContextUsage` | [types.ContextUsage](../source/types/ContextUsage.go) | child heartbeat | parent reader |
+| `types.Question` | [types.Question](../source/types/Question.go) | child humans proxy | parent `agents` tool |
+| `types.QuestionDone` | [types.QuestionDone](../source/types/QuestionDone.go) | child humans proxy | parent `agents` tool |
+| `types.Answer` | [types.Answer](../source/types/Answer.go) | parent `agents` tool | child humans proxy |
 
 The child emits `schemas.Message:` lines for every system, assistant and tool
 message it produces. The parent appends them to the child's
@@ -324,12 +330,16 @@ Agent state is tracked on [types.Agent](../source/types/Agent.go) through the
 
 Lifecycle is owned by the [Agents tool](../source/tools/agents/Agents.go).
 
-`agents.Hire(role, prompt, sandbox)`:
+`agents.Hire(role, prompt, sandbox, capabilities...)`:
 
 1. Generates a name.
 2. Resolves the sandbox.
 3. Spawns `exocomp-agent --name ... --prompt ... --sandbox ...`.
 4. Records the `*types.Agent` as `working` and starts one reader goroutine.
+
+The caller must already hold any requested capabilities. The granted subset is
+passed to the child over the ephemeral `EXOCOMP_CAPABILITIES` environment
+variable so it is never written to the config or recovery state.
 
 The reader goroutine owns the child's stdout. It reads lines without a
 `bufio.Scanner` token cap, appends `schemas.Message`s, updates
@@ -343,7 +353,8 @@ returns an immediate status snapshot. `agents.Trace(name, limit)` returns the
 recent assistant and tool steps without an extra summarizer call.
 
 `agents.Fire(name)` cancels the child context, waits for `done` and marks the
-agent `fired`.
+agent `fired`. `agents.Answer(name, question_id, answer, capabilities)` resolves
+a question emitted by a child's proxied `humans.*` tool.
 
 `agents.Quit(message)` is called by the child. The report is flushed
 synchronously to stdout before the process exits, so the parent reliably
@@ -439,12 +450,14 @@ registers them on the `Session` keyed by namespace (the part before the first
 Each tool's LLM-facing contract lives in the embedded JSON schema next to the
 tool, for example `tools/files/Files.json`.
 
-Role separation is enforced by capability, not by the prompt alone. An architect
-has `files.Read` but not `files.Write` and records output with
+Role separation is expressed primarily through each role's tool set. An
+architect has `files.Read` but not `files.Write` and records output with
 `requirements.Define*`. A coder gets `files.Write`, `changelog.*` and
 `programs.Execute`. A tester writes unit tests and `bugs.*` reports. `software-lead`,
 `architect`, `summarizer` and `webresearcher` have no allowed programs and no
-`programs.*` tools, so they cannot execute code.
+`programs.*` tools, so they cannot execute code. Policies that the filesystem
+sandbox cannot express, such as "the tester only writes test files", remain
+prompt-enforced; see `docs/LIMITATIONS.md`.
 
 ## Tool Error Message Sandboxing
 

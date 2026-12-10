@@ -1,0 +1,51 @@
+# Limitations
+
+## Playground agent role overrides
+
+Exocomp loads role templates from `<playground>/agents/*.yaml` at session
+startup. A file whose `role` matches a built-in role replaces the embedded
+template with the same role name.
+
+This is intentional: project-specific profiles can override the built-in
+prompt, model, temperature, allowed tools, allowed programs and allowed images.
+The override is only validated structurally by `types.Agent.Validate`. It is
+**not** checked against a safety allowlist, and it can change the tools and
+programs a role is allowed to use.
+
+Consequences:
+
+- A playground containing an `agents/` directory can change how the Lead and
+  its contractors behave.
+- In a penetration test, the playground may contain files originating from the
+  target or another untrusted source. Review `<playground>/agents/*.yaml`
+  before running Exocomp against such a playground.
+- Only use playgrounds with an `agents/` directory when you trust every file in
+  that directory, or move custom role templates to a trusted location outside
+  the untrusted project.
+
+## Capability delegation
+
+Only the Lead can obtain new capabilities through `humans.AskPermission`. The
+Lead can pass an already-granted capability subset to a contractor through
+`agents.Hire`. Contractors may request a capability through their proxied
+`humans.AskPermission`; the Lead asks the human and forwards the approved
+capability subset with `agents.Answer`.
+
+The OS sandbox cannot enforce a network host or CIDR scope on arbitrary
+programs. A granted `network.Connect` capability enables egress for all
+sandboxed programs in that session. Host/CIDR scope is enforced only by
+`websites.*`; role prompts and `assets.Scope` provide the policy boundary for
+raw programs.
+
+## Other known limitations
+
+- The tester role has `files.Write` and is therefore trusted by prompt, not by a
+  path-level capability, to write only test files. The same applies to the
+  reproducer and other roles that can write inside their sandbox.
+- `files.Read`, `files.List`, `files.Search`, `requirements.List`, `bugs.List`
+  and `changelog.List` do not impose a fixed output-size limit.
+- The dot-to-underscore tool-name adapter currently detects DeepSeek and local
+  servers explicitly. Other OpenAI-compatible providers may require the same
+  transformation.
+- `finish_reason` truncation and malformed tool-call arguments are still
+  reported in `TODO.md`; a truncated tool call can strand the next request.

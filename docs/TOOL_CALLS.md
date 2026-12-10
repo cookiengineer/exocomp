@@ -31,8 +31,10 @@ result back to this call.
 ## 2. Session Executes the Call
 
 [Session.ReceiveChatResponse](../source/engine/Session.go) passes each entry to
-`CallTool`. `CallTool` resolves the namespace through `Session.GetTool`, checks
-`HasMethod`, and calls `Tool.Call(method, arguments)`.
+`CallTool(id, namespace, method, arguments)`. `CallTool` resolves the namespace
+through `Session.GetTool`, canonicalizes the method against the tool's
+registered schema names (`ReadSymbol`, `read_symbol` and `Readsymbol` all map to
+the same method), and calls `Tool.Call(canonicalMethod, arguments)`.
 
 Tool implementations live below [`source/tools`](../source/tools/).
 
@@ -73,6 +75,24 @@ These calls block inside `CallTool` until an external event resolves them:
 | `humans.AskPermission` | A capability decision. |
 
 All other tools return immediately.
+
+## Contractor Questions
+
+Contractors cannot write to the Lead's transcript directly. When a contractor
+calls `humans.Ask`, `humans.Choose` or `humans.AskPermission`, the child emits a
+`types.Question:<json>` line. The parent `agents` tool stores it and
+`agents.Wait` returns the question together with its `QuestionID`.
+
+The Lead asks the human through its own `humans.*` tools and then calls
+`agents.Answer(name, question_id, answer, capabilities?)`. The parent writes a
+`types.Answer:<json>` line to the child stdin and the blocked child question
+resumes. Permission questions forward the human-approved capability subset;
+`agents.Answer` validates that the subset was requested by the child and is
+already granted to the Lead.
+
+The child emits `types.QuestionDone:<json>` if a question expires before it is
+answered. The parent clears the pending question and `agents.Wait` stops
+reporting it.
 
 ## Sanitized Tool Errors
 

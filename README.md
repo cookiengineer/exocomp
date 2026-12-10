@@ -179,6 +179,9 @@ providers:
 
 ### Testing
 
+Known operational and security limitations are documented in
+[docs/LIMITATIONS.md](./docs/LIMITATIONS.md).
+
 Most unit tests run without any server. Only the live `agents` tool tests
 require a [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server`
 running. Take a look at the [TESTING.md](./docs/TESTING.md) for more details.

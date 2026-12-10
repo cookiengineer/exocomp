@@ -11,13 +11,15 @@ Run the checks from the repository root. The targets are defined in the
 
 ```bash
 make lint;
+make lint-e2e;
 make lint-toolchain;
 make test;
 make test-toolchain;
 ```
 
-`make lint` checks non-test files below `source/`. `make lint-toolchain`
-checks the `toolchain/` module. Use the linter directly for individual rules,
+`make lint` runs `lint-source` and `lint-e2e`. `lint-source` checks non-test
+files below `source/`. `lint-e2e` checks the `e2e-tests/` module including its
+test files. `make lint-toolchain` checks the `toolchain/` module. Use the linter directly for individual rules,
 test files or rule listings:
 
 ```bash
@@ -37,8 +39,8 @@ read `os.Args`. Command implementations live under
 `toolchain/internal/utils/<name>/`; command folders contain only `main.go` and
 CLI-only files.
 
-A diagnostic is suppressed with `//nolint:<rule>` on the same line or the line
-above. Comma-separated rules and `//nolint:all` are supported.
+The linter has no suppression mechanism. Fix the code or change the rule
+itself; `//nolint` comments are treated as ordinary comments.
 
 ## Rule Overview
 
@@ -49,6 +51,7 @@ to the implementation files.
 | Area | Implementation | Intent |
 |:-----|:---------------|:-------|
 | Branches | [`checkGuard.go`](../toolchain/internal/utils/lint/checkGuard.go) | Put the positive action first and keep error or fallback cases in `else`. Consecutive guards become one `else if` chain. |
+| Error checks | [`checkErrorFirst.go`](../toolchain/internal/utils/lint/checkErrorFirst.go) | Never use `if err != nil { return ... }` as a quick return. Test `err == nil` first and return the error from `else`. Nested guards count too. |
 | Conditions | [`checkBareCondition.go`](../toolchain/internal/utils/lint/checkBareCondition.go) | Compare booleans explicitly (`== true`, `== false`, `err == nil`); do not use `!` negation. |
 | Formatting | [`checkGofmt.go`](../toolchain/internal/utils/lint/checkGofmt.go) | Follow `gofmt`; separate multi-statement blocks with blank lines; put a blank line above every `case` and `default`; use tabs in JSON. |
 | Imports | [`checkImportParen.go`](../toolchain/internal/utils/lint/checkImportParen.go) | One import per line. Project imports first, then the standard library in the same block, then a blank line and third-party imports. Sort each group. |
@@ -78,6 +81,30 @@ func (client *Client) OnSwitch(role string) (string, error) {
 
 }
 ```
+
+## Error Check Example
+
+Test the success path first. The error is returned from the `else` branch:
+
+```go
+value, err := load()
+
+if err == nil {
+
+	// use value
+
+	return result, nil
+
+} else {
+	return "", fmt.Errorf("component.Load: %s", err.Error())
+}
+```
+
+The `branch/error-first` rule flags the inverted form even when the error
+branch is nested or followed by a retry/skip loop. The only intended exceptions
+are a final `if err != nil { return err }` at the end of a function (there is no
+success path after it) and test files, which are not part of the branch-rule
+gate.
 
 ## Conventions Not Enforced by the Linter
 

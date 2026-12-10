@@ -5,7 +5,7 @@ VERSION ?= $(shell date +%Y.%m.%d)
 PKGREL ?= 1
 PACKAGE_OUT ?= build/packages
 
-.PHONY: all build quick linux darwin windows webapp package lint lint-toolchain test test-toolchain test-integration test-e2e install clean
+.PHONY: all build quick linux darwin windows webapp package lint lint-source lint-e2e lint-toolchain test test-toolchain test-integration test-e2e install clean
 
 all: build
 
@@ -30,8 +30,13 @@ webapp:
 package:
 	$(TOOLCHAIN) run ./package --arch=$(ARCH) --version=$(VERSION) --release=$(PKGREL) --out=$(PACKAGE_OUT)
 
-lint:
+lint: lint-source lint-e2e
+
+lint-source:
 	$(TOOLCHAIN) run ./lint
+
+lint-e2e:
+	$(TOOLCHAIN) run ./lint -root ../e2e-tests -tests
 
 lint-toolchain:
 	$(TOOLCHAIN) run ./lint -root .

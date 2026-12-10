@@ -19,6 +19,22 @@ The toolchain module has its own tests:
 make test-toolchain;
 ```
 
+## End-to-End Scenarios
+
+The workflow scenarios in [`e2e-tests`](../e2e-tests) restore a serialized
+session, drive the real engine, and spawn the real `exocomp-agent` binary. Only
+the OpenAI-compatible model endpoint is mocked:
+
+```bash
+make test-e2e;
+```
+
+Each scenario is an isolated `e2e-tests/scenarios/<name>/` folder with a
+`scenario.json`, a `session.json` fixture and an optional `workspace/`. The
+mock server resolves dynamic values such as the generated contractor name and
+the pending-question ID from the request history. See
+[`e2e-tests/README.md`](../e2e-tests/README.md) for the scenario format.
+
 Use the targeted commands below only for checks that `make test` does not cover.
 
 The `programs` and `skills` execution tests need Linux with landlock or macOS
