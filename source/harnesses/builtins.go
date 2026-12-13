@@ -4,22 +4,15 @@ import "exocomp/types"
 import "embed"
 import "io/fs"
 import "path/filepath"
-import "sync"
 
-var Harnesses map[string]*types.Harness
-
-var builtin map[string]bool
-var sources map[string]string
-var mutex sync.RWMutex
+var builtins map[string]*types.Harness
 
 //go:embed *.yaml
 var filesystem embed.FS
 
 func init() {
 
-	Harnesses = make(map[string]*types.Harness)
-	builtin = make(map[string]bool)
-	sources = make(map[string]string)
+	builtins = make(map[string]*types.Harness)
 
 	entries, err0 := fs.ReadDir(filesystem, ".")
 
@@ -41,9 +34,7 @@ func init() {
 
 						if err3 == nil {
 
-							Harnesses[harness.Name] = harness
-							builtin[harness.Name] = true
-							sources[harness.Name] = "builtin"
+							builtins[harness.Name] = harness
 
 						} else {
 							panic(err3)
