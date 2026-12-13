@@ -18,7 +18,7 @@ func TestNewAgent_FillsProviderPricing(t *testing.T) {
 		},
 	}
 
-	agent := NewAgent(config)
+	agent := NewAgent(config, Builtin("software-lead"))
 
 	if agent == nil {
 		t.Fatalf("Expected agent to be not nil")
@@ -68,7 +68,7 @@ func TestNewAgent_NoProviderPreset(t *testing.T) {
 		},
 	}
 
-	agent := NewAgent(config)
+	agent := NewAgent(config, Builtin("software-lead"))
 
 	if agent == nil {
 		t.Fatalf("Expected agent to be not nil")

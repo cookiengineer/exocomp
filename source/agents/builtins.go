@@ -1,20 +1,19 @@
 package agents
 
+import "exocomp/harnesses"
 import "exocomp/types"
 import "embed"
 import "io/fs"
 import "path/filepath"
 
-var Roles map[string]*types.Agent
+var builtins map[string]*types.Agent
 
 //go:embed *.yaml
 var filesystem embed.FS
 
 func init() {
 
-	Roles = make(map[string]*types.Agent)
-	builtinRoles = make(map[string]bool)
-	roleSources = make(map[string]string)
+	builtins = make(map[string]*types.Agent)
 
 	entries, err0 := fs.ReadDir(filesystem, ".")
 
@@ -35,13 +34,12 @@ func init() {
 
 					if err2 == nil {
 
-						agent, err3 := ResolveProfile(profile)
+						harness := harnesses.Builtin(profile.Harness)
+						agent := types.NewAgentFromProfile(profile, harness)
 
-						if err3 == nil && agent.Role != "" {
+						if agent != nil && harness != nil && agent.Role != "" && agent.Validate() == nil {
 
-							Roles[agent.Role] = agent
-							builtinRoles[agent.Role] = true
-							roleSources[agent.Role] = "builtin"
+							builtins[agent.Role] = agent
 
 						}
 

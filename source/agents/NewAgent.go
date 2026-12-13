@@ -1,30 +1,21 @@
 package agents
 
-import "exocomp/harnesses"
 import "exocomp/providers"
 import "exocomp/schemas"
 import "exocomp/types"
 import "strings"
 import "time"
 
-func NewAgent(config *types.Config) *types.Agent {
+// NewAgent builds a runtime agent from a resolved agent template and config.
+func NewAgent(config *types.Config, template *types.Agent) *types.Agent {
 
-	role := config.Role
+	if config != nil && template != nil && template.Harness != nil && (config.Harness == "" || template.Harness.Name == config.Harness) {
 
-	if role == "" {
-		role = "software-lead"
-	}
+		role := config.Role
 
-	if config.Playground != "" {
-
-		_ = harnesses.LoadPlayground(config.Playground)
-		_ = LoadPlayground(config.Playground)
-
-	}
-
-	template, ok := Roles[role]
-
-	if ok == true && template != nil && template.Harness != nil && (config.Harness == "" || template.Harness.Name == config.Harness) {
+		if role == "" {
+			role = template.Role
+		}
 
 		name := strings.TrimSpace(config.Name)
 
@@ -97,9 +88,7 @@ func NewAgent(config *types.Config) *types.Agent {
 		}
 
 	} else {
-
 		return nil
-
 	}
 
 }

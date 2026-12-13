@@ -23,7 +23,7 @@ func TestRoles_ContainsExpectedRoles(t *testing.T) {
 
 	for _, role := range expected {
 
-		agent, ok := Roles[role]
+		agent, ok := Builtins()[role]
 
 		if ok == false {
 			t.Errorf("Expected role %q to be present", role)
@@ -37,16 +37,12 @@ func TestRoles_ContainsExpectedRoles(t *testing.T) {
 
 func TestRoles_UseHarnesses(t *testing.T) {
 
-	for role, agent := range Roles {
+	for role, agent := range Builtins() {
 
-		if IsBuiltinRole(role) == true {
-
-			if agent.Harness == nil {
-				t.Errorf("Expected role %q to have a harness", role)
-			} else if agent.Harness.Name != role {
-				t.Errorf("Expected role %q to use harness %q, got %q", role, role, agent.Harness.Name)
-			}
-
+		if agent.Harness == nil {
+			t.Errorf("Expected role %q to have a harness", role)
+		} else if agent.Harness.Name != role {
+			t.Errorf("Expected role %q to use harness %q, got %q", role, role, agent.Harness.Name)
 		}
 
 	}
@@ -55,7 +51,7 @@ func TestRoles_UseHarnesses(t *testing.T) {
 
 func TestRoles_AllowedProgramsAreBareNames(t *testing.T) {
 
-	for role, agent := range Roles {
+	for role, agent := range Builtins() {
 
 		for _, program := range agent.AllowedPrograms {
 
@@ -77,7 +73,7 @@ func TestRoles_AllowedProgramsHaveExecutionTools(t *testing.T) {
 
 	required := []string{"programs.Execute", "programs.List", "programs.Stat"}
 
-	for role, agent := range Roles {
+	for role, agent := range Builtins() {
 
 		if len(agent.AllowedPrograms) > 0 {
 
@@ -126,7 +122,7 @@ func TestRoles_ContainsScannerPrograms(t *testing.T) {
 
 	for _, entry := range expected {
 
-		agent, ok := Roles[entry.role]
+		agent, ok := Builtins()[entry.role]
 
 		if ok == true {
 
@@ -160,7 +156,7 @@ func TestRoles_NonScannerRolesDoNotAllowScanners(t *testing.T) {
 
 	for _, role := range roles {
 
-		agent, ok := Roles[role]
+		agent, ok := Builtins()[role]
 
 		if ok == true {
 
@@ -194,7 +190,7 @@ func TestRoles_FactsAccess(t *testing.T) {
 
 	for _, role := range roles {
 
-		agent, ok := Roles[role]
+		agent, ok := Builtins()[role]
 
 		if ok == true {
 
@@ -214,7 +210,7 @@ func TestRoles_FactsAccess(t *testing.T) {
 
 	for _, role := range []string{"pentest-lead", "reproducer"} {
 
-		agent, ok := Roles[role]
+		agent, ok := Builtins()[role]
 
 		if ok == true && slices.Contains(agent.AllowedTools, "facts.Confirm") == false {
 			t.Errorf("Expected role %q to allow facts.Confirm", role)
@@ -224,7 +220,7 @@ func TestRoles_FactsAccess(t *testing.T) {
 
 	for _, role := range []string{"exploiter", "reverser", "threathunter", "webresearcher", "webscanner"} {
 
-		agent, ok := Roles[role]
+		agent, ok := Builtins()[role]
 
 		if ok == true && slices.Contains(agent.AllowedTools, "facts.Confirm") == true {
 			t.Errorf("Expected role %q to not allow facts.Confirm", role)
@@ -255,7 +251,7 @@ func TestRoles_FindingsAccess(t *testing.T) {
 
 	for _, role := range writers {
 
-		agent, ok := Roles[role]
+		agent, ok := Builtins()[role]
 
 		if ok == true {
 
@@ -283,7 +279,7 @@ func TestRoles_FindingsAccess(t *testing.T) {
 
 	for _, role := range []string{"webscanner", "threathunter"} {
 
-		agent, ok := Roles[role]
+		agent, ok := Builtins()[role]
 
 		if ok == true && slices.Contains(agent.AllowedTools, "findings.Import") == false {
 			t.Errorf("Expected role %q to allow findings.Import", role)
@@ -305,7 +301,7 @@ func TestRoles_FindingsAccess(t *testing.T) {
 		"findings.Verify",
 	}
 
-	reproducer, ok := Roles["reproducer"]
+	reproducer, ok := Builtins()["reproducer"]
 
 	if ok == true {
 
@@ -330,7 +326,7 @@ func TestRoles_FindingsAccess(t *testing.T) {
 	}
 
 	software_lead_methods := []string{"findings.Get", "findings.List", "findings.Report", "findings.Search"}
-	software_lead, ok := Roles["software-lead"]
+	software_lead, ok := Builtins()["software-lead"]
 
 	if ok == true {
 
@@ -352,7 +348,7 @@ func TestRoles_LeadMergeAccess(t *testing.T) {
 
 	for _, role := range []string{"pentest-lead"} {
 
-		agent, ok := Roles[role]
+		agent, ok := Builtins()[role]
 
 		if ok == true {
 
@@ -376,7 +372,7 @@ func TestRoles_BrowserAccess(t *testing.T) {
 
 	for _, role := range []string{"exploiter", "reproducer", "webresearcher", "webscanner"} {
 
-		agent, ok := Roles[role]
+		agent, ok := Builtins()[role]
 
 		if ok == true {
 
@@ -396,7 +392,7 @@ func TestRoles_BrowserAccess(t *testing.T) {
 
 	for _, role := range []string{"exploiter", "reproducer", "webscanner"} {
 
-		agent, ok := Roles[role]
+		agent, ok := Builtins()[role]
 
 		if ok == true {
 
@@ -420,7 +416,7 @@ func TestRoles_ProcessesAccess(t *testing.T) {
 
 	for _, role := range []string{"exploiter", "reproducer", "reverser", "threathunter", "webscanner"} {
 
-		agent, ok := Roles[role]
+		agent, ok := Builtins()[role]
 
 		if ok == true {
 
@@ -454,7 +450,7 @@ func TestRoles_AssetsAccess(t *testing.T) {
 
 	for _, role := range importers {
 
-		agent, ok := Roles[role]
+		agent, ok := Builtins()[role]
 
 		if ok == true {
 
@@ -473,7 +469,7 @@ func TestRoles_AssetsAccess(t *testing.T) {
 	}
 
 	software_lead_methods := []string{"assets.Coverage", "assets.Get", "assets.List", "assets.Neighbors", "assets.Search"}
-	software_lead, ok := Roles["software-lead"]
+	software_lead, ok := Builtins()["software-lead"]
 
 	if ok == true {
 
@@ -493,7 +489,7 @@ func TestRoles_AssetsAccess(t *testing.T) {
 
 func TestRoles_ReproducerContainers(t *testing.T) {
 
-	reproducer, ok := Roles["reproducer"]
+	reproducer, ok := Builtins()["reproducer"]
 
 	if ok == false {
 		t.Fatalf("Expected role %q to be present", "reproducer")
@@ -531,7 +527,7 @@ func TestRoles_ReproducerContainers(t *testing.T) {
 
 func TestRoles_PromptsDoNotMentionInternalState(t *testing.T) {
 
-	for role, agent := range Roles {
+	for role, agent := range Builtins() {
 
 		if strings.Contains(agent.Prompt, ".exocomp") == true {
 			t.Errorf("Expected role %q prompt not to mention internal state", role)
@@ -553,7 +549,7 @@ func TestRoles_NonExecutionRolesHaveNoPrograms(t *testing.T) {
 
 	for _, role := range []string{"software-lead", "architect", "summarizer", "webresearcher"} {
 
-		agent, ok := Roles[role]
+		agent, ok := Builtins()[role]
 
 		if ok == false {
 			t.Fatalf("Expected role %q to be present", role)
@@ -577,7 +573,7 @@ func TestRoles_NonExecutionRolesHaveNoPrograms(t *testing.T) {
 
 func TestRoles_WebresearcherIsReadOnly(t *testing.T) {
 
-	webresearcher, ok := Roles["webresearcher"]
+	webresearcher, ok := Builtins()["webresearcher"]
 
 	if ok == false {
 		t.Fatalf("Expected role %q to be present", "webresearcher")
@@ -627,7 +623,7 @@ func TestRoles_ExploiterAndReverserReadAssets(t *testing.T) {
 
 	for _, role := range []string{"exploiter", "reverser"} {
 
-		agent, ok := Roles[role]
+		agent, ok := Builtins()[role]
 
 		if ok == false {
 			t.Fatalf("Expected role %q to be present", role)
@@ -649,7 +645,7 @@ func TestRoles_LeadAnswerAccess(t *testing.T) {
 
 	for _, role := range []string{"software-lead", "pentest-lead"} {
 
-		agent, ok := Roles[role]
+		agent, ok := Builtins()[role]
 
 		if ok == false {
 			t.Errorf("Expected role %q to be present", role)
@@ -663,7 +659,7 @@ func TestRoles_LeadAnswerAccess(t *testing.T) {
 
 func TestRoles_SummarizerCannotAskOrSwitch(t *testing.T) {
 
-	agent, ok := Roles["summarizer"]
+	agent, ok := Builtins()["summarizer"]
 
 	if ok == false {
 		t.Fatalf("Expected summarizer role")
@@ -681,7 +677,7 @@ func TestRoles_SummarizerCannotAskOrSwitch(t *testing.T) {
 
 func TestRoles_CoderCanAddBugs(t *testing.T) {
 
-	agent, ok := Roles["coder"]
+	agent, ok := Builtins()["coder"]
 
 	if ok == false {
 		t.Fatalf("Expected coder role")
@@ -695,7 +691,7 @@ func TestRoles_CoderCanAddBugs(t *testing.T) {
 
 func TestRoles_ThreathunterHasHttpx(t *testing.T) {
 
-	agent, ok := Roles["threathunter"]
+	agent, ok := Builtins()["threathunter"]
 
 	if ok == false {
 		t.Fatalf("Expected threathunter role")
@@ -709,7 +705,7 @@ func TestRoles_ThreathunterHasHttpx(t *testing.T) {
 
 func TestRoles_ArchitectCanAskHumans(t *testing.T) {
 
-	agent, ok := Roles["architect"]
+	agent, ok := Builtins()["architect"]
 
 	if ok == false {
 		t.Fatalf("Expected architect role")
@@ -725,7 +721,7 @@ func TestRoles_ArchitectCanAskHumans(t *testing.T) {
 
 func TestRoles_WebscannerPromptDoesNotMentionGosecOrGitleaks(t *testing.T) {
 
-	agent, ok := Roles["webscanner"]
+	agent, ok := Builtins()["webscanner"]
 
 	if ok == false {
 		t.Fatalf("Expected webscanner role")
