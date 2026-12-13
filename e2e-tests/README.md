@@ -31,7 +31,7 @@ HTTP server.
    `{{scenario_dir}}` inside scripted arguments and content. The mock resolves
    them from the request history.
 4. Assertions support requirements, findings, agent status, traces, files,
-   mock tool schemas and mock user messages.
+   lead transcript fragments, mock tool schemas and mock user messages.
 
 The mock identifies agents by the `Your name is "..."` and
 `Your own agent role is "..."` lines in their system prompt. If a role changes

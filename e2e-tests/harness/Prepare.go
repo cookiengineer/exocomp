@@ -1,6 +1,6 @@
 package harness
 
-import "exocomp/agents"
+import "exocomp/blueprints"
 import "exocomp/engine"
 import "exocomp/types"
 import utils_capabilities "exocomp/utils/capabilities"
@@ -25,7 +25,17 @@ func Prepare(t *testing.T, scenario_dir string) *Runtime {
 	backup := mustSessionFixture(t, scenario_dir, workspace, mock.URL(), mock)
 	config := prepareConfig(backup, scenario, workspace, mock.URL())
 
-	fresh := agents.NewAgent(types.NewConfig(
+	store, err := blueprints.NewStore(workspace)
+
+	if err != nil {
+
+		mock.Close()
+		t.Fatalf("harness.Prepare: Cannot load blueprints: %s", err.Error())
+		return nil
+
+	}
+
+	fresh := store.NewAgent(types.NewConfig(
 		config.Name,
 		config.Role,
 		config.Model,
@@ -49,7 +59,7 @@ func Prepare(t *testing.T, scenario_dir string) *Runtime {
 		backup.Agent = agent
 		backup.Config = config
 
-		session := engine.RestoreSession(workspace, *backup)
+		session := engine.RestoreSession(workspace, *backup, config)
 		session.Capabilities = utils_capabilities.NewSet()
 		session.InstallTools()
 		session.InstallAdapters()

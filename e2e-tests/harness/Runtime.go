@@ -226,6 +226,10 @@ func (runtime *Runtime) Assert(t *testing.T) {
 		runtime.assertLeadContains(t)
 	}
 
+	for _, expected := range runtime.Scenario.Assert.LeadTraceContains {
+		runtime.assertLeadTraceContains(t, expected)
+	}
+
 	runtime.assertToolIntegrity(t, runtime.Session.Agent.Messages)
 
 	for _, agent := range runtime.Session.GetAgents() {
@@ -285,6 +289,29 @@ func (runtime *Runtime) assertLeadContains(t *testing.T) {
 
 	if found == false {
 		t.Errorf("expected lead transcript to contain %q", runtime.Scenario.Assert.LeadContains)
+	}
+
+}
+
+func (runtime *Runtime) assertLeadTraceContains(t *testing.T, expected string) {
+
+	t.Helper()
+
+	found := false
+
+	for _, message := range runtime.Session.Agent.Messages {
+
+		if message != nil && strings.Contains(message.Content, expected) == true {
+
+			found = true
+			break
+
+		}
+
+	}
+
+	if found == false {
+		t.Errorf("expected lead transcript to contain %q", expected)
 	}
 
 }

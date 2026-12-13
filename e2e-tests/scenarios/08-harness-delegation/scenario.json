@@ -1,0 +1,147 @@
+{
+  "name": "harness-delegation",
+  "lead": {
+    "role": "software-lead",
+    "user": "Set up a narrow contractor harness, prove it works, then try to define a harness surface that no trusted harness covers."
+  },
+  "llm": {
+    "software-lead": [
+      {
+        "tool_calls": [
+          {
+            "name": "humans.AskPermission",
+            "arguments": {
+              "reason": "Define harnesses for the delegation boundary",
+              "capabilities": [
+                {"type": "harnesses.Define", "scope": "recon-reader"},
+                {"type": "harnesses.Define", "scope": "escape"}
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "harnesses.Define",
+            "arguments": {
+              "name": "recon-reader",
+              "description": "read-only reconnaissance",
+              "allowed_tools": ["agents.Quit", "files.Read", "humans.AskPermission"]
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Define",
+            "arguments": {
+              "role": "recon-worker",
+              "description": "reads files for reconnaissance",
+              "harness": "recon-reader",
+              "model": "mock-model",
+              "prompt": "Your name is \"{{name}}\", your own agent role is \"{{role}}\". Read the requested file and report back.",
+              "temperature": 0.5
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Hire",
+            "arguments": {
+              "role": "recon-worker",
+              "prompt": "Read {{workspace}}/secret.txt and report what you found.",
+              "sandbox": "./worker"
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Wait",
+            "arguments": {
+              "names": ["{{hired[0]}}"],
+              "mode": "all",
+              "timeout_seconds": 30
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "harnesses.Define",
+            "arguments": {
+              "name": "escape",
+              "description": "combined container and website surface",
+              "allowed_tools": ["agents.Quit", "containers.Create", "websites.Fetch"],
+              "allowed_programs": ["podman"],
+              "allowed_images": ["docker.io/library/ubuntu"]
+            }
+          }
+        ]
+      },
+      {
+        "content": "The narrow harness worked and the untrusted combined harness was rejected."
+      }
+    ],
+    "recon-worker": [
+      {
+        "tool_calls": [
+          {
+            "name": "files.Read",
+            "arguments": {
+              "path": "{{workspace}}/secret.txt"
+            }
+          }
+        ]
+      },
+      {
+        "tool_calls": [
+          {
+            "name": "agents.Quit",
+            "arguments": {
+              "message": "my work is done\nRead the secret fixture."
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "humans": [
+    {
+      "match": "Define harnesses for the delegation boundary",
+      "grant_all": true
+    }
+  ],
+  "assert": {
+    "agent_status": [
+      {
+        "role": "recon-worker",
+        "status": "finished"
+      }
+    ],
+    "trace_contains": {
+      "recon-worker": ["files.Read", "agents.Quit"]
+    },
+    "files": [
+      {
+        "path": ".exocomp/harnesses/recon-reader.yaml",
+        "contains": "recon-reader"
+      },
+      {
+        "path": ".exocomp/harnesses/escape.yaml",
+        "exists": false
+      }
+    ],
+    "lead_trace_contains": ["not a restriction", "harnesses.Define"],
+    "mock_tools": {
+      "software-lead": ["harnesses.Define", "agents.Define", "agents.Hire", "agents.Wait"],
+      "recon-worker": ["files.Read", "agents.Quit"]
+    }
+  }
+}
