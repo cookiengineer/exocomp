@@ -18,7 +18,7 @@ func checkToolsAllowed(context *Context, file *File) []Diagnostic {
 
 				rest := strings.TrimPrefix(imported, prefix)
 
-				if rest == "types" || rest == "schemas" || rest == "agents" || rest == "harnesses" {
+				if rest == "types" || rest == "schemas" || rest == "agents" || rest == "harnesses" || rest == "blueprints" {
 					return true
 				} else {
 					return strings.HasPrefix(rest, "utils/") == true || strings.HasPrefix(rest, "parsers/") == true
@@ -39,7 +39,7 @@ func checkToolsAllowed(context *Context, file *File) []Diagnostic {
 					file.Diagnostic(
 						"dep/tools-allowed",
 						file.AST.Pos(),
-						"tool packages may only import types, schemas, agents and utils, got %q",
+						"tool packages may only import types, schemas, agents, harnesses, blueprints and utils, got %q",
 						imported,
 					),
 				)
