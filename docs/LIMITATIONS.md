@@ -6,11 +6,12 @@ Exocomp loads role templates from `<playground>/agents/*.yaml` at session
 startup. A file whose `role` matches a built-in role replaces the embedded
 template with the same role name.
 
-This is intentional: project-specific profiles can override the built-in
-prompt, model, temperature, allowed tools, allowed programs and allowed images.
+This is intentional: project profiles can override the built-in prompt, model,
+temperature and harness reference. Profiles without a `harness` field still use
+their inline allowed tools, programs and images to synthesize an ad-hoc harness.
 The override is only validated structurally by `types.Agent.Validate`. It is
-**not** checked against a safety allowlist, and it can change the tools and
-programs a role is allowed to use.
+**not** checked against a safety allowlist, and it can change which harness
+surface the role uses.
 
 Consequences:
 
@@ -25,11 +26,14 @@ Consequences:
 
 ## Runtime harness definitions
 
-`harnesses.Define` can create a new tool and program surface at runtime. It is
-gated by a human-approved `harnesses.Define` capability scoped to the harness
-name, but the human approves the capability, not every individual tool in the
-definition. Review `harnesses.Get` output before granting the capability when
-the Lead is working in an untrusted environment.
+`harnesses.Define` can create a restricted tool and program surface at runtime.
+It is gated by a human-approved `harnesses.Define` capability scoped to the
+harness name, but the human approves the capability, not every individual tool
+in the definition. Runtime harnesses must be a restriction of an existing
+built-in or project harness: they cannot invent a new tool, program or image
+combination that no trusted harness already provides. This bounds the surface
+but does not replace reviewing `harnesses.Get` output when the Lead is working
+in an untrusted environment.
 
 Custom harnesses are worker-only. Coordinator tools such as `agents.Hire`,
 `agents.Define` and `harnesses.Define` are rejected. A custom harness cannot

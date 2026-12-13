@@ -28,7 +28,8 @@ source/
   actions/       CLI actions (config dump, usage text)
   adapters/      Provider-specific request/response transforms
   agents/        Role templates (*.yaml), prompts and message rendering
-  harnesses/     Default harness manifests (*.yaml) and harness registry
+  blueprints/    Built-in, project and runtime agent/harness blueprint store
+  harnesses/     Default harness manifests (*.yaml) and built-in catalog
   parsers/
     html/        HTML to markdown/text conversion
     markdown/    Shared markdown parser for the web and TTY frontends
@@ -57,7 +58,7 @@ source/
   types/         Shared types (Agent, Config, Asset, Bug, Fact, Finding, ...)
   schemas/       Wire types (Message, ToolCall, ChatRequest/Response, ...)
   utils/         Shared helpers (api, ast, bytes, capabilities, chat, cli,
-                 findings, fmt, fs, http, landlock, podman, programbuild,
+                 env, findings, fmt, fs, http, landlock, podman, programbuild,
                  programstore, rand, sandbox, sarif, seatbelt, shell, slices,
                  strings, time, tty)
   ui/
@@ -339,7 +340,8 @@ Lifecycle is owned by the [Agents tool](../source/tools/agents/Agents.go).
 `agents.Hire(role, prompt, sandbox, capabilities...)`:
 
 1. Generates a name.
-2. Resolves the role profile and its harness.
+2. Resolves the role profile and its harness. Runtime harnesses are revalidated
+   against the trusted catalog.
 3. Checks the harness `required-capabilities` against the Lead's grants.
 4. Resolves the sandbox or the harness default sandbox.
 5. Spawns `exocomp-agent --name ... --role ... --harness ... --prompt ...
@@ -382,17 +384,31 @@ A liveness watchdog cancels a child that stops producing output for longer than
 lifetime. Both are fields on `Agents` and are set in `NewAgents`. `types.Agent`
 also carries `StartedAt` and `FinishedAt` timestamps for the schedule view.
 
+## Definition Model
+
+- **Blueprint**: one stored agent profile or harness definition.
+- **Harness**: the tool, program, image and capability envelope.
+- **Agent profile**: model, prompt, temperature and the harness reference.
+
+`source/agents` and `source/harnesses` only embed the built-in manifests.
+`source/blueprints.Store` loads those catalogs plus project and runtime
+definitions, tracks source and built-in identity, and persists runtime changes.
+Each `Session` owns one store.
+
 ## Tool Lifecycle
 
 Each agent profile declares a `harness` in its YAML `agents/*.yaml` file. The
 harness owns `allowed-tools`, `allowed-programs`, `allowed-images`,
 `required-capabilities`, `default-sandbox` and loop limits. The agent profile
 owns the model, system prompt and temperature. Built-in harnesses live in
-`source/harnesses/*.yaml`; runtime definitions live in
-`<playground>/.exocomp/harnesses/` and are managed through `harnesses.Define`.
-At startup the frontend builds a `tools.Toolset` containing only the resolved
-harness tools and their JSON schemas, and registers them on the `Session` keyed
-by namespace (the part before the first `.`).
+`source/harnesses/*.yaml`. The `source/blueprints` store loads the embedded
+catalogs plus project and runtime definitions from
+`<playground>/.exocomp/harnesses/` and `<playground>/.exocomp/agents/`.
+`harnesses.Define` only accepts runtime harnesses that restrict an existing
+built-in or project harness. At startup the frontend builds a
+`tools.Toolset` containing only the resolved harness tools and their JSON
+schemas, and registers them on the `Session` keyed by namespace (the part
+before the first `.`).
 
 - Tool schema names are `namespace.Method` (for example `files.Read`,
   `requirements.DefineFunc`, `agents.Hire`).
@@ -543,19 +559,21 @@ request/response loop:
 | Package | Owns |
 |:--------|:-----|
 | `types` | Wire and data types such as `Capability`, `Config` and `Question`. Must not import `utils/capabilities`. |
+| `blueprints` | Built-in, project and runtime agent/harness definitions, source tracking and runtime persistence. |
 | `utils/capabilities` | Capability validation, normalization, canonical paths, path and network matching, and the capability `Set`. |
 | `utils/chat` | Tool-call `Arguments` accessors, tool-call discovery, retry and token-estimation helpers. |
 | `utils/findings` | Finding, asset and fact IDs, text limits, redaction, sorting, query matching, evidence storage, index persistence, state locks and report rendering. |
 | `utils/chromium` | Chromium discovery, DevTools protocol transport, cookie conversion and HTTP requests. |
+| `utils/env` | Environment variable replacement and removal helpers. |
 | `utils/execution` | Shared program allowlist, argument sanitization and sandbox command preparation. |
-| `utils/fs` | Atomic file replacement and cross-process advisory locks. |
+| `utils/fs` | Atomic file replacement, advisory locks, path containment and sandbox-relative path validation. |
 | `utils/http` | MIME content types and the HTTP handler helper. |
 | `utils/programbuild` | Go source validation and sandboxed program builds. |
 | `utils/programstore` | Defined-program registry, binary artifact cache, overwrite policy and integrity verification. |
 | `utils/sandbox` | Sandbox path validation and process execution. |
 | `utils/sarif` | SARIF 2.1.0 document types, JSON marshal/unmarshal and neutral result views. |
 | `utils/shell` | Generic shell parsing, formatting, terminal filtering, process groups, signals and shell environments. |
-| `utils/slices` | Order-preserving unique string slices. |
+| `utils/slices` | Order-preserving and sorted unique string helpers. |
 | `tools/<namespace>` | Tool schemas, argument adaptation, result formatting and tool-specific errors. |
 | `tools/testutil` | Shared test binaries and sandbox test helpers. |
 
@@ -564,8 +582,12 @@ Dependency rules:
 - `types` must not import `utils/capabilities`.
 - `utils` must not import `tools`.
 - Tool packages must not import each other. Their project imports are limited
-  to `types`, `schemas`, `agents`, `parsers/*` and `utils/*`.
-- `engine` may import `utils/capabilities` and individual tool packages.
+  to `types`, `schemas`, `agents`, `harnesses`, `blueprints`, `parsers/*` and
+  `utils/*`.
+- `blueprints` owns the runtime definition store and may import `agents`,
+  `harnesses`, `types`, `parsers/*` and `utils/*`.
+- `engine` may import `blueprints`, `utils/capabilities` and individual tool
+  packages.
 - `utils/sandbox` owns sandbox paths and process execution and must not import
   `utils/findings`, `utils/shell` or `tools`.
 - `utils/findings` and `utils/shell` may depend on `utils/sandbox`.
@@ -573,5 +595,8 @@ Dependency rules:
   that mirror a top-level package.
 
 The dependency rules are implemented in
-[`toolchain/internal/utils/lint/checkToolIsolation.go`](../toolchain/internal/utils/lint/checkToolIsolation.go)
-and are checked by `make lint-toolchain`.
+[`toolchain/internal/utils/lint/checkToolIsolation.go`](../toolchain/internal/utils/lint/checkToolIsolation.go),
+[`checkToolsAllowed.go`](../toolchain/internal/utils/lint/checkToolsAllowed.go),
+[`checkTypesNoCapabilities.go`](../toolchain/internal/utils/lint/checkTypesNoCapabilities.go)
+and [`checkUtilsNoTools.go`](../toolchain/internal/utils/lint/checkUtilsNoTools.go),
+and are checked by `make lint`.

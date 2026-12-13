@@ -58,7 +58,7 @@ to the implementation files.
 | Naming | [`checkFileName.go`](../toolchain/internal/utils/lint/checkFileName.go) | Exported identifiers are CamelCase, unexported functions camelCase, locals and parameters snake_case, booleans read as predicates, and a type uses one receiver name. |
 | Errors | [`checkErrorPrefix.go`](../toolchain/internal/utils/lint/checkErrorPrefix.go) | Prefix every error with `component.Method:` and start the message with a capital letter. |
 | Layout | [`checkOneType.go`](../toolchain/internal/utils/lint/checkOneType.go) | One exported type per file; methods and constructors in the owner's file; every other free function in its own file named after it; at most one `init()` per file. |
-| Dependencies | [`checkToolIsolation.go`](../toolchain/internal/utils/lint/checkToolIsolation.go) | Tool packages do not import each other and only import allowed project packages. `types` does not import `utils/capabilities`; `utils` does not import `tools`. |
+| Dependencies | [`checkToolIsolation.go`](../toolchain/internal/utils/lint/checkToolIsolation.go), [`checkToolsAllowed.go`](../toolchain/internal/utils/lint/checkToolsAllowed.go) | Tool packages do not import each other and only import allowed project packages (`types`, `schemas`, `agents`, `harnesses`, `blueprints`, `parsers/*`, `utils/*`). `types` does not import `utils/capabilities`; `utils` does not import `tools`. |
 | Tests | [`checkTestFile.go`](../toolchain/internal/utils/lint/checkTestFile.go) | Test files are named after a source file; test functions follow `Test<Type>_<Method>`. |
 
 The linter only checks what is implemented in those files. Run

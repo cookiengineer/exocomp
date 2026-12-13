@@ -109,12 +109,15 @@ The Lead defines a custom worker in four steps:
    temperature.
 4. `agents.Hire` with the new role and task prompt.
 
-`harnesses.Define` rejects coordinator tools. `agents.Define` rejects
-coordinator roles, built-in role names, and harnesses that contain coordinator
-tools. `agents.Hire` fails closed when the harness requires capabilities the
-Lead does not hold. Remove runtime roles with `agents.Remove`; remove a runtime
-harness with `harnesses.Remove` after every role that references it is gone. See
-[HARNESSES.md](./HARNESSES.md).
+`harnesses.Define` rejects coordinator tools, requires the new surface to be a
+restriction of an existing built-in or project harness, and requires the Lead to
+already hold every declared `required-capabilities` entry. A runtime harness
+cannot invent a broader tool, program or image combination. `agents.Define`
+rejects coordinator roles, built-in role names, and harnesses that contain
+coordinator tools. `agents.Hire` revalidates runtime harnesses and fails closed
+when the harness requires capabilities the Lead does not hold. Remove runtime
+roles with `agents.Remove`; remove a runtime harness with `harnesses.Remove`
+after every role that references it is gone. See [HARNESSES.md](./HARNESSES.md).
 
 ## Sanitized Tool Errors
 

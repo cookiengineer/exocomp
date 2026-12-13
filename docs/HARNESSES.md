@@ -12,6 +12,21 @@ separate from the sandbox:
 Several agents can share one harness while using different models, prompts and
 temperatures.
 
+## Blueprints
+
+`source/blueprints` is the runtime definition store. It combines the embedded
+agent and harness catalogs with project definitions and `.exocomp` runtime
+definitions. The store tracks each entry's source (`builtin`, `project` or
+`runtime`) and whether the name is built-in. Each `engine.Session` owns one
+store, so tool and agent lookups use the same active catalog.
+
+- **Blueprint**: one stored agent profile or harness definition.
+- **Harness**: the tool, program, image and capability surface.
+- **Agent profile**: the model, prompt, temperature and harness reference.
+
+Built-in harness names are immutable. Project agent profiles may override a
+built-in profile while keeping its built-in identity.
+
 ## Built-In Harnesses
 
 Built-in harnesses live in [`source/harnesses/`](../source/harnesses). Each file
@@ -59,7 +74,7 @@ agent characteristics, not part of the tool surface.
 | `allowed-tools` | Tool methods the harness may use, such as `files.Read`. |
 | `allowed-programs` | Program names the harness may execute. |
 | `allowed-images` | Container images the harness may use. |
-| `required-capabilities` | Capabilities the Lead must hold and pass to `agents.Hire`. These are declarations, not grants. |
+| `required-capabilities` | Capabilities the Lead must already hold when defining the harness and pass to `agents.Hire`. These are declarations, not grants. |
 | `default-sandbox` | Optional sandbox-relative default folder for `agents.Hire`. |
 | `timeout-seconds` | Optional hard lifetime limit. |
 | `idle-timeout-seconds` | Optional idle limit. |
@@ -113,6 +128,10 @@ agents.Define:
   temperature: 0.5
 ```
 
+The Lead must already hold every capability it declares in
+`required-capabilities`, or obtain it with `humans.AskPermission` before calling
+`harnesses.Define`. The same capabilities are checked again at `agents.Hire`.
+
 ```text
 agents.Hire:
   role: recon-worker
@@ -122,11 +141,18 @@ agents.Hire:
 ## Security Rules
 
 - `harnesses.Define` requires a human-approved capability for the harness name.
+- A runtime harness must be a **restriction of an existing built-in or project
+  harness**. Its `allowed-tools`, `allowed-programs` and `allowed-images` must
+  all fit inside one trusted harness. A runtime harness cannot invent a new
+  combination, such as container tools plus website tools, when no trusted
+  harness already has both. `agents.Quit` is always allowed as the worker
+  baseline.
 - Custom harnesses are worker-only. Coordinator tools such as `agents.Hire`,
   `agents.Define` and `harnesses.Define` are rejected, and every custom harness
   must allow `agents.Quit` so the worker can report completion.
-- `required-capabilities` are checked against the Lead's actual grants at
-  `agents.Hire` time. A missing capability fails closed.
+- `required-capabilities` are checked against the Lead's actual grants when the
+  harness is defined and again at `agents.Hire` time. A missing capability fails
+  closed.
 - `default-sandbox` is relative and must stay inside the parent sandbox.
 - A harness never grants capabilities by itself.
 - The OS sandbox and capability layer remain the enforcement boundary.
@@ -139,10 +165,12 @@ an untrusted project.
 
 | Location | Use |
 |:--|:--|
+| `source/agents/*.yaml` | Built-in agent profiles embedded in the binary. |
 | `source/harnesses/*.yaml` | Built-in harnesses embedded in the binary. |
+| `<playground>/agents/*.yaml` | Optional project-level agent profiles. |
 | `<playground>/harnesses/*.yaml` | Optional project-level harnesses. |
-| `<playground>/.exocomp/harnesses/*.yaml` | Runtime `harnesses.Define` definitions. |
 | `<playground>/.exocomp/agents/*.yaml` | Runtime `agents.Define` profiles. |
+| `<playground>/.exocomp/harnesses/*.yaml` | Runtime `harnesses.Define` definitions. |
 
 Runtime definitions are written atomically and are not accessible through
 `files.*`; use the `harnesses.*` and `agents.Define` tools instead.

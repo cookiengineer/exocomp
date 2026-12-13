@@ -167,7 +167,7 @@ distro package replacements would be misleading.
 
 1. Add a pinned manifest entry.
 2. Add the binary to the relevant `allowed-programs` list in
-   `source/agents/*.yaml`.
+   `source/harnesses/*.yaml`.
 3. Rebuild with `make`.
 
 ## Gobuster
