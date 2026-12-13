@@ -2,7 +2,9 @@ package fmt
 
 import "strings"
 
-func FormatHarnessName(input string) string {
+// FormatIdentifier keeps lowercase ASCII letters and hyphens. It is the shared
+// formatter for agent roles, harness names and other machine identifiers.
+func FormatIdentifier(input string) string {
 
 	formatted := make([]byte, 0)
 
