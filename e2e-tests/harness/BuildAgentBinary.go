@@ -19,27 +19,35 @@ func BuildAgentBinary() (string, error) {
 
 		root := RepositoryRoot()
 		source := filepath.Join(filepath.Dir(root), "source")
-		bin_dir, err0 := os.MkdirTemp("", "exocomp-e2e-bin-*")
+		temp_root, err0 := TempRoot()
 
 		if err0 == nil {
 
-			binary := filepath.Join(bin_dir, "exocomp-agent")
-			cmd := exec.Command("go", "build", "-o", binary, "./cmds/exocomp-agent")
-			cmd.Dir = source
-			cmd.Stdout = os.Stdout
-			cmd.Stderr = os.Stderr
+			bin_dir, err1 := os.MkdirTemp(temp_root, "bin-*")
 
-			if err1 := cmd.Run(); err1 == nil {
+			if err1 == nil {
 
-				builtAgent = binary
-				_ = os.Setenv("EXOCOMP_AGENT", binary)
+				binary := filepath.Join(bin_dir, "exocomp-agent")
+				cmd := exec.Command("go", "build", "-o", binary, "./cmds/exocomp-agent")
+				cmd.Dir = source
+				cmd.Stdout = os.Stdout
+				cmd.Stderr = os.Stderr
+
+				if err2 := cmd.Run(); err2 == nil {
+
+					builtAgent = binary
+					_ = os.Setenv("EXOCOMP_AGENT", binary)
+
+				} else {
+					buildError = fmt.Errorf("harness.BuildAgentBinary: Cannot build exocomp-agent: %w", err2)
+				}
 
 			} else {
-				buildError = fmt.Errorf("harness.BuildAgentBinary: Cannot build exocomp-agent: %w", err1)
+				buildError = fmt.Errorf("harness.BuildAgentBinary: Cannot create binary directory: %w", err1)
 			}
 
 		} else {
-			buildError = fmt.Errorf("harness.BuildAgentBinary: Cannot create binary directory: %w", err0)
+			buildError = fmt.Errorf("harness.BuildAgentBinary: Cannot create temp root: %w", err0)
 		}
 
 	})

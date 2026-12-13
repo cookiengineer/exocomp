@@ -32,7 +32,9 @@ make test-e2e;
 Each scenario is an isolated `e2e-tests/scenarios/<name>/` folder with a
 `scenario.json`, a `session.json` fixture and an optional `workspace/`. The
 mock server resolves dynamic values such as the generated contractor name and
-the pending-question ID from the request history. See
+the pending-question ID from the request history. All temporary state lives in
+one `exocomp-e2e-*` folder, which is removed after a successful run and
+preserved with a printed path when a scenario fails. See
 [`e2e-tests/README.md`](../e2e-tests/README.md) for the scenario format.
 
 Use the targeted commands below only for checks that `make test` does not cover.

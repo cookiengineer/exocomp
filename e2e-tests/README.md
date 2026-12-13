@@ -21,6 +21,11 @@ make test-e2e
 global config, and every scenario gets a fresh temp workspace and a local mock
 HTTP server.
 
+All temporary state (isolated `HOME`, the built agent binary and the scenario
+workspaces) lives in one `exocomp-e2e-*` folder under the system temp directory.
+The folder is removed when the whole run succeeds. If any scenario fails, the
+folder is preserved for investigation and its path is printed.
+
 ## Adding a scenario
 
 1. Create `scenarios/<name>/scenario.json` and `session.json`.

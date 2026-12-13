@@ -13,7 +13,7 @@ func Prepare(t *testing.T, scenario_dir string) *Runtime {
 
 	mustBuildAgentBinary(t)
 	scenario := mustLoadScenario(t, scenario_dir)
-	workspace := mustWorkspace(t)
+	workspace := mustWorkspace(t, filepath.Base(scenario_dir))
 	mustCopyWorkspace(t, filepath.Join(scenario_dir, "workspace"), workspace)
 
 	scenario.Variables["workspace"] = workspace
