@@ -10,7 +10,7 @@ func normalizeHarnessName(scope string) (string, error) {
 
 	if trimmed == "" {
 		return "", fmt.Errorf("capabilities.Normalize: Invalid scope: Harness name is empty.")
-	} else if utils_fmt.FormatHarnessName(trimmed) != trimmed {
+	} else if utils_fmt.FormatIdentifier(trimmed) != trimmed {
 		return "", fmt.Errorf("capabilities.Normalize: Invalid scope \"%s\": Harness name contains invalid characters.", scope)
 	} else {
 		return trimmed, nil

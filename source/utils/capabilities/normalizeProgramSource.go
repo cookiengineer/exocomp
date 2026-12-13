@@ -1,5 +1,6 @@
 package capabilities
 
+import "exocomp/types"
 import "fmt"
 import "path/filepath"
 import "strings"
@@ -13,20 +14,10 @@ func normalizeProgramSource(scope string) (string, error) {
 
 	if cleaned == "" || cleaned == "." {
 		return "", fmt.Errorf("capabilities.Normalize: Invalid scope: Source path is empty.")
-	} else if filepath.IsAbs(cleaned) == true {
-		return "", fmt.Errorf("capabilities.Normalize: Invalid scope \"%s\": Source path must be relative.", scope)
-	} else if cleaned == ".." || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) == true {
+	} else if types.IsSandboxRelativePath(cleaned) == false {
 		return "", fmt.Errorf("capabilities.Normalize: Invalid scope \"%s\": Source path must stay inside the sandbox.", scope)
+	} else {
+		return cleaned, nil
 	}
-
-	for _, part := range strings.Split(cleaned, string(filepath.Separator)) {
-
-		if strings.EqualFold(part, ".exocomp") == true {
-			return "", fmt.Errorf("capabilities.Normalize: Invalid scope \"%s\": Source path is not allowed.", scope)
-		}
-
-	}
-
-	return cleaned, nil
 
 }

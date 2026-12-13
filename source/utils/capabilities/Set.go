@@ -1,5 +1,6 @@
 package capabilities
 
+import utils_slices "exocomp/utils/slices"
 import "net"
 import "sort"
 import "strings"
@@ -306,7 +307,7 @@ func (set *Set) SandboxPaths() ([]string, []string) {
 
 		set.mutex.RUnlock()
 
-		return UniquePaths(read_paths), UniquePaths(write_paths)
+		return utils_slices.SortedUniqueStrings(read_paths), utils_slices.SortedUniqueStrings(write_paths)
 
 	}
 }
