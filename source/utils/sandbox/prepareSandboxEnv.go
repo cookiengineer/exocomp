@@ -1,5 +1,6 @@
 package sandbox
 
+import utils_env "exocomp/utils/env"
 import "os"
 import "path/filepath"
 
@@ -38,32 +39,32 @@ func prepareSandboxEnv(sandbox string) ([]string, []string, error) {
 
 			environment := os.Environ()
 
-			environment = setEnv(environment, "HOME", home)
-			environment = setEnv(environment, "XDG_CACHE_HOME", cache)
-			environment = setEnv(environment, "XDG_CONFIG_HOME", config)
-			environment = setEnv(environment, "XDG_DATA_HOME", data)
-			environment = setEnv(environment, "XDG_STATE_HOME", state)
-			environment = setEnv(environment, "XDG_RUNTIME_DIR", state)
-			environment = setEnv(environment, "TMPDIR", tmp)
-			environment = setEnv(environment, "TMP", tmp)
-			environment = setEnv(environment, "TEMP", tmp)
-			environment = setEnv(environment, "GOCACHE", cache)
-			environment = setEnv(environment, "GOTMPDIR", tmp)
-			environment = setEnv(environment, "GOPATH", gopath)
-			environment = setEnv(environment, "GOMODCACHE", filepath.Join(gopath, "pkg", "mod"))
-			environment = setEnv(environment, "GOENV", "off")
-			environment = setEnv(environment, "GOTOOLCHAIN", "local")
-			environment = unsetEnv(environment, "EXOCOMP_SANDBOX")
-			environment = unsetEnv(environment, "SSH_AUTH_SOCK")
-			environment = unsetEnv(environment, "SSH_AGENT_PID")
-			environment = unsetEnv(environment, "GPG_AGENT_INFO")
-			environment = unsetEnv(environment, "DBUS_SESSION_BUS_ADDRESS")
-			environment = unsetEnv(environment, "KRB5CCNAME")
-			environment = unsetEnv(environment, "DISPLAY")
-			environment = unsetEnv(environment, "WAYLAND_DISPLAY")
+			environment = utils_env.Set(environment, "HOME", home)
+			environment = utils_env.Set(environment, "XDG_CACHE_HOME", cache)
+			environment = utils_env.Set(environment, "XDG_CONFIG_HOME", config)
+			environment = utils_env.Set(environment, "XDG_DATA_HOME", data)
+			environment = utils_env.Set(environment, "XDG_STATE_HOME", state)
+			environment = utils_env.Set(environment, "XDG_RUNTIME_DIR", state)
+			environment = utils_env.Set(environment, "TMPDIR", tmp)
+			environment = utils_env.Set(environment, "TMP", tmp)
+			environment = utils_env.Set(environment, "TEMP", tmp)
+			environment = utils_env.Set(environment, "GOCACHE", cache)
+			environment = utils_env.Set(environment, "GOTMPDIR", tmp)
+			environment = utils_env.Set(environment, "GOPATH", gopath)
+			environment = utils_env.Set(environment, "GOMODCACHE", filepath.Join(gopath, "pkg", "mod"))
+			environment = utils_env.Set(environment, "GOENV", "off")
+			environment = utils_env.Set(environment, "GOTOOLCHAIN", "local")
+			environment = utils_env.Unset(environment, "EXOCOMP_SANDBOX")
+			environment = utils_env.Unset(environment, "SSH_AUTH_SOCK")
+			environment = utils_env.Unset(environment, "SSH_AGENT_PID")
+			environment = utils_env.Unset(environment, "GPG_AGENT_INFO")
+			environment = utils_env.Unset(environment, "DBUS_SESSION_BUS_ADDRESS")
+			environment = utils_env.Unset(environment, "KRB5CCNAME")
+			environment = utils_env.Unset(environment, "DISPLAY")
+			environment = utils_env.Unset(environment, "WAYLAND_DISPLAY")
 
 			for _, name := range secretEnvironmentVariables {
-				environment = unsetEnv(environment, name)
+				environment = utils_env.Unset(environment, name)
 			}
 
 			return environment, []string{base}, nil

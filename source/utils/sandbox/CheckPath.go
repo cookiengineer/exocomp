@@ -1,5 +1,6 @@
 package sandbox
 
+import utils_fs "exocomp/utils/fs"
 import "fmt"
 import "os"
 import "path/filepath"
@@ -54,9 +55,7 @@ func CheckPath(sandbox string, file_path string) (string, error) {
 
 			if err2 == nil {
 
-				if relative == ".." {
-					return "", fmt.Errorf("sandbox.CheckPath: Invalid path \"%s\": Attempt to escape sandbox", relative)
-				} else if len(relative) >= 3 && relative[0:3] == ".."+string(os.PathSeparator) {
+				if utils_fs.IsWithin(sandbox_root, resolved_path) == false {
 					return "", fmt.Errorf("sandbox.CheckPath: Invalid path \"%s\": Attempt to escape sandbox", relative)
 				} else {
 
