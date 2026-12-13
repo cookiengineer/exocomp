@@ -5,7 +5,7 @@ import utils_programstore "exocomp/utils/programstore"
 import "fmt"
 import "strings"
 
-func parseDefineArguments(arguments utils_chat.Arguments) (string, string, bool, error) {
+func parseDefineArguments(tool *Programs, arguments utils_chat.Arguments) (string, string, bool, error) {
 
 	name, ok1 := arguments.String("name")
 	source, ok2 := arguments.String("source")
@@ -17,7 +17,7 @@ func parseDefineArguments(arguments utils_chat.Arguments) (string, string, bool,
 
 		if utils_programstore.IsValidName(name) == false {
 			return "", "", false, fmt.Errorf("programs.Define: Invalid program name \"%s\".", name)
-		} else if isReservedProgram(name) == true {
+		} else if isReservedProgram(tool, name) == true {
 			return "", "", false, fmt.Errorf("programs.Define: Program name \"%s\" is reserved.", name)
 		} else if source == "" {
 			return "", "", false, fmt.Errorf("programs.Define: Invalid parameter \"source\" is empty.")

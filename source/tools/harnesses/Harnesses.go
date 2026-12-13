@@ -1,18 +1,14 @@
 package harnesses
 
-import agents_roles "exocomp/agents"
-import harness_registry "exocomp/harnesses"
+import "exocomp/blueprints"
 import "exocomp/parsers/yaml"
 import "exocomp/schemas"
 import "exocomp/types"
 import utils_capabilities "exocomp/utils/capabilities"
 import utils_chat "exocomp/utils/chat"
 import utils_fmt "exocomp/utils/fmt"
-import utils_fs "exocomp/utils/fs"
 import utils_sandbox "exocomp/utils/sandbox"
 import "fmt"
-import "os"
-import "path/filepath"
 import "slices"
 import "sort"
 import "strings"
@@ -22,6 +18,7 @@ type Harnesses struct {
 	Playground   string
 	Sandbox      string
 	Capabilities *utils_capabilities.Set
+	Blueprints   *blueprints.Store
 }
 
 func NewHarnesses(methods []string, playground string, sandbox string) *Harnesses {
@@ -30,16 +27,21 @@ func NewHarnesses(methods []string, playground string, sandbox string) *Harnesse
 
 func NewHarnessesWithCapabilities(methods []string, playground string, sandbox string, capabilities *utils_capabilities.Set) *Harnesses {
 
-	tool := &Harnesses{
+	store, _ := blueprints.NewStore(playground)
+
+	return NewHarnessesWithBlueprints(store, methods, playground, sandbox, capabilities)
+
+}
+
+func NewHarnessesWithBlueprints(store *blueprints.Store, methods []string, playground string, sandbox string, capabilities *utils_capabilities.Set) *Harnesses {
+
+	return &Harnesses{
 		Methods:      methods,
 		Playground:   playground,
 		Sandbox:      sandbox,
 		Capabilities: capabilities,
+		Blueprints:   store,
 	}
-
-	_ = harness_registry.LoadPlayground(playground)
-
-	return tool
 
 }
 
@@ -141,78 +143,52 @@ func (tool *Harnesses) Schemas() []schemas.Tool {
 }
 
 func (tool *Harnesses) GetContentIdentifiers() []string {
-	return harness_registry.Names()
+
+	if tool.Blueprints != nil {
+		return tool.Blueprints.HarnessNames()
+	} else {
+		return []string{}
+	}
+
 }
 
 func (tool *Harnesses) GetContent(id string) (any, error) {
 
-	harness := harness_registry.Get(id)
-
-	if harness != nil {
-		return harness, nil
-	} else {
+	if tool.Blueprints == nil {
 		return nil, fmt.Errorf("harnesses.Get: Harness \"%s\" does not exist.", id)
+	} else {
+
+		harness := tool.Blueprints.Harness(id)
+
+		if harness != nil {
+			return harness, nil
+		} else {
+			return nil, fmt.Errorf("harnesses.Get: Harness \"%s\" does not exist.", id)
+		}
+
 	}
 
 }
 
 func (tool *Harnesses) Define(name string, description string, allowed_tools []string, allowed_programs []string, allowed_images []string, required_capabilities []types.Capability, default_sandbox string, timeout_seconds int, idle_timeout_seconds int, is_overwrite bool) (string, error) {
 
-	if utils_fmt.FormatHarnessName(name) != name || strings.TrimSpace(name) == "" {
+	if utils_fmt.FormatIdentifier(name) != name || strings.TrimSpace(name) == "" {
 		return "", fmt.Errorf("harnesses.Define: Invalid parameter \"name\" contains invalid characters.")
 	} else if tool.Capabilities == nil || tool.Capabilities.Covers(types.Capability{Type: types.CapabilityHarnessesDefine, Scope: name}) == false {
 		return "", fmt.Errorf("harnesses.Define: Capability \"%s %s\" is not granted to the lead.", types.CapabilityHarnessesDefine, name)
-	} else if harness_registry.IsBuiltinHarness(name) == true {
+	} else if tool.Blueprints == nil {
+		return "", fmt.Errorf("harnesses.Define: Blueprint store is not available.")
+	} else if tool.Blueprints.IsBuiltinHarness(name) == true {
 		return "", fmt.Errorf("harnesses.Define: Built-in harness \"%s\" cannot be redefined.", name)
-	} else if slices.Contains(allowed_tools, "agents.Quit") == false {
-		return "", fmt.Errorf("harnesses.Define: Worker harnesses must allow \"agents.Quit\".")
-	} else {
-
-		source := harness_registry.Source(name)
-
-		if source != "" && source != "runtime" {
-			return "", fmt.Errorf("harnesses.Define: Harness \"%s\" is defined by the project and cannot be redefined.", name)
-		} else if source == "runtime" && is_overwrite == false {
-			return "", fmt.Errorf("harnesses.Define: Harness \"%s\" already exists. Use overwrite=true to replace it.", name)
+	} else if strings.TrimSpace(default_sandbox) != "" {
+		if _, err0 := utils_sandbox.SanitizePath(tool.Sandbox, default_sandbox); err0 != nil {
+			return "", fmt.Errorf("harnesses.Define: Invalid \"default_sandbox\": %s", err0.Error())
 		}
+	}
 
-		normalized_capabilities := make([]types.Capability, 0, len(required_capabilities))
+	normalized_capabilities, err0 := utils_capabilities.NormalizeCovered(tool.Capabilities, required_capabilities)
 
-		for _, capability := range required_capabilities {
-
-			normalized, err0 := utils_capabilities.Normalize(capability)
-
-			if err0 == nil {
-
-				if normalized.Type != types.CapabilityHarnessesDefine {
-					normalized_capabilities = append(normalized_capabilities, normalized)
-				} else {
-					return "", fmt.Errorf("harnesses.Define: Required capability \"%s\" is not allowed in a worker harness.", normalized.Type)
-				}
-
-			} else {
-				return "", fmt.Errorf("harnesses.Define: %s", err0.Error())
-			}
-
-		}
-
-		for _, tool_name := range allowed_tools {
-
-			if agents_roles.IsCoordinatorTool(tool_name) == true {
-				return "", fmt.Errorf("harnesses.Define: Tool \"%s\" is only allowed for the main session.", tool_name)
-			}
-
-		}
-
-		if strings.TrimSpace(default_sandbox) != "" {
-
-			_, err0 := utils_sandbox.SanitizePath(tool.Sandbox, default_sandbox)
-
-			if err0 != nil {
-				return "", fmt.Errorf("harnesses.Define: Invalid \"default_sandbox\": %s", err0.Error())
-			}
-
-		}
+	if err0 == nil {
 
 		harness := &types.Harness{
 			Name:                 name,
@@ -226,99 +202,80 @@ func (tool *Harnesses) Define(name string, description string, allowed_tools []s
 			IdleTimeoutSeconds:   idle_timeout_seconds,
 		}
 
-		err1 := harness.Validate()
+		err1 := tool.Blueprints.DefineHarness(harness, is_overwrite)
 
 		if err1 == nil {
-
-			data, err2 := yaml.Marshal(*harness)
-
-			if err2 == nil {
-
-				path, err3 := utils_sandbox.ResolvePath(tool.Playground, filepath.Join(".exocomp", "harnesses", name+".yaml"))
-
-				if err3 == nil {
-
-					err4 := utils_fs.WriteFileAtomic(path, data, 0600)
-
-					if err4 == nil {
-
-						if harness_registry.Set(name, harness) == false {
-							return "", fmt.Errorf("harnesses.Define: Cannot register harness \"%s\".", name)
-						} else {
-
-							harness_registry.SetSource(name, "runtime")
-							return fmt.Sprintf("harnesses.Define: Harness \"%s\" defined with %d tools and %d programs.", name, len(allowed_tools), len(allowed_programs)), nil
-
-						}
-
-					} else {
-						return "", fmt.Errorf("harnesses.Define: Cannot write harness definition.")
-					}
-
-				} else {
-					return "", fmt.Errorf("harnesses.Define: %s", err3.Error())
-				}
-
-			} else {
-				return "", fmt.Errorf("harnesses.Define: Cannot encode harness definition.")
-			}
-
+			return fmt.Sprintf("harnesses.Define: Harness \"%s\" defined with %d tools and %d programs.", name, len(allowed_tools), len(allowed_programs)), nil
 		} else {
 			return "", fmt.Errorf("harnesses.Define: %s", err1.Error())
 		}
 
+	} else {
+		return "", fmt.Errorf("harnesses.Define: %s", err0.Error())
 	}
 
 }
 
 func (tool *Harnesses) List() (string, error) {
 
-	names := harness_registry.Names()
+	if tool.Blueprints == nil {
+		return "", fmt.Errorf("harnesses.List: Blueprint store is not available.")
+	} else {
 
-	if len(names) > 0 {
+		names := tool.Blueprints.HarnessNames()
 
-		lines := make([]string, 0, len(names))
+		if len(names) > 0 {
 
-		for _, name := range names {
+			lines := make([]string, 0, len(names))
 
-			harness := harness_registry.Get(name)
+			for _, name := range names {
 
-			if harness != nil {
-				lines = append(lines, fmt.Sprintf("- Name: \"%s\", Source: %s, Tools: %d, Programs: %d, Description: %s", harness.Name, harness_registry.Source(name), len(harness.AllowedTools), len(harness.AllowedPrograms), harness.Description))
+				harness := tool.Blueprints.Harness(name)
+
+				if harness != nil {
+					lines = append(lines, fmt.Sprintf("- Name: \"%s\", Source: %s, Tools: %d, Programs: %d, Description: %s", harness.Name, tool.Blueprints.HarnessSource(name), len(harness.AllowedTools), len(harness.AllowedPrograms), harness.Description))
+				}
+
 			}
 
+			sort.Strings(lines)
+
+			result := make([]string, 0)
+			result = append(result, fmt.Sprintf("harnesses.List: %d harnesses are available.", len(lines)))
+			result = append(result, lines...)
+
+			return strings.Join(result, "\n"), nil
+
+		} else {
+			return "", fmt.Errorf("harnesses.List: No harnesses are available.")
 		}
 
-		sort.Strings(lines)
-
-		result := make([]string, 0)
-		result = append(result, fmt.Sprintf("harnesses.List: %d harnesses are available.", len(lines)))
-		result = append(result, lines...)
-
-		return strings.Join(result, "\n"), nil
-
-	} else {
-		return "", fmt.Errorf("harnesses.List: No harnesses are available.")
 	}
 
 }
 
 func (tool *Harnesses) Get(name string) (string, error) {
 
-	harness := harness_registry.Get(name)
+	if tool.Blueprints == nil {
+		return "", fmt.Errorf("harnesses.Get: Blueprint store is not available.")
+	} else {
 
-	if harness != nil {
+		harness := tool.Blueprints.Harness(name)
 
-		data, err := yaml.Marshal(*harness)
+		if harness != nil {
 
-		if err == nil {
-			return fmt.Sprintf("harnesses.Get: Harness \"%s\"\n%s", harness.Name, strings.TrimSpace(string(data))), nil
+			data, err := yaml.Marshal(*harness)
+
+			if err == nil {
+				return fmt.Sprintf("harnesses.Get: Harness \"%s\"\n%s", harness.Name, strings.TrimSpace(string(data))), nil
+			} else {
+				return "", fmt.Errorf("harnesses.Get: Cannot encode harness \"%s\".", name)
+			}
+
 		} else {
-			return "", fmt.Errorf("harnesses.Get: Cannot encode harness \"%s\".", name)
+			return "", fmt.Errorf("harnesses.Get: Harness \"%s\" does not exist.", name)
 		}
 
-	} else {
-		return "", fmt.Errorf("harnesses.Get: Harness \"%s\" does not exist.", name)
 	}
 
 }
@@ -327,34 +284,16 @@ func (tool *Harnesses) Remove(name string) (string, error) {
 
 	if tool.Capabilities == nil || tool.Capabilities.Covers(types.Capability{Type: types.CapabilityHarnessesDefine, Scope: name}) == false {
 		return "", fmt.Errorf("harnesses.Remove: Capability \"%s %s\" is not granted to the lead.", types.CapabilityHarnessesDefine, name)
-	} else if harness_registry.IsBuiltinHarness(name) == true {
-		return "", fmt.Errorf("harnesses.Remove: Built-in harness \"%s\" cannot be removed.", name)
-	} else if harness_registry.Source(name) != "runtime" {
-		return "", fmt.Errorf("harnesses.Remove: Harness \"%s\" is not a runtime-defined harness.", name)
-	} else if harnessIsInUse(name) == true {
-		return "", fmt.Errorf("harnesses.Remove: Harness \"%s\" is still used by an agent role.", name)
+	} else if tool.Blueprints == nil {
+		return "", fmt.Errorf("harnesses.Remove: Blueprint store is not available.")
 	} else {
 
-		path, err0 := utils_sandbox.ResolvePath(tool.Playground, filepath.Join(".exocomp", "harnesses", name+".yaml"))
+		err := tool.Blueprints.RemoveHarness(name)
 
-		if err0 == nil {
-
-			err1 := os.Remove(path)
-
-			if err1 == nil || os.IsNotExist(err1) == true {
-
-				if harness_registry.Delete(name) == true {
-					return fmt.Sprintf("harnesses.Remove: Harness \"%s\" removed.", name), nil
-				} else {
-					return "", fmt.Errorf("harnesses.Remove: Cannot remove harness \"%s\".", name)
-				}
-
-			} else {
-				return "", fmt.Errorf("harnesses.Remove: Cannot remove harness \"%s\".", name)
-			}
-
+		if err == nil {
+			return fmt.Sprintf("harnesses.Remove: Harness \"%s\" removed.", name), nil
 		} else {
-			return "", fmt.Errorf("harnesses.Remove: %s", err0.Error())
+			return "", fmt.Errorf("harnesses.Remove: %s", err.Error())
 		}
 
 	}

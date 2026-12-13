@@ -1,5 +1,6 @@
 package programs
 
+import "exocomp/blueprints"
 import "exocomp/schemas"
 import utils_bytes "exocomp/utils/bytes"
 import utils_capabilities "exocomp/utils/capabilities"
@@ -22,6 +23,7 @@ type Programs struct {
 	Sandbox         string
 	AllowedPrograms []string
 	Capabilities    *utils_capabilities.Set
+	Blueprints      *blueprints.Store
 }
 
 func NewPrograms(methods []string, playground string, sandbox string, allowed_programs []string) *Programs {
@@ -38,12 +40,28 @@ func NewProgramsWithCapabilities(
 	capabilities *utils_capabilities.Set,
 ) *Programs {
 
+	store, _ := blueprints.NewStore(playground)
+
+	return NewProgramsWithBlueprints(store, methods, playground, sandbox, allowed_programs, capabilities)
+
+}
+
+func NewProgramsWithBlueprints(
+	store *blueprints.Store,
+	methods []string,
+	playground string,
+	sandbox string,
+	allowed_programs []string,
+	capabilities *utils_capabilities.Set,
+) *Programs {
+
 	return &Programs{
 		Methods:         methods,
 		Playground:      playground,
 		Sandbox:         sandbox,
 		AllowedPrograms: allowed_programs,
 		Capabilities:    capabilities,
+		Blueprints:      store,
 	}
 
 }
@@ -374,7 +392,7 @@ func (tool *Programs) Stat(program string) (string, error) {
 
 func (tool *Programs) Define(arguments utils_chat.Arguments) (string, error) {
 
-	name, source, overwrite, err0 := parseDefineArguments(arguments)
+	name, source, overwrite, err0 := parseDefineArguments(tool, arguments)
 
 	if err0 == nil {
 

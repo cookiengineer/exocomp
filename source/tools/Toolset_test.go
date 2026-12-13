@@ -1,5 +1,6 @@
 package tools
 
+import "exocomp/blueprints"
 import "exocomp/schemas"
 import "exocomp/tools/agents"
 import "exocomp/tools/assets"
@@ -18,6 +19,7 @@ import "exocomp/tools/requirements"
 import "exocomp/tools/shell"
 import "exocomp/tools/skills"
 import "exocomp/tools/websites"
+import "exocomp/types"
 import "encoding/json"
 import "strings"
 import "testing"
@@ -67,18 +69,7 @@ func TestToolSchemas_DoNotMentionInternalState(t *testing.T) {
 func TestToolset_PreservesCamelCaseMethods(t *testing.T) {
 
 	playground := t.TempDir()
-	registered := Toolset(
-		playground,
-		playground,
-		"test-model",
-		nil,
-		false,
-		nil,
-		nil,
-		[]string{"findings.BindEvidence", "files.WriteSymbol"},
-		"tester",
-		nil,
-	)
+	registered := testToolset(playground, []string{"findings.BindEvidence", "files.WriteSymbol"})
 
 	found := make(map[string]bool)
 
@@ -103,18 +94,7 @@ func TestToolset_PreservesCamelCaseMethods(t *testing.T) {
 func TestToolset_RegistersHarnessesTool(t *testing.T) {
 
 	playground := t.TempDir()
-	registered := Toolset(
-		playground,
-		playground,
-		"test-model",
-		nil,
-		false,
-		nil,
-		nil,
-		[]string{"harnesses.Define", "harnesses.Get", "harnesses.List", "harnesses.Remove"},
-		"tester",
-		nil,
-	)
+	registered := testToolset(playground, []string{"harnesses.Define", "harnesses.Get", "harnesses.List", "harnesses.Remove"})
 
 	found := make(map[string]bool)
 
@@ -144,18 +124,7 @@ func TestToolset_RegistersStateTools(t *testing.T) {
 
 	playground := t.TempDir()
 
-	registered := Toolset(
-		playground,
-		playground,
-		"test-model",
-		nil,
-		false,
-		nil,
-		nil,
-		[]string{"assets.Add", "assets.Import", "browser.Open", "facts.Add", "findings.Import", "processes.Start"},
-		"tester",
-		nil,
-	)
+	registered := testToolset(playground, []string{"assets.Add", "assets.Import", "browser.Open", "facts.Add", "findings.Import", "processes.Start"})
 
 	names := make(map[string]bool)
 
@@ -190,5 +159,14 @@ func TestToolset_RegistersStateTools(t *testing.T) {
 	if names["processes"] == false {
 		t.Errorf("Expected processes tool to be registered")
 	}
+
+}
+
+func testToolset(playground string, methods []string) []types.Tool {
+
+	store, _ := blueprints.NewStore(playground)
+	harness := &types.Harness{AllowedTools: methods}
+
+	return Toolset(store, playground, playground, "test-model", nil, false, harness, "tester", nil)
 
 }

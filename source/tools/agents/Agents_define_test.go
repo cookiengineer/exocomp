@@ -1,7 +1,6 @@
 package agents
 
-import agents_roles "exocomp/agents"
-import "exocomp/harnesses"
+import "exocomp/blueprints"
 import "exocomp/types"
 import utils_capabilities "exocomp/utils/capabilities"
 import net_url "net/url"
@@ -19,7 +18,7 @@ func TestAgents_Define(t *testing.T) {
 	tool := NewAgents([]string{"Define"}, playground, sandbox, "test-model", url, false)
 
 	t.Cleanup(func() {
-		agents_roles.DeleteRole(role)
+		tool.Blueprints.RemoveAgent(role)
 	})
 
 	result, err0 := tool.Define(
@@ -41,7 +40,7 @@ func TestAgents_Define(t *testing.T) {
 		t.Errorf("Expected a define report, got %s", result)
 	}
 
-	agent := agents_roles.Roles[role]
+	agent := tool.Blueprints.Agent(role)
 
 	if agent == nil {
 		t.Fatalf("Expected role %q to be registered", role)
@@ -76,7 +75,7 @@ func TestAgents_DefineReloadsFromDisk(t *testing.T) {
 	tool := NewAgents([]string{"Define"}, playground, sandbox, "test-model", url, false)
 
 	t.Cleanup(func() {
-		agents_roles.DeleteRole(role)
+		tool.Blueprints.RemoveAgent(role)
 	})
 
 	_, err0 := tool.Define(role, "Test Reload", "reloadable profile", "coder", "test-model", "You are a reloadable worker.", 0.5, false)
@@ -85,19 +84,13 @@ func TestAgents_DefineReloadsFromDisk(t *testing.T) {
 		t.Fatalf("Expected %v to be nil", err0)
 	}
 
-	agents_roles.DeleteRole(role)
+	reloaded, err := blueprints.NewStore(playground)
 
-	if agents_roles.Roles[role] != nil {
-		t.Fatalf("Expected the role to be unregistered")
+	if err != nil {
+		t.Fatalf("Expected %v to be nil", err)
 	}
 
-	err1 := agents_roles.LoadPlayground(playground)
-
-	if err1 != nil {
-		t.Fatalf("Expected %v to be nil", err1)
-	}
-
-	agent := agents_roles.Roles[role]
+	agent := reloaded.Agent(role)
 
 	if agent == nil {
 		t.Fatalf("Expected the role to reload from disk")
@@ -131,7 +124,7 @@ func TestAgents_Remove(t *testing.T) {
 		t.Errorf("Expected a remove report, got %s", result)
 	}
 
-	if agents_roles.Roles[role] != nil {
+	if tool.Blueprints.Agent(role) != nil {
 		t.Errorf("Expected role %q to be removed", role)
 	}
 
@@ -226,6 +219,12 @@ func TestAgents_HireRequiresHarnessCapabilities(t *testing.T) {
 	role := "test-required-capabilities-worker"
 	url, _ := net_url.Parse("http://localhost:11434/v1")
 
+	store, err0 := blueprints.NewStore(playground)
+
+	if err0 != nil {
+		t.Fatalf("Expected %v to be nil", err0)
+	}
+
 	harness := &types.Harness{
 		Name:        harness_name,
 		Description: "test harness with required capabilities",
@@ -237,11 +236,9 @@ func TestAgents_HireRequiresHarnessCapabilities(t *testing.T) {
 		},
 	}
 
-	if harnesses.Set(harness_name, harness) == false {
-		t.Fatalf("Expected harness to be registered")
+	if err1 := store.DefineHarness(harness, false); err1 != nil {
+		t.Fatalf("Expected %v to be nil", err1)
 	}
-
-	harnesses.SetSource(harness_name, "runtime")
 
 	profile := &types.AgentProfile{
 		Name:        "Test Worker",
@@ -253,75 +250,20 @@ func TestAgents_HireRequiresHarnessCapabilities(t *testing.T) {
 		Temperature: 0.5,
 	}
 
-	agent, err0 := agents_roles.ResolveProfile(profile)
-
-	if err0 != nil {
-		t.Fatalf("Expected %v to be nil", err0)
-	}
-
-	if agents_roles.SetRole(role, agent) == false {
-		t.Fatalf("Expected role to be registered")
-	}
-
-	agents_roles.SetRoleSource(role, "runtime")
-
-	t.Cleanup(func() {
-		harnesses.Delete(harness_name)
-		agents_roles.DeleteRole(role)
-	})
-
-	tool := NewAgents([]string{"Hire"}, playground, sandbox, "test-model", url, false)
-
-	_, err1 := tool.Hire(role, "test task", ".")
-
-	if err1 == nil {
-		t.Fatalf("Expected a missing capability error")
-	}
-
-	if strings.Contains(err1.Error(), "requires capabilities") == false {
-		t.Errorf("Expected a required capabilities error, got %v", err1)
-	}
-
-}
-
-func TestMissingHarnessCapabilities(t *testing.T) {
-
-	harness := &types.Harness{
-		Name:        "test",
-		Description: "test harness",
-		AllowedTools: []string{
-			"agents.Quit",
-		},
-		RequiredCapabilities: []types.Capability{
-			{Type: types.CapabilityNetworkConnect, Scope: "example.com"},
-		},
-	}
-
-	missing, err0 := missingHarnessCapabilities(harness, utils_capabilities.NewSet())
-
-	if err0 != nil {
-		t.Fatalf("Expected %v to be nil", err0)
-	}
-
-	if len(missing) != 1 {
-		t.Fatalf("Expected one missing capability, got %d", len(missing))
-	}
-
-	set := utils_capabilities.NewSet()
-	err1 := set.Grant([]types.Capability{{Type: types.CapabilityNetworkConnect, Scope: "example.com"}})
-
-	if err1 != nil {
-		t.Fatalf("Expected %v to be nil", err1)
-	}
-
-	missing2, err2 := missingHarnessCapabilities(harness, set)
-
-	if err2 != nil {
+	if err2 := store.DefineAgent(profile, false); err2 != nil {
 		t.Fatalf("Expected %v to be nil", err2)
 	}
 
-	if len(missing2) != 0 {
-		t.Errorf("Expected no missing capabilities, got %d", len(missing2))
+	tool := NewAgentsWithBlueprints(store, []string{"Hire"}, playground, sandbox, "test-model", url, false, utils_capabilities.NewSet())
+
+	_, err3 := tool.Hire(role, "test task", ".")
+
+	if err3 == nil {
+		t.Fatalf("Expected a missing capability error")
+	}
+
+	if strings.Contains(err3.Error(), "requires capabilities") == false {
+		t.Errorf("Expected a required capabilities error, got %v", err3)
 	}
 
 }

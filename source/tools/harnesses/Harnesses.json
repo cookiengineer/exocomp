@@ -3,7 +3,7 @@
 		"type": "function",
 		"function": {
 			"name": "harnesses.Define",
-			"description": "Define a reusable worker harness: the tool, program and image surface, required capabilities, default sandbox and loop limits. Requires a harnesses.Define capability for the harness name, granted through humans.AskPermission. Built-in harnesses cannot be redefined. Model, system prompt and temperature belong to agents.Define, not to the harness.",
+			"description": "Define a reusable worker harness: the tool, program and image surface, required capabilities, default sandbox and loop limits. The surface must be a restriction of an existing built-in or project harness; the agent cannot invent a broader tool, program or image combination. Requires a harnesses.Define capability for the harness name, granted through humans.AskPermission. Built-in harnesses cannot be redefined. Model, system prompt and temperature belong to agents.Define, not to the harness.",
 			"parameters": {
 				"type": "object",
 				"properties": {

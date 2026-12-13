@@ -1,5 +1,6 @@
 package tools
 
+import "exocomp/blueprints"
 import "exocomp/tools/agents"
 import "exocomp/tools/assets"
 import "exocomp/tools/browser"
@@ -23,20 +24,31 @@ import net_url "net/url"
 import "strings"
 
 func Toolset(
+	store *blueprints.Store,
 	playground string,
 	sandbox string,
 	model string,
 	url *net_url.URL,
 	is_debug bool,
-	allowed_programs []string,
-	allowed_images []string,
-	allowed_tools []string,
+	harness *types.Harness,
 	agent_name string,
 	capabilities *utils_capabilities.Set,
 ) []types.Tool {
 
 	filtered_by_methods := make(map[string][]string, 0)
 	filtered_by_tool := make(map[string]types.Tool)
+
+	allowed_programs := make([]string, 0)
+	allowed_images := make([]string, 0)
+	allowed_tools := make([]string, 0)
+
+	if harness != nil {
+
+		allowed_programs = harness.AllowedPrograms
+		allowed_images = harness.AllowedImages
+		allowed_tools = harness.AllowedTools
+
+	}
 
 	for _, tool_name := range allowed_tools {
 
@@ -67,7 +79,7 @@ func Toolset(
 		switch tool_name {
 
 		case "agents":
-			tool = agents.NewAgentsWithCapabilities(allowed_methods, playground, sandbox, model, url, is_debug, capabilities)
+			tool = agents.NewAgentsWithBlueprints(store, allowed_methods, playground, sandbox, model, url, is_debug, capabilities)
 
 		case "assets":
 			tool = assets.NewAssets(allowed_methods, playground, sandbox)
@@ -94,7 +106,7 @@ func Toolset(
 			tool = findings.NewFindings(allowed_methods, playground, sandbox, agent_name)
 
 		case "harnesses":
-			tool = tools_harnesses.NewHarnessesWithCapabilities(allowed_methods, playground, sandbox, capabilities)
+			tool = tools_harnesses.NewHarnessesWithBlueprints(store, allowed_methods, playground, sandbox, capabilities)
 
 		case "humans":
 			tool = humans.NewHumansWithCapabilities(allowed_methods, playground, sandbox, agent_name, capabilities)
@@ -103,7 +115,7 @@ func Toolset(
 			tool = processes.NewProcesses(allowed_methods, playground, sandbox, allowed_programs, agent_name, capabilities)
 
 		case "programs":
-			tool = programs.NewProgramsWithCapabilities(allowed_methods, playground, sandbox, allowed_programs, capabilities)
+			tool = programs.NewProgramsWithBlueprints(store, allowed_methods, playground, sandbox, allowed_programs, capabilities)
 
 		case "requirements":
 			tool = requirements.NewRequirements(allowed_methods, playground, sandbox)

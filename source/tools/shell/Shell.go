@@ -2,6 +2,7 @@ package shell
 
 import "exocomp/schemas"
 import utils_capabilities "exocomp/utils/capabilities"
+import utils_env "exocomp/utils/env"
 import utils_sandbox "exocomp/utils/sandbox"
 import utils_shell "exocomp/utils/shell"
 import "context"
@@ -697,10 +698,10 @@ func (tool *Shell) Open(program string, arguments []string, workdir string, colu
 											if err4 == nil {
 
 												cmd.Dir = resolved_workdir
-												cmd.Env = utils_shell.SetEnv(cmd.Env, "TERM", "xterm-256color")
-												cmd.Env = utils_shell.SetEnv(cmd.Env, "PAGER", "cat")
-												cmd.Env = utils_shell.SetEnv(cmd.Env, "GIT_PAGER", "cat")
-												cmd.Env = utils_shell.SetEnv(cmd.Env, "SYSTEMD_PAGER", "cat")
+												cmd.Env = utils_env.Set(cmd.Env, "TERM", "xterm-256color")
+												cmd.Env = utils_env.Set(cmd.Env, "PAGER", "cat")
+												cmd.Env = utils_env.Set(cmd.Env, "GIT_PAGER", "cat")
+												cmd.Env = utils_env.Set(cmd.Env, "SYSTEMD_PAGER", "cat")
 
 												utils_shell.PrepareProcess(cmd)
 

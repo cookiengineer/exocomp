@@ -1,8 +1,7 @@
 package agents
 
 import agents_roles "exocomp/agents"
-import "exocomp/harnesses"
-import "exocomp/parsers/yaml"
+import "exocomp/blueprints"
 import "exocomp/schemas"
 import "exocomp/types"
 import utils_capabilities "exocomp/utils/capabilities"
@@ -10,7 +9,6 @@ import utils_chat "exocomp/utils/chat"
 import utils_cli "exocomp/utils/cli"
 import utils_findings "exocomp/utils/findings"
 import utils_fmt "exocomp/utils/fmt"
-import utils_fs "exocomp/utils/fs"
 import utils_rand "exocomp/utils/rand"
 import utils_sandbox "exocomp/utils/sandbox"
 import "bytes"
@@ -48,6 +46,7 @@ type Agents struct {
 	IdleTimeout    time.Duration
 	SummaryTimeout time.Duration
 	Capabilities   *utils_capabilities.Set
+	Blueprints     *blueprints.Store
 	OnQuit         func(report string, success bool)
 	OnSwitch       func(role string) (string, error)
 	readError      error
@@ -64,6 +63,16 @@ func NewAgents(methods []string, playground string, sandbox string, model string
 
 func NewAgentsWithCapabilities(methods []string, playground string, sandbox string, model string, url *net_url.URL, is_debug bool, capabilities *utils_capabilities.Set) *Agents {
 
+	store, err := blueprints.NewStore(playground)
+	agents := NewAgentsWithBlueprints(store, methods, playground, sandbox, model, url, is_debug, capabilities)
+	agents.readError = err
+
+	return agents
+
+}
+
+func NewAgentsWithBlueprints(store *blueprints.Store, methods []string, playground string, sandbox string, model string, url *net_url.URL, is_debug bool, capabilities *utils_capabilities.Set) *Agents {
+
 	agents := &Agents{
 		Methods:        methods,
 		Playground:     playground,
@@ -75,6 +84,7 @@ func NewAgentsWithCapabilities(methods []string, playground string, sandbox stri
 		IdleTimeout:    5 * time.Minute,
 		SummaryTimeout: 5 * time.Minute,
 		Capabilities:   capabilities,
+		Blueprints:     store,
 		OnQuit:         nil,
 		OnSwitch:       nil,
 		mutex:          &sync.Mutex{},
@@ -87,18 +97,12 @@ func NewAgentsWithCapabilities(methods []string, playground string, sandbox stri
 		agents.Capabilities = utils_capabilities.NewSet()
 	}
 
-	// NOTE: Load runtime harness definitions before agent profiles that reference them.
-	harness_error := harnesses.LoadPlayground(playground)
+	if agents.Blueprints == nil {
 
-	// NOTE: readAgents() allowed only at bootup time
-	agent_error := readAgents(agents)
+		store, err := blueprints.NewStore(playground)
+		agents.Blueprints = store
+		agents.readError = err
 
-	if harness_error != nil && agent_error != nil {
-		agents.readError = fmt.Errorf("agents.NewAgents: %s | %s", harness_error.Error(), agent_error.Error())
-	} else if harness_error != nil {
-		agents.readError = harness_error
-	} else if agent_error != nil {
-		agents.readError = agent_error
 	}
 
 	return agents
@@ -217,14 +221,14 @@ func (tool *Agents) Call(method string, arguments map[string]any) (string, error
 
 			}
 
-			if ok1 == true && agents_roles.IsCoordinatorRole(utils_fmt.FormatAgentRole(role)) == true {
+			if ok1 == true && agents_roles.IsCoordinatorRole(utils_fmt.FormatIdentifier(role)) == true {
 
 				return "", fmt.Errorf("agents.%s: %s", method, "Invalid parameter \"role\" is reserved for the main session.")
 
 			} else if ok1 == true && ok2 == true && ok3 == true {
 
 				return tool.Hire(
-					utils_fmt.FormatAgentRole(role),
+					utils_fmt.FormatIdentifier(role),
 					utils_fmt.FormatMultiLine(prompt),
 					sandbox,
 					capabilities...,
@@ -233,7 +237,7 @@ func (tool *Agents) Call(method string, arguments map[string]any) (string, error
 			} else if ok1 == true && ok2 == true && ok3 == false {
 
 				return tool.Hire(
-					utils_fmt.FormatAgentRole(role),
+					utils_fmt.FormatIdentifier(role),
 					utils_fmt.FormatMultiLine(prompt),
 					".",
 					capabilities...,
@@ -391,17 +395,21 @@ func (tool *Agents) Schemas() []schemas.Tool {
 
 				roles := make([]string, 0)
 
-				for role, _ := range agents_roles.Roles {
+				if tool.Blueprints != nil {
 
-					if schema.Function.Name == fmt.Sprintf("%s.%s", tool.Name(), "Hire") && agents_roles.IsCoordinatorRole(role) == true {
-						continue
+					for _, role := range tool.Blueprints.AgentNames() {
+
+						if schema.Function.Name == fmt.Sprintf("%s.%s", tool.Name(), "Hire") && agents_roles.IsCoordinatorRole(role) == true {
+							continue
+						}
+
+						if schema.Function.Name == fmt.Sprintf("%s.%s", tool.Name(), "Switch") && tool.Blueprints.IsBuiltinAgent(role) == false {
+							continue
+						}
+
+						roles = append(roles, role)
+
 					}
-
-					if schema.Function.Name == fmt.Sprintf("%s.%s", tool.Name(), "Switch") && agents_roles.IsBuiltinRole(role) == false {
-						continue
-					}
-
-					roles = append(roles, role)
 
 				}
 
@@ -440,7 +448,12 @@ func (tool *Agents) Schemas() []schemas.Tool {
 
 				if ok == true {
 
-					property.Enum = harnesses.Names()
+					if tool.Blueprints != nil {
+						property.Enum = tool.Blueprints.HarnessNames()
+					} else {
+						property.Enum = []string{}
+					}
+
 					schema.Function.Parameters.Properties["harness"] = property
 
 				}
@@ -817,23 +830,25 @@ func (tool *Agents) hireModel(role string) string {
 		}
 	}
 
-	if template, ok := agents_roles.Roles[role]; ok == true && template != nil {
-		return template.Model
-	} else {
-		return tool.Model
+	if tool.Blueprints != nil {
+		if template := tool.Blueprints.Agent(role); template != nil {
+			return template.Model
+		}
 	}
+
+	return tool.Model
 
 }
 
 func (tool *Agents) Hire(role string, prompt string, sandbox string, capabilities ...types.Capability) (string, error) {
 
-	template, ok_template := agents_roles.Roles[role]
+	template := tool.Blueprints.Agent(role)
 
 	if agents_roles.IsCoordinatorRole(role) == true {
 		return "", fmt.Errorf("agents.Hire: Role \"%s\" is reserved for the main session.", role)
-	} else if ok_template == true && template != nil && template.Harness != nil {
+	} else if template != nil && template.Harness != nil {
 		return tool.hire(role, prompt, sandbox, capabilities...)
-	} else if ok_template == true && template != nil {
+	} else if template != nil {
 		return "", fmt.Errorf("agents.Hire: Agent role \"%s\" has no harness.", role)
 	} else {
 		return "", fmt.Errorf("agents.Hire: Unknown agent role \"%s\".", role)
@@ -843,14 +858,21 @@ func (tool *Agents) Hire(role string, prompt string, sandbox string, capabilitie
 
 func (tool *Agents) hire(role string, prompt string, sandbox string, capabilities ...types.Capability) (string, error) {
 
-	template, ok_template := agents_roles.Roles[role]
+	template := tool.Blueprints.Agent(role)
 
-	if ok_template == false || template == nil || template.Harness == nil {
+	if template == nil || template.Harness == nil {
 		return "", fmt.Errorf("agents.Hire: Unknown agent role \"%s\".", role)
 	} else {
 
 		harness := template.Harness
-		missing, err_capabilities := missingHarnessCapabilities(harness, tool.Capabilities)
+
+		if tool.Blueprints.HarnessSource(harness.Name) == blueprints.SourceRuntime {
+			if err := tool.Blueprints.ValidateDelegation(harness); err != nil {
+				return "", fmt.Errorf("agents.Hire: %s", err.Error())
+			}
+		}
+
+		missing, err_capabilities := tool.Capabilities.Missing(harness.RequiredCapabilities)
 
 		if err_capabilities == nil {
 
@@ -878,191 +900,179 @@ func (tool *Agents) hire(role string, prompt string, sandbox string, capabilitie
 			sandbox = "."
 		}
 
-		normalized_capabilities := make([]types.Capability, 0, len(capabilities))
+		normalized_capabilities, err_capabilities2 := utils_capabilities.NormalizeCovered(tool.Capabilities, capabilities)
 
-		for _, capability := range capabilities {
+		if err_capabilities2 == nil {
 
-			normalized, err := utils_capabilities.Normalize(capability)
+			name := utils_rand.AgentName(role)
 
-			if err == nil {
+			tool.mutex.Lock()
+			_, ok := tool.contents[name]
+			tool.mutex.Unlock()
 
-				if tool.Capabilities != nil && tool.Capabilities.Covers(normalized) == true {
-					normalized_capabilities = append(normalized_capabilities, normalized)
-				} else {
-					return "", fmt.Errorf("agents.Hire: Capability \"%s\" is not granted to the lead.", normalized.Label())
-				}
+			if ok == false {
 
-			} else {
-				return "", fmt.Errorf("agents.Hire: %s", err.Error())
-			}
+				resolved, err0 := utils_sandbox.ResolvePath(tool.Sandbox, sandbox)
 
-		}
+				if err0 == nil {
 
-		name := utils_rand.AgentName(role)
+					stat, err1 := os.Stat(resolved)
 
-		tool.mutex.Lock()
-		_, ok := tool.contents[name]
-		tool.mutex.Unlock()
-
-		if ok == false {
-
-			resolved, err0 := utils_sandbox.ResolvePath(tool.Sandbox, sandbox)
-
-			if err0 == nil {
-
-				stat, err1 := os.Stat(resolved)
-
-				if err1 == nil && stat.IsDir() == true {
-					// Do Nothing
-				} else {
-					os.MkdirAll(resolved, 0755)
-				}
-
-				exe, err2 := utils_cli.FindAgentBinary()
-
-				if err2 == nil {
-
-					model := tool.hireModel(role)
-					resolved_url := ""
-
-					if tool.URL != nil {
-						resolved_url = tool.URL.String()
+					if err1 == nil && stat.IsDir() == true {
+						// Do Nothing
+					} else {
+						os.MkdirAll(resolved, 0755)
 					}
 
-					arguments := []string{
-						fmt.Sprintf("--name=\"%s\"", name),
-						fmt.Sprintf("--role=\"%s\"", role),
-						fmt.Sprintf("--harness=\"%s\"", harness.Name),
-						fmt.Sprintf("--model=\"%s\"", model),
-						fmt.Sprintf("--prompt=\"%s\"", prompt),
-						// --temperature set by agent role
-						fmt.Sprintf("--playground=\"%s\"", tool.Sandbox),
-						fmt.Sprintf("--sandbox=\"%s\"", resolved),
-						fmt.Sprintf("--url=\"%s\"", resolved_url),
-					}
+					exe, err2 := utils_cli.FindAgentBinary()
 
-					if tool.Debug == true {
-						arguments = append(arguments, "--debug")
-					}
+					if err2 == nil {
 
-					timeout := tool.Timeout
+						model := tool.hireModel(role)
+						resolved_url := ""
 
-					if harness.TimeoutSeconds > 0 {
-						timeout = time.Duration(harness.TimeoutSeconds) * time.Second
-					}
+						if tool.URL != nil {
+							resolved_url = tool.URL.String()
+						}
 
-					if timeout <= 0 {
-						timeout = 30 * time.Minute
-					}
+						arguments := []string{
+							fmt.Sprintf("--name=\"%s\"", name),
+							fmt.Sprintf("--role=\"%s\"", role),
+							fmt.Sprintf("--harness=\"%s\"", harness.Name),
+							fmt.Sprintf("--model=\"%s\"", model),
+							fmt.Sprintf("--prompt=\"%s\"", prompt),
+							// --temperature set by agent role
+							fmt.Sprintf("--playground=\"%s\"", tool.Sandbox),
+							fmt.Sprintf("--sandbox=\"%s\"", resolved),
+							fmt.Sprintf("--url=\"%s\"", resolved_url),
+						}
 
-					idle_timeout := tool.IdleTimeout
+						if tool.Debug == true {
+							arguments = append(arguments, "--debug")
+						}
 
-					if harness.IdleTimeoutSeconds > 0 {
-						idle_timeout = time.Duration(harness.IdleTimeoutSeconds) * time.Second
-					}
+						timeout := tool.Timeout
 
-					// NOTE: child's playground is parent's sandbox
-					ctx, cancel := context.WithTimeout(context.Background(), timeout)
-					cmd := exec.CommandContext(ctx, exe, arguments...)
-					cmd.Dir = resolved
-					cmd.Env = append(os.Environ(), "EXOCOMP_CAPABILITIES="+utils_capabilities.Encode(normalized_capabilities))
+						if harness.TimeoutSeconds > 0 {
+							timeout = time.Duration(harness.TimeoutSeconds) * time.Second
+						}
 
-					if tool.Debug == true {
-						cmd.Stderr = os.Stderr
-					}
+						if timeout <= 0 {
+							timeout = 30 * time.Minute
+						}
 
-					stdin_pipe, err3 := cmd.StdinPipe()
+						idle_timeout := tool.IdleTimeout
 
-					if err3 == nil {
+						if harness.IdleTimeoutSeconds > 0 {
+							idle_timeout = time.Duration(harness.IdleTimeoutSeconds) * time.Second
+						}
 
-						// XXX: Use this for debugging
-						// cmd.Stderr = os.Stderr
+						// NOTE: child's playground is parent's sandbox
+						ctx, cancel := context.WithTimeout(context.Background(), timeout)
+						cmd := exec.CommandContext(ctx, exe, arguments...)
+						cmd.Dir = resolved
+						cmd.Env = append(os.Environ(), "EXOCOMP_CAPABILITIES="+utils_capabilities.Encode(normalized_capabilities))
 
-						stdout_pipe, err4 := cmd.StdoutPipe()
+						if tool.Debug == true {
+							cmd.Stderr = os.Stderr
+						}
 
-						if err4 == nil {
+						stdin_pipe, err3 := cmd.StdinPipe()
 
-							err5 := cmd.Start()
+						if err3 == nil {
 
-							if err5 == nil {
+							// XXX: Use this for debugging
+							// cmd.Stderr = os.Stderr
 
-								agent := agents_roles.NewAgent(types.NewConfig(
-									name,
-									role,
-									model,
-									prompt,
-									0.0, // Don't change temperature
-									tool.Sandbox,
-									resolved,
-									tool.URL,
-									false,
-								))
+							stdout_pipe, err4 := cmd.StdoutPipe()
 
-								if tool.Debug == true {
-									// NOTE: exocomp-agent prints the first system message
-									agent.Messages = make([]*schemas.Message, 0)
+							if err4 == nil {
+
+								err5 := cmd.Start()
+
+								if err5 == nil {
+
+									agent := tool.Blueprints.NewAgent(types.NewConfig(
+										name,
+										role,
+										model,
+										prompt,
+										0.0, // Don't change temperature
+										tool.Sandbox,
+										resolved,
+										tool.URL,
+										false,
+									))
+
+									if tool.Debug == true {
+										// NOTE: exocomp-agent prints the first system message
+										agent.Messages = make([]*schemas.Message, 0)
+									}
+
+									process := &agentProcess{
+										cmd:          cmd,
+										cancel:       cancel,
+										done:         make(chan struct{}),
+										last_write:   time.Now(),
+										idle_timeout: idle_timeout,
+										stdin:        stdin_pipe,
+										write_mutex:  &sync.Mutex{},
+									}
+
+									tool.mutex.Lock()
+									tool.contents[name] = agent
+									tool.processes[name] = process
+									tool.mutex.Unlock()
+
+									// NOTE: Single reader goroutine owns the child stdout lifecycle. It
+									// reads unbounded lines, appends messages, and on EOF reaps the
+									// process and finalizes the agent status.
+									go readProcess(tool, name, process, stdout_pipe)
+
+									// NOTE: Liveness watchdog kills a child that stops producing output.
+									go watchProcess(tool, process)
+
+									sandbox_path, _ := utils_sandbox.SanitizePath(tool.Sandbox, resolved)
+
+									return fmt.Sprintf("agents.Hire: Agent \"%s\" hired to work in \"%s\" on:\n%s", name, sandbox_path, prompt), nil
+
+								} else {
+
+									stdin_pipe.Close()
+									cancel()
+									return "", fmt.Errorf("agents.Hire: Cannot start agent \"%s\".", name)
+
 								}
-
-								process := &agentProcess{
-									cmd:          cmd,
-									cancel:       cancel,
-									done:         make(chan struct{}),
-									last_write:   time.Now(),
-									idle_timeout: idle_timeout,
-									stdin:        stdin_pipe,
-									write_mutex:  &sync.Mutex{},
-								}
-
-								tool.mutex.Lock()
-								tool.contents[name] = agent
-								tool.processes[name] = process
-								tool.mutex.Unlock()
-
-								// NOTE: Single reader goroutine owns the child stdout lifecycle. It
-								// reads unbounded lines, appends messages, and on EOF reaps the
-								// process and finalizes the agent status.
-								go readProcess(tool, name, process, stdout_pipe)
-
-								// NOTE: Liveness watchdog kills a child that stops producing output.
-								go watchProcess(tool, process)
-
-								sandbox_path, _ := utils_sandbox.SanitizePath(tool.Sandbox, resolved)
-
-								return fmt.Sprintf("agents.Hire: Agent \"%s\" hired to work in \"%s\" on:\n%s", name, sandbox_path, prompt), nil
 
 							} else {
 
 								stdin_pipe.Close()
 								cancel()
-								return "", fmt.Errorf("agents.Hire: Cannot start agent \"%s\".", name)
+								return "", fmt.Errorf("agents.Hire: Cannot capture agent output for \"%s\".", name)
 
 							}
 
 						} else {
 
-							stdin_pipe.Close()
 							cancel()
-							return "", fmt.Errorf("agents.Hire: Cannot capture agent output for \"%s\".", name)
+							return "", fmt.Errorf("agents.Hire: Cannot capture agent input for \"%s\".", name)
 
 						}
 
 					} else {
-
-						cancel()
-						return "", fmt.Errorf("agents.Hire: Cannot capture agent input for \"%s\".", name)
-
+						return "", fmt.Errorf("agents.Hire: exocomp-agent is not installed.")
 					}
 
 				} else {
-					return "", fmt.Errorf("agents.Hire: exocomp-agent is not installed.")
+					return "", fmt.Errorf("agents.Hire: %s", err0.Error())
 				}
 
 			} else {
-				return "", fmt.Errorf("agents.Hire: %s", err0.Error())
+				return "", fmt.Errorf("agents.Hire: Generated agent name \"%s\" is already in use. Please retry agents.Hire.", name)
 			}
 
 		} else {
-			return "", fmt.Errorf("agents.Hire: Generated agent name \"%s\" is already in use. Please retry agents.Hire.", name)
+			return "", fmt.Errorf("agents.Hire: %s", err_capabilities2.Error())
 		}
 
 	}
@@ -1071,24 +1081,27 @@ func (tool *Agents) hire(role string, prompt string, sandbox string, capabilitie
 
 func (tool *Agents) Define(role string, name string, description string, harness_name string, model string, prompt string, temperature float64, is_overwrite bool) (string, error) {
 
-	source := agents_roles.GetRoleSource(role)
-	harness := harnesses.Get(harness_name)
-
-	if utils_fmt.FormatAgentRole(role) != role || role == "" {
+	if tool.Blueprints == nil {
+		return "", fmt.Errorf("agents.Define: Blueprint store is not available.")
+	} else if utils_fmt.FormatIdentifier(role) != role || role == "" {
 		return "", fmt.Errorf("agents.Define: Invalid parameter \"role\" contains invalid characters.")
 	} else if agents_roles.IsCoordinatorRole(role) == true {
 		return "", fmt.Errorf("agents.Define: Role \"%s\" is reserved for the main session.", role)
-	} else if agents_roles.IsBuiltinRole(role) == true {
+	} else if tool.Blueprints.IsBuiltinAgent(role) == true {
 		return "", fmt.Errorf("agents.Define: Built-in role \"%s\" cannot be redefined.", role)
-	} else if source != "" && source != "runtime" {
+	} else if source := tool.Blueprints.AgentSource(role); source != "" && source != blueprints.SourceRuntime {
 		return "", fmt.Errorf("agents.Define: Role \"%s\" is defined by the project and cannot be redefined.", role)
-	} else if source == "runtime" && is_overwrite == false {
+	} else if source := tool.Blueprints.AgentSource(role); source == blueprints.SourceRuntime && is_overwrite == false {
 		return "", fmt.Errorf("agents.Define: Role \"%s\" already exists. Use overwrite=true to replace it.", role)
-	} else if harness == nil {
+	} else if harness := tool.Blueprints.Harness(harness_name); harness == nil {
 		return "", fmt.Errorf("agents.Define: Unknown harness \"%s\".", harness_name)
-	} else if message := harnessWorkerError(harness); message != "" {
+	} else if message := harnessWorkerError(tool.Blueprints.Harness(harness_name)); message != "" {
 		return "", fmt.Errorf("agents.Define: %s", message)
+	} else if tool.Blueprints.HarnessSource(harness_name) == blueprints.SourceRuntime && tool.Blueprints.ValidateDelegation(tool.Blueprints.Harness(harness_name)) != nil {
+		return "", fmt.Errorf("agents.Define: Harness \"%s\" is not a restriction of any built-in or project harness.", harness_name)
 	} else {
+
+		harness := tool.Blueprints.Harness(harness_name)
 
 		if strings.TrimSpace(name) == "" {
 			name = utils_fmt.FormatAgentName(strings.ReplaceAll(role, "-", " "))
@@ -1104,44 +1117,10 @@ func (tool *Agents) Define(role string, name string, description string, harness
 			Temperature: temperature,
 		}
 
-		agent, err0 := agents_roles.ResolveProfile(profile)
+		err0 := tool.Blueprints.DefineAgent(profile, is_overwrite)
 
 		if err0 == nil {
-
-			data, err1 := yaml.Marshal(*profile)
-
-			if err1 == nil {
-
-				relative := fmt.Sprintf(".exocomp/agents/%s.yaml", role)
-				path, err2 := utils_sandbox.ResolvePath(tool.Playground, relative)
-
-				if err2 == nil {
-
-					err3 := utils_fs.WriteFileAtomic(path, data, 0600)
-
-					if err3 == nil {
-
-						if agents_roles.SetRole(role, agent) == false {
-							return "", fmt.Errorf("agents.Define: Cannot register role \"%s\".", role)
-						} else {
-
-							agents_roles.SetRoleSource(role, "runtime")
-							return fmt.Sprintf("agents.Define: Agent role \"%s\" defined with harness \"%s\".", role, harness.Name), nil
-
-						}
-
-					} else {
-						return "", fmt.Errorf("agents.Define: Cannot write agent definition.")
-					}
-
-				} else {
-					return "", fmt.Errorf("agents.Define: %s", err2.Error())
-				}
-
-			} else {
-				return "", fmt.Errorf("agents.Define: Cannot encode agent definition.")
-			}
-
+			return fmt.Sprintf("agents.Define: Agent role \"%s\" defined with harness \"%s\".", role, harness.Name), nil
 		} else {
 			return "", fmt.Errorf("agents.Define: %s", err0.Error())
 		}
@@ -1152,38 +1131,18 @@ func (tool *Agents) Define(role string, name string, description string, harness
 
 func (tool *Agents) Remove(role string) (string, error) {
 
-	if utils_fmt.FormatAgentRole(role) != role || role == "" {
+	if tool.Blueprints == nil {
+		return "", fmt.Errorf("agents.Remove: Blueprint store is not available.")
+	} else if utils_fmt.FormatIdentifier(role) != role || role == "" {
 		return "", fmt.Errorf("agents.Remove: Invalid parameter \"role\" contains invalid characters.")
 	} else if agents_roles.IsCoordinatorRole(role) == true {
 		return "", fmt.Errorf("agents.Remove: Role \"%s\" is reserved for the main session.", role)
-	} else if agents_roles.IsBuiltinRole(role) == true {
+	} else if tool.Blueprints.IsBuiltinAgent(role) == true {
 		return "", fmt.Errorf("agents.Remove: Built-in role \"%s\" cannot be removed.", role)
-	} else if agents_roles.GetRoleSource(role) != "runtime" {
-		return "", fmt.Errorf("agents.Remove: Role \"%s\" is not a runtime-defined role.", role)
+	} else if err := tool.Blueprints.RemoveAgent(role); err == nil {
+		return fmt.Sprintf("agents.Remove: Agent role \"%s\" removed.", role), nil
 	} else {
-
-		path, err0 := utils_sandbox.ResolvePath(tool.Playground, fmt.Sprintf(".exocomp/agents/%s.yaml", role))
-
-		if err0 == nil {
-
-			err1 := os.Remove(path)
-
-			if err1 == nil || os.IsNotExist(err1) == true {
-
-				if agents_roles.DeleteRole(role) == true {
-					return fmt.Sprintf("agents.Remove: Agent role \"%s\" removed.", role), nil
-				} else {
-					return "", fmt.Errorf("agents.Remove: Cannot remove role \"%s\".", role)
-				}
-
-			} else {
-				return "", fmt.Errorf("agents.Remove: Cannot remove role \"%s\".", role)
-			}
-
-		} else {
-			return "", fmt.Errorf("agents.Remove: %s", err0.Error())
-		}
-
+		return "", fmt.Errorf("agents.Remove: %s", err.Error())
 	}
 
 }
@@ -1263,17 +1222,23 @@ func (tool *Agents) Roles() (string, error) {
 
 	lines := make([]string, 0)
 
-	for _, template := range agents_roles.Roles {
+	if tool.Blueprints != nil {
 
-		if agents_roles.IsCoordinatorRole(template.Role) == false {
+		for _, role := range tool.Blueprints.AgentNames() {
 
-			harness := ""
+			template := tool.Blueprints.Agent(role)
 
-			if template.Harness != nil {
-				harness = template.Harness.Name
+			if template != nil && agents_roles.IsCoordinatorRole(template.Role) == false {
+
+				harness := ""
+
+				if template.Harness != nil {
+					harness = template.Harness.Name
+				}
+
+				lines = append(lines, fmt.Sprintf("- Role: \"%s\", Harness: %s, Description: %s", template.Role, harness, template.Description))
+
 			}
-
-			lines = append(lines, fmt.Sprintf("- Role: \"%s\", Harness: %s, Description: %s", template.Role, harness, template.Description))
 
 		}
 
@@ -1589,11 +1554,9 @@ func (tool *Agents) summarizeMessages(prompt string) (string, error) {
 
 func (tool *Agents) Switch(role string) (string, error) {
 
-	role = utils_fmt.FormatAgentRole(role)
+	role = utils_fmt.FormatIdentifier(role)
 
-	template, ok := agents_roles.Roles[role]
-
-	if ok == true && template != nil && agents_roles.IsBuiltinRole(role) == true {
+	if tool.Blueprints != nil && tool.Blueprints.Agent(role) != nil && tool.Blueprints.IsBuiltinAgent(role) == true {
 
 		if tool.OnSwitch != nil {
 			return tool.OnSwitch(role)
@@ -1601,7 +1564,7 @@ func (tool *Agents) Switch(role string) (string, error) {
 			return "", fmt.Errorf("agents.Switch: Agent profiles can only be switched in the main session.")
 		}
 
-	} else if ok == true && template != nil {
+	} else if tool.Blueprints != nil && tool.Blueprints.Agent(role) != nil {
 		return "", fmt.Errorf("agents.Switch: Role \"%s\" is hire-only and cannot be switched.", role)
 	} else {
 		return "", fmt.Errorf("agents.Switch: Unknown agent role \"%s\".", role)

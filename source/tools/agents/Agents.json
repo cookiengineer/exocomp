@@ -306,7 +306,7 @@
 		"type": "function",
 		"function": {
 			"name": "agents.Define",
-			"description": "Define a runtime worker role profile that references an existing harness. The profile sets the agent model, system prompt and temperature; it cannot change the harness tool surface. Use humans.AskPermission and harnesses.Define first when a new tool surface is needed.",
+			"description": "Define a runtime worker role profile that references an existing harness. The profile sets the agent model, system prompt and temperature; it cannot change the harness tool surface. Runtime harnesses must already be restrictions of a built-in or project harness. Use humans.AskPermission and harnesses.Define first when a new restricted surface is needed.",
 			"parameters": {
 				"type": "object",
 				"properties": {

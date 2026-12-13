@@ -1,6 +1,6 @@
 package harnesses
 
-import harness_registry "exocomp/harnesses"
+import "exocomp/blueprints"
 import "exocomp/types"
 import utils_capabilities "exocomp/utils/capabilities"
 import "os"
@@ -8,7 +8,7 @@ import "path/filepath"
 import "strings"
 import "testing"
 
-func newTestHarnesses(t *testing.T, playground string, capability_name string) *Harnesses {
+func newTestHarnesses(t *testing.T, playground string, capability_name string) (*Harnesses, *blueprints.Store) {
 
 	t.Helper()
 
@@ -22,19 +22,26 @@ func newTestHarnesses(t *testing.T, playground string, capability_name string) *
 		}
 	}
 
-	return NewHarnessesWithCapabilities(
+	store, err := blueprints.NewStore(playground)
+
+	if err != nil {
+		t.Fatalf("Expected %v to be nil", err)
+	}
+
+	return NewHarnessesWithBlueprints(
+		store,
 		[]string{"Define", "List", "Get", "Remove"},
 		playground,
 		playground,
 		set,
-	)
+	), store
 
 }
 
 func TestHarnesses_DefineRequiresCapability(t *testing.T) {
 
 	playground := t.TempDir()
-	tool := newTestHarnesses(t, playground, "")
+	tool, _ := newTestHarnesses(t, playground, "")
 
 	_, err := tool.Define("test-no-capability", "test harness", []string{"agents.Quit"}, nil, nil, nil, "", 0, 0, false)
 
@@ -52,19 +59,15 @@ func TestHarnesses_DefineListGetRemove(t *testing.T) {
 
 	playground := t.TempDir()
 	name := "test-recon"
-	tool := newTestHarnesses(t, playground, name)
-
-	t.Cleanup(func() {
-		harness_registry.Delete(name)
-	})
+	tool, store := newTestHarnesses(t, playground, name)
 
 	result, err0 := tool.Define(
 		name,
 		"read-only reconnaissance",
 		[]string{"agents.Quit", "files.Read"},
-		[]string{"httpx"},
+		[]string{"go"},
 		nil,
-		[]types.Capability{{Type: types.CapabilityNetworkConnect, Scope: "Example.COM"}},
+		nil,
 		"./work/recon",
 		1800,
 		300,
@@ -79,7 +82,7 @@ func TestHarnesses_DefineListGetRemove(t *testing.T) {
 		t.Errorf("Expected a define report, got %s", result)
 	}
 
-	harness := harness_registry.Get(name)
+	harness := store.Harness(name)
 
 	if harness == nil {
 		t.Fatalf("Expected harness %q to be registered", name)
@@ -87,10 +90,6 @@ func TestHarnesses_DefineListGetRemove(t *testing.T) {
 
 	if harness.DefaultSandbox != "./work/recon" {
 		t.Errorf("Expected default sandbox %q, got %q", "./work/recon", harness.DefaultSandbox)
-	}
-
-	if len(harness.RequiredCapabilities) != 1 || harness.RequiredCapabilities[0].Scope != "example.com" {
-		t.Errorf("Expected normalized network capability")
 	}
 
 	path := filepath.Join(playground, ".exocomp", "harnesses", name+".yaml")
@@ -123,7 +122,7 @@ func TestHarnesses_DefineListGetRemove(t *testing.T) {
 		t.Errorf("Expected a remove report, got %s", remove)
 	}
 
-	if harness_registry.Get(name) != nil {
+	if store.Harness(name) != nil {
 		t.Errorf("Expected harness %q to be removed", name)
 	}
 
@@ -133,11 +132,7 @@ func TestHarnesses_DefineReloadsFromDisk(t *testing.T) {
 
 	playground := t.TempDir()
 	name := "test-reload"
-	tool := newTestHarnesses(t, playground, name)
-
-	t.Cleanup(func() {
-		harness_registry.Delete(name)
-	})
+	tool, store := newTestHarnesses(t, playground, name)
 
 	_, err0 := tool.Define(name, "reloadable harness", []string{"agents.Quit"}, nil, nil, nil, "", 0, 0, false)
 
@@ -145,24 +140,20 @@ func TestHarnesses_DefineReloadsFromDisk(t *testing.T) {
 		t.Fatalf("Expected %v to be nil", err0)
 	}
 
-	harness_registry.Delete(name)
-
-	if harness_registry.Get(name) != nil {
-		t.Fatalf("Expected the harness to be unregistered")
-	}
-
-	err1 := harness_registry.LoadPlayground(playground)
+	reloaded, err1 := blueprints.NewStore(playground)
 
 	if err1 != nil {
 		t.Fatalf("Expected %v to be nil", err1)
 	}
 
-	harness := harness_registry.Get(name)
+	harness := reloaded.Harness(name)
 
 	if harness == nil {
 		t.Fatalf("Expected the harness to reload from disk")
 	} else if harness.Description != "reloadable harness" {
 		t.Errorf("Expected description %q, got %q", "reloadable harness", harness.Description)
+	} else if store.Harness(name) == nil {
+		t.Errorf("Expected the original store to keep the harness")
 	}
 
 }
@@ -171,7 +162,7 @@ func TestHarnesses_DefineRejectsCoordinatorTools(t *testing.T) {
 
 	playground := t.TempDir()
 	name := "test-coordinator"
-	tool := newTestHarnesses(t, playground, name)
+	tool, _ := newTestHarnesses(t, playground, name)
 
 	_, err := tool.Define(name, "test harness", []string{"agents.Hire", "agents.Quit"}, nil, nil, nil, "", 0, 0, false)
 
@@ -189,7 +180,7 @@ func TestHarnesses_DefineRequiresQuit(t *testing.T) {
 
 	playground := t.TempDir()
 	name := "test-requires-quit"
-	tool := newTestHarnesses(t, playground, name)
+	tool, _ := newTestHarnesses(t, playground, name)
 
 	_, err := tool.Define(name, "test harness", []string{"files.Read"}, nil, nil, nil, "", 0, 0, false)
 
@@ -206,7 +197,7 @@ func TestHarnesses_DefineRequiresQuit(t *testing.T) {
 func TestHarnesses_DefineRejectsBuiltin(t *testing.T) {
 
 	playground := t.TempDir()
-	tool := newTestHarnesses(t, playground, "coder")
+	tool, _ := newTestHarnesses(t, playground, "coder")
 
 	_, err := tool.Define("coder", "override", []string{"agents.Quit"}, nil, nil, nil, "", 0, 0, false)
 
@@ -220,7 +211,7 @@ func TestHarnesses_DefineRejectsEscapingSandbox(t *testing.T) {
 
 	playground := t.TempDir()
 	name := "test-escaping-sandbox"
-	tool := newTestHarnesses(t, playground, name)
+	tool, _ := newTestHarnesses(t, playground, name)
 
 	_, err := tool.Define(name, "test harness", []string{"agents.Quit"}, nil, nil, nil, "../escape", 0, 0, false)
 
@@ -234,11 +225,7 @@ func TestHarnesses_DefineOverwrite(t *testing.T) {
 
 	playground := t.TempDir()
 	name := "test-overwrite"
-	tool := newTestHarnesses(t, playground, name)
-
-	t.Cleanup(func() {
-		harness_registry.Delete(name)
-	})
+	tool, store := newTestHarnesses(t, playground, name)
 
 	_, err0 := tool.Define(name, "first", []string{"agents.Quit"}, nil, nil, nil, "", 0, 0, false)
 
@@ -258,8 +245,99 @@ func TestHarnesses_DefineOverwrite(t *testing.T) {
 		t.Fatalf("Expected %v to be nil", err2)
 	}
 
-	if harness_registry.Get(name).Description != "second" {
+	if store.Harness(name).Description != "second" {
 		t.Errorf("Expected the harness to be overwritten")
+	}
+
+}
+
+func TestHarnesses_DefineAllowsTrustedRestriction(t *testing.T) {
+
+	playground := t.TempDir()
+	name := "test-coder-restriction"
+	tool, store := newTestHarnesses(t, playground, name)
+
+	_, err := tool.Define(
+		name,
+		"restricted coder",
+		[]string{"agents.Quit", "files.Write", "programs.Execute"},
+		[]string{"go"},
+		nil,
+		nil,
+		"",
+		0,
+		0,
+		false,
+	)
+
+	if err != nil {
+		t.Fatalf("Expected %v to be nil", err)
+	}
+
+	if store.Harness(name) == nil {
+		t.Errorf("Expected the harness to be registered")
+	}
+
+}
+
+func TestHarnesses_DefineRejectsUntrustedCombination(t *testing.T) {
+
+	playground := t.TempDir()
+	name := "test-untrusted-combination"
+	tool, store := newTestHarnesses(t, playground, name)
+
+	_, err := tool.Define(
+		name,
+		"combined surfaces",
+		[]string{"agents.Quit", "containers.Create", "websites.Fetch"},
+		[]string{"podman"},
+		nil,
+		nil,
+		"",
+		0,
+		0,
+		false,
+	)
+
+	if err == nil {
+		t.Fatalf("Expected a delegation error")
+	}
+
+	if strings.Contains(err.Error(), "not a restriction") == false {
+		t.Errorf("Expected a delegation error, got %v", err)
+	}
+
+	if store.Harness(name) != nil {
+		t.Errorf("Expected the harness not to be registered")
+	}
+
+}
+
+func TestHarnesses_DefineRejectsMissingRequiredCapability(t *testing.T) {
+
+	playground := t.TempDir()
+	name := "test-missing-required-capability"
+	tool, _ := newTestHarnesses(t, playground, name)
+
+	_, err := tool.Define(
+		name,
+		"requires network",
+		[]string{"agents.Quit", "files.Read"},
+		nil,
+		nil,
+		[]types.Capability{{Type: types.CapabilityNetworkConnect, Scope: "example.com"}},
+		"",
+		0,
+		0,
+		false,
+	)
+
+	if err == nil {
+		t.Fatalf("Expected a missing capability error")
+	}
+
+	if strings.Contains(err.Error(), "Missing capability") == false {
+		t.Errorf("Expected a missing capability error, got %v", err)
 	}
 
 }
