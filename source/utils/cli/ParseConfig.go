@@ -53,13 +53,13 @@ func ParseConfig(arguments []string) *types.Config {
 
 				case "role":
 
-					if utils_fmt.FormatAgentRole(flag[1]) == flag[1] {
+					if utils_fmt.FormatIdentifier(flag[1]) == flag[1] {
 						role = flag[1]
 					}
 
 				case "harness":
 
-					if utils_fmt.FormatHarnessName(flag[1]) == flag[1] {
+					if utils_fmt.FormatIdentifier(flag[1]) == flag[1] {
 						harness = flag[1]
 					}
 
