@@ -2,6 +2,7 @@ package engine
 
 import "exocomp/adapters"
 import "exocomp/agents"
+import "exocomp/blueprints"
 import "exocomp/schemas"
 import "exocomp/tools"
 import tools_agents "exocomp/tools/agents"
@@ -23,6 +24,7 @@ type Session struct {
 	Agent        *types.Agent             `json:"agent"`
 	Config       *types.Config            `json:"config"`
 	Console      *types.Console           `json:"console"`
+	Blueprints   *blueprints.Store        `json:"-"`
 	Capabilities *utils_capabilities.Set  `json:"-"`
 	Recovery     *Recovery                `json:"-"`
 	Waiting      bool                     `json:"waiting"`
@@ -40,10 +42,13 @@ func NewSession(agent *types.Agent, config *types.Config) *Session {
 		Timeout: utils_chat.RetryRequestTimeout,
 	}
 
+	store, _ := blueprints.NewStore(config.Playground)
+
 	session := &Session{
 		Agent:        agent,
 		Config:       config,
 		Console:      types.NewConsole(nil, nil, 0),
+		Blueprints:   store,
 		Capabilities: utils_capabilities.NewSet(),
 		Recovery:     NewRecovery(config.Playground),
 		Waiting:      false,
@@ -226,15 +231,21 @@ func (session *Session) InstallTools() {
 
 		if session.Agent.HasTools() == true {
 
+			if session.Blueprints == nil {
+
+				store, _ := blueprints.NewStore(session.Config.Playground)
+				session.Blueprints = store
+
+			}
+
 			toolset = tools.Toolset(
+				session.Blueprints,
 				session.Config.Playground,
 				session.Config.Sandbox,
 				session.Config.Model,
 				session.Config.URL,
 				session.Config.Debug,
-				session.Agent.AllowedPrograms,
-				session.Agent.AllowedImages,
-				session.Agent.AllowedTools,
+				session.Agent.Harness,
 				session.Agent.Name,
 				session.Capabilities,
 			)
@@ -1328,7 +1339,7 @@ func (session *Session) SwitchRole(role string) (string, error) {
 
 					}
 
-					new_agent := agents.NewAgent(&config)
+					new_agent := session.Blueprints.NewAgent(&config)
 
 					if new_agent != nil {
 

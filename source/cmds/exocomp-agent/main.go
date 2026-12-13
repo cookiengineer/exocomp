@@ -1,7 +1,7 @@
 package main
 
 import "exocomp/actions"
-import "exocomp/agents"
+import "exocomp/blueprints"
 import ui_jsonl "exocomp/ui/jsonl"
 import utils_cli "exocomp/utils/cli"
 import "fmt"
@@ -38,7 +38,8 @@ func main() {
 
 		if config != nil {
 
-			agent := agents.NewAgent(config)
+			store, _ := blueprints.NewStore(config.Playground)
+			agent := store.NewAgent(config)
 
 			if agent != nil {
 

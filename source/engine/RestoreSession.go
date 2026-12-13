@@ -1,5 +1,6 @@
 package engine
 
+import "exocomp/blueprints"
 import "exocomp/types"
 import utils_chat "exocomp/utils/chat"
 import net_http "net/http"
@@ -57,6 +58,13 @@ func RestoreSession(playground string, backup Session, config *types.Config) *Se
 
 	if session.Agent != nil && session.Config != nil {
 		session.Agent.Sandbox = session.Config.Sandbox
+	}
+
+	if session.Config != nil {
+
+		store, _ := blueprints.NewStore(session.Config.Playground)
+		session.Blueprints = store
+
 	}
 
 	return session

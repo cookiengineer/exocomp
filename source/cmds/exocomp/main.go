@@ -1,7 +1,7 @@
 package main
 
 import "exocomp/actions"
-import "exocomp/agents"
+import "exocomp/blueprints"
 import "exocomp/types"
 import ui_tty "exocomp/ui/tty"
 import utils_cli "exocomp/utils/cli"
@@ -42,7 +42,8 @@ func main() {
 
 	if mode != "" && config != nil {
 
-		agent := agents.NewAgent(config)
+		store, _ := blueprints.NewStore(config.Playground)
+		agent := store.NewAgent(config)
 
 		if agent != nil {
 

@@ -43,7 +43,7 @@ func ParseAgent(data []byte) (*Agent, error) {
 		err := yaml.Unmarshal(data, &profile)
 
 		if err == nil && profile.Harness == "" {
-			return newLegacyAgent(&profile), nil
+			return NewAgentFromProfile(&profile, nil), nil
 		} else if err == nil {
 			return nil, fmt.Errorf("types.Agent.ParseAgent: Harness profiles must be loaded through ParseAgentProfile.")
 		} else {
@@ -113,7 +113,7 @@ func (agent *Agent) Validate() error {
 		return fmt.Errorf("types.Agent.Validate: Agent description contains invalid characters.")
 	} else if strings.TrimSpace(agent.Role) == "" {
 		return fmt.Errorf("types.Agent.Validate: Agent role must not be empty.")
-	} else if utils_fmt.FormatAgentRole(agent.Role) != agent.Role {
+	} else if utils_fmt.FormatIdentifier(agent.Role) != agent.Role {
 		return fmt.Errorf("types.Agent.Validate: Agent role %q contains invalid characters.", agent.Role)
 	} else if strings.TrimSpace(agent.Model) == "" {
 		return fmt.Errorf("types.Agent.Validate: Agent model must not be empty.")
@@ -292,18 +292,16 @@ func (agent *Agent) UnmarshalJSON(data []byte) error {
 
 }
 
-func newLegacyAgent(profile *AgentProfile) *Agent {
+// NewAgentFromProfile builds an agent from an agent profile and its resolved
+// harness. A nil harness synthesizes the legacy inline harness.
+func NewAgentFromProfile(profile *AgentProfile, harness *Harness) *Agent {
 
 	if profile == nil {
 		return nil
 	} else {
 
-		harness := &Harness{
-			Name:            profile.Role,
-			Description:     profile.Description,
-			AllowedTools:    append([]string(nil), profile.AllowedTools...),
-			AllowedPrograms: append([]string(nil), profile.AllowedPrograms...),
-			AllowedImages:   append([]string(nil), profile.AllowedImages...),
+		if harness == nil {
+			harness = NewHarnessFromProfile(profile)
 		}
 
 		return &Agent{

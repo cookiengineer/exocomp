@@ -1,6 +1,6 @@
 package capabilities
 
-import "exocomp/types"
+import utils_fs "exocomp/utils/fs"
 import "fmt"
 import "path/filepath"
 import "strings"
@@ -14,7 +14,7 @@ func normalizeProgramSource(scope string) (string, error) {
 
 	if cleaned == "" || cleaned == "." {
 		return "", fmt.Errorf("capabilities.Normalize: Invalid scope: Source path is empty.")
-	} else if types.IsSandboxRelativePath(cleaned) == false {
+	} else if utils_fs.IsSandboxRelativePath(cleaned) == false {
 		return "", fmt.Errorf("capabilities.Normalize: Invalid scope \"%s\": Source path must stay inside the sandbox.", scope)
 	} else {
 		return cleaned, nil

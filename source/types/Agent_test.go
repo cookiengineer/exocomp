@@ -118,7 +118,7 @@ allowed-tools:
 		t.Fatalf("Expected %v to be nil", err)
 	}
 
-	agent := newLegacyAgent(profile)
+	agent := NewAgentFromProfile(profile, nil)
 
 	if agent == nil {
 		t.Fatalf("Expected agent to be not nil")

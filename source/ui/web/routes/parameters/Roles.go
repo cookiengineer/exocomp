@@ -1,6 +1,5 @@
 package parameters
 
-import "exocomp/agents"
 import "exocomp/engine"
 import "exocomp/ui/web/handlers"
 import "encoding/json"
@@ -14,8 +13,8 @@ func Roles(session *engine.Session, request *http.Request, response http.Respons
 
 		options := make([]string, 0)
 
-		for role, _ := range agents.Roles {
-			options = append(options, role)
+		if session.Blueprints != nil {
+			options = session.Blueprints.AgentNames()
 		}
 
 		sort.Strings(options)

@@ -18,6 +18,26 @@ type Harness struct {
 	IdleTimeoutSeconds   int          `json:"idle_timeout_seconds" yaml:"idle-timeout-seconds"`
 }
 
+// NewHarnessFromProfile builds the legacy inline harness for an agent profile.
+// Profiles with a harness name are resolved through the blueprint store.
+func NewHarnessFromProfile(profile *AgentProfile) *Harness {
+
+	if profile == nil {
+		return nil
+	} else {
+
+		return &Harness{
+			Name:            profile.Role,
+			Description:     profile.Description,
+			AllowedTools:    append([]string(nil), profile.AllowedTools...),
+			AllowedPrograms: append([]string(nil), profile.AllowedPrograms...),
+			AllowedImages:   append([]string(nil), profile.AllowedImages...),
+		}
+
+	}
+
+}
+
 func (harness *Harness) Clone() *Harness {
 
 	if harness == nil {
@@ -75,7 +95,7 @@ func (harness *Harness) Validate() error {
 		return fmt.Errorf("types.Harness.Validate: Harness is nil.")
 	} else if strings.TrimSpace(harness.Name) == "" {
 		return fmt.Errorf("types.Harness.Validate: Harness name must not be empty.")
-	} else if utils_fmt.FormatHarnessName(harness.Name) != harness.Name {
+	} else if utils_fmt.FormatIdentifier(harness.Name) != harness.Name {
 		return fmt.Errorf("types.Harness.Validate: Harness name %q contains invalid characters.", harness.Name)
 	} else if strings.TrimSpace(harness.Description) == "" {
 		return fmt.Errorf("types.Harness.Validate: Harness description must not be empty.")

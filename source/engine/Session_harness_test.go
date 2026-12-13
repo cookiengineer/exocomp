@@ -1,7 +1,6 @@
 package engine
 
-import agents_roles "exocomp/agents"
-import "exocomp/harnesses"
+import "exocomp/blueprints"
 import "exocomp/types"
 import net_url "net/url"
 import "testing"
@@ -13,7 +12,13 @@ func TestSession_DefineHarnessAndAgent(t *testing.T) {
 	role := "test-session-worker"
 	url, _ := net_url.Parse("http://localhost:11434/v1")
 	config := types.NewConfig("Test Lead", "software-lead", "test-model", "", 0.0, playground, playground, url, false)
-	agent := agents_roles.NewAgent(config)
+	store, err := blueprints.NewStore(playground)
+
+	if err != nil {
+		t.Fatalf("Expected %v to be nil", err)
+	}
+
+	agent := store.NewAgent(config)
 
 	if agent == nil {
 		t.Fatalf("Expected agent to be not nil")
@@ -28,11 +33,6 @@ func TestSession_DefineHarnessAndAgent(t *testing.T) {
 
 	session.InstallTools()
 
-	t.Cleanup(func() {
-		harnesses.Delete(harness_name)
-		agents_roles.DeleteRole(role)
-	})
-
 	err1 := session.CallTool("call_1", "harnesses", "Define", map[string]any{
 		"name":          harness_name,
 		"description":   "test session harness",
@@ -43,7 +43,7 @@ func TestSession_DefineHarnessAndAgent(t *testing.T) {
 		t.Fatalf("Expected %v to be nil", err1)
 	}
 
-	if harnesses.Get(harness_name) == nil {
+	if session.Blueprints.Harness(harness_name) == nil {
 		t.Fatalf("Expected harness %q to be defined", harness_name)
 	}
 
@@ -60,7 +60,7 @@ func TestSession_DefineHarnessAndAgent(t *testing.T) {
 		t.Fatalf("Expected %v to be nil", err2)
 	}
 
-	if agents_roles.Roles[role] == nil {
+	if session.Blueprints.Agent(role) == nil {
 		t.Fatalf("Expected role %q to be defined", role)
 	}
 
@@ -71,7 +71,13 @@ func TestSession_HarnessCapabilityMissing(t *testing.T) {
 	playground := t.TempDir()
 	url, _ := net_url.Parse("http://localhost:11434/v1")
 	config := types.NewConfig("Test Lead", "software-lead", "test-model", "", 0.0, playground, playground, url, false)
-	agent := agents_roles.NewAgent(config)
+	store, err := blueprints.NewStore(playground)
+
+	if err != nil {
+		t.Fatalf("Expected %v to be nil", err)
+	}
+
+	agent := store.NewAgent(config)
 
 	if agent == nil {
 		t.Fatalf("Expected agent to be not nil")
@@ -81,13 +87,13 @@ func TestSession_HarnessCapabilityMissing(t *testing.T) {
 	session.Capabilities.Clear()
 	session.InstallTools()
 
-	err := session.CallTool("call_1", "harnesses", "Define", map[string]any{
+	err1 := session.CallTool("call_1", "harnesses", "Define", map[string]any{
 		"name":          "test-session-missing-capability",
 		"description":   "test session harness",
 		"allowed_tools": []any{"agents.Quit"},
 	})
 
-	if err == nil {
+	if err1 == nil {
 		t.Fatalf("Expected a capability error")
 	}
 

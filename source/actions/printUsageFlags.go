@@ -21,7 +21,12 @@ func printUsageFlags() {
 	default_harness := "unset"
 
 	options_role := make([]string, 0)
-	options_harness := harnesses.Names()
+
+	for _, role := range agents.BuiltinNames() {
+		options_role = append(options_role, strconv.Quote(role))
+	}
+
+	options_harness := harnesses.BuiltinNames()
 	options_model := []string{
 		strconv.Quote("deepseek-v4-pro:cloud"),
 		strconv.Quote("huihui_ai/Qwen3.8-abliterated:27b"),
@@ -29,10 +34,6 @@ func printUsageFlags() {
 	options_temperature := []string{
 		strconv.FormatFloat(0.1, 'f', 1, 64),
 		strconv.FormatFloat(1.0, 'f', 1, 64),
-	}
-
-	for role, _ := range agents.Roles {
-		options_role = append(options_role, strconv.Quote(role))
 	}
 
 	sort.Strings(options_role)
