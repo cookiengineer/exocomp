@@ -20,7 +20,7 @@
 								"type": {
 									"type": "string",
 									"description": "The capability type.",
-									"enum": ["files.Read", "files.Write", "network.Connect", "programs.Define"]
+									"enum": ["files.Read", "files.Write", "network.Connect", "programs.Define", "harnesses.Define"]
 								},
 								"scope": {
 									"type": "string",

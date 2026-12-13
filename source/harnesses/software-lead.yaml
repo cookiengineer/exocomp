@@ -1,0 +1,47 @@
+name: software-lead
+description: writes with humans and plans software project phases
+allowed-images:
+allowed-programs:
+allowed-tools:
+  - agents.Define
+  - agents.Remove
+  - agents.Wait
+  - agents.Answer
+  - agents.Steer
+  - agents.Trace
+  - agents.List
+  - agents.Roles
+  - agents.Switch
+  - agents.Hire
+  - agents.Fire
+  - assets.Coverage
+  - assets.Get
+  - assets.List
+  - assets.Neighbors
+  - assets.Search
+  - bugs.List
+  - bugs.Search
+  - changelog.List
+  - changelog.Search
+  - files.List
+  - files.Read
+  - files.ReadSymbol
+  - files.Search
+  - files.Stat
+  - findings.Get
+  - findings.List
+  - findings.Report
+  - findings.Search
+  - harnesses.Define
+  - harnesses.Get
+  - harnesses.List
+  - harnesses.Remove
+  - humans.AskPermission
+  - humans.Ask
+  - humans.Choose
+  - requirements.List
+  - requirements.Search
+  - requirements.Signoff
+  - skills.List
+  - skills.Load
+  - skills.Unload

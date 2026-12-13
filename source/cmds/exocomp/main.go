@@ -44,13 +44,22 @@ func main() {
 
 		agent := agents.NewAgent(config)
 
-		config.Update(
-			agent.Name,
-			agent.Role,
-			agent.Model,
-			config.Prompt,
-			agent.Temperature,
-		)
+		if agent != nil {
+
+			config.Update(
+				agent.Name,
+				agent.Role,
+				agent.Model,
+				config.Prompt,
+				agent.Temperature,
+			)
+
+		} else {
+
+			fmt.Fprintf(os.Stderr, "Error: Unknown agent role or harness.")
+			os.Exit(1)
+
+		}
 
 		err0 := os.MkdirAll(config.Sandbox, 0755)
 

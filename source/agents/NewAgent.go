@@ -1,5 +1,6 @@
 package agents
 
+import "exocomp/harnesses"
 import "exocomp/providers"
 import "exocomp/schemas"
 import "exocomp/types"
@@ -14,9 +15,16 @@ func NewAgent(config *types.Config) *types.Agent {
 		role = "software-lead"
 	}
 
+	if config.Playground != "" {
+
+		_ = harnesses.LoadPlayground(config.Playground)
+		_ = LoadPlayground(config.Playground)
+
+	}
+
 	template, ok := Roles[role]
 
-	if ok == true && template != nil {
+	if ok == true && template != nil && template.Harness != nil && (config.Harness == "" || template.Harness.Name == config.Harness) {
 
 		name := strings.TrimSpace(config.Name)
 
@@ -72,18 +80,17 @@ func NewAgent(config *types.Config) *types.Agent {
 		}
 
 		return &types.Agent{
-			Name:            name,
-			Role:            template.Role,
-			Model:           model,
-			Prompt:          prompt,
-			Temperature:     temperature,
-			Messages:        renderMessages(prompt),
-			AllowedPrograms: template.AllowedPrograms,
-			AllowedImages:   template.AllowedImages,
-			AllowedTools:    template.AllowedTools,
-			Sandbox:         config.Sandbox,
-			Status:          status,
-			StartedAt:       schemas.NewDatetime(),
+			Harness:     template.Harness.Clone(),
+			Name:        name,
+			Description: template.Description,
+			Role:        template.Role,
+			Model:       model,
+			Prompt:      prompt,
+			Temperature: temperature,
+			Messages:    renderMessages(prompt),
+			Sandbox:     config.Sandbox,
+			Status:      status,
+			StartedAt:   schemas.NewDatetime(),
 			FinishedAt: schemas.Datetime{
 				Time: time.Time{},
 			},

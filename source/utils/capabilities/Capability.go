@@ -7,8 +7,9 @@ import "exocomp/types"
 type Capability = types.Capability
 
 const (
-	CapabilityFilesRead      = types.CapabilityFilesRead
-	CapabilityFilesWrite     = types.CapabilityFilesWrite
-	CapabilityNetworkConnect = types.CapabilityNetworkConnect
-	CapabilityProgramsDefine = types.CapabilityProgramsDefine
+	CapabilityFilesRead       = types.CapabilityFilesRead
+	CapabilityFilesWrite      = types.CapabilityFilesWrite
+	CapabilityNetworkConnect  = types.CapabilityNetworkConnect
+	CapabilityProgramsDefine  = types.CapabilityProgramsDefine
+	CapabilityHarnessesDefine = types.CapabilityHarnessesDefine
 )

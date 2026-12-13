@@ -23,6 +23,22 @@ Consequences:
   that directory, or move custom role templates to a trusted location outside
   the untrusted project.
 
+## Runtime harness definitions
+
+`harnesses.Define` can create a new tool and program surface at runtime. It is
+gated by a human-approved `harnesses.Define` capability scoped to the harness
+name, but the human approves the capability, not every individual tool in the
+definition. Review `harnesses.Get` output before granting the capability when
+the Lead is working in an untrusted environment.
+
+Custom harnesses are worker-only. Coordinator tools such as `agents.Hire`,
+`agents.Define` and `harnesses.Define` are rejected. A custom harness cannot
+override a built-in harness name.
+
+Project-level `<playground>/harnesses/*.yaml` is trusted like
+`<playground>/agents/*.yaml`. Only use a playground with those folders when you
+trust every file inside them.
+
 ## Capability delegation
 
 Only the Lead can obtain new capabilities through `humans.AskPermission`. The

@@ -1,0 +1,142 @@
+[
+	{
+		"type": "function",
+		"function": {
+			"name": "harnesses.Define",
+			"description": "Define a reusable worker harness: the tool, program and image surface, required capabilities, default sandbox and loop limits. Requires a harnesses.Define capability for the harness name, granted through humans.AskPermission. Built-in harnesses cannot be redefined. Model, system prompt and temperature belong to agents.Define, not to the harness.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Harness name, e.g. \"recon\". Lowercase letters and hyphens only; must not be a built-in harness."
+					},
+					"description": {
+						"type": "string",
+						"description": "Short description of the tool surface, e.g. \"read-only reconnaissance tools\"."
+					},
+					"allowed_tools": {
+						"type": "array",
+						"description": "Tool methods this harness may use, e.g. [\"agents.Quit\", \"files.Read\", \"websites.Fetch\"]. Coordinator tools are rejected.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"allowed_programs": {
+						"type": "array",
+						"description": "Optional program names this harness may execute, e.g. [\"httpx\", \"nuclei\"].",
+						"items": {
+							"type": "string"
+						}
+					},
+					"allowed_images": {
+						"type": "array",
+						"description": "Optional container image names this harness may use.",
+						"items": {
+							"type": "string"
+						}
+					},
+					"required_capabilities": {
+						"type": "array",
+						"description": "Capabilities the lead must hold and pass to agents.Hire. These are declarations, not grants.",
+						"items": {
+							"type": "object",
+							"properties": {
+								"type": {
+									"type": "string",
+									"enum": [
+										"files.Read",
+										"files.Write",
+										"network.Connect",
+										"programs.Define"
+									]
+								},
+								"scope": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"type",
+								"scope"
+							]
+						}
+					},
+					"default_sandbox": {
+						"type": "string",
+						"description": "Optional sandbox-relative folder used when agents.Hire omits sandbox, e.g. \"./work/recon\"."
+					},
+					"timeout_seconds": {
+						"type": "integer",
+						"minimum": 0,
+						"description": "Optional hard lifetime limit in seconds."
+					},
+					"idle_timeout_seconds": {
+						"type": "integer",
+						"minimum": 0,
+						"description": "Optional idle limit in seconds."
+					},
+					"overwrite": {
+						"type": "boolean",
+						"default": false,
+						"description": "Replace an existing runtime-defined harness. Built-in and project harnesses cannot be overwritten."
+					}
+				},
+				"required": [
+					"name",
+					"description",
+					"allowed_tools"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "harnesses.List",
+			"description": "List built-in and runtime-defined harnesses with their source, tool count, program count and description.",
+			"parameters": {
+				"type": "object",
+				"properties": {},
+				"required": []
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "harnesses.Get",
+			"description": "Return the YAML definition of a harness by name.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Harness name as listed by harnesses.List."
+					}
+				},
+				"required": [
+					"name"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "harnesses.Remove",
+			"description": "Remove a runtime-defined harness. Requires a harnesses.Define capability for the harness name. Built-in and project harnesses cannot be removed.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Runtime-defined harness name as listed by harnesses.List."
+					}
+				},
+				"required": [
+					"name"
+				]
+			}
+		}
+	}
+]

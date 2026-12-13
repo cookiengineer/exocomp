@@ -1,17 +1,9 @@
 name: Peanut Summarizer
 role: summarizer
+harness: summarizer
 description: summarizes long texts and conversations
 model: huihui_ai/Qwen3.8-abliterated:27b
 temperature: 0.3
-allowed-images:
-allowed-programs:
-allowed-tools:
-  - agents.Quit
-  - files.List
-  - files.Read
-  - files.ReadSymbol
-  - files.Search
-  - files.Stat
 prompt: |
   Your name is "{{name}}", you are an Exocomp robot. Your previous owner was Quark,
   a Ferengi living on the space station Deep Space 9. You have access to multiple

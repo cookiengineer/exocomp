@@ -18,6 +18,7 @@ import "strings"
 type Config struct {
 	Name        string              `json:"name" yaml:"name"`
 	Role        string              `json:"role" yaml:"role"`
+	Harness     string              `json:"harness" yaml:"harness"`
 	Model       string              `json:"model" yaml:"model"`
 	Prompt      string              `json:"prompt" yaml:"prompt"`
 	Temperature float64             `json:"temperature" yaml:"temperature"`
@@ -344,8 +345,10 @@ func (config *Config) ForBackup() *Config {
 	clone.Providers = make(map[string]Provider, len(config.Providers))
 
 	for model, provider := range config.Providers {
+
 		provider.Token = ""
 		clone.Providers[model] = provider
+
 	}
 
 	return &clone
@@ -398,6 +401,7 @@ func (config Config) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Name        string              `json:"name"`
 		Role        string              `json:"role"`
+		Harness     string              `json:"harness"`
 		Model       string              `json:"model"`
 		Prompt      string              `json:"prompt"`
 		Temperature float64             `json:"temperature"`
@@ -409,6 +413,7 @@ func (config Config) MarshalJSON() ([]byte, error) {
 	}{
 		Name:        config.Name,
 		Role:        config.Role,
+		Harness:     config.Harness,
 		Model:       config.Model,
 		Prompt:      config.Prompt,
 		Temperature: config.Temperature,
@@ -426,6 +431,7 @@ func (config *Config) UnmarshalJSON(data []byte) error {
 	var tmp struct {
 		Name        string              `json:"name"`
 		Role        string              `json:"role"`
+		Harness     string              `json:"harness"`
 		Model       string              `json:"model"`
 		Prompt      string              `json:"prompt"`
 		Temperature float64             `json:"temperature"`
@@ -442,6 +448,7 @@ func (config *Config) UnmarshalJSON(data []byte) error {
 
 		config.Name = tmp.Name
 		config.Role = tmp.Role
+		config.Harness = tmp.Harness
 		config.Model = tmp.Model
 		config.Prompt = tmp.Prompt
 		config.Temperature = tmp.Temperature
@@ -475,6 +482,7 @@ func (config *Config) MarshalYAML() ([]byte, error) {
 	return yaml.Marshal(struct {
 		Name        string              `yaml:"name"`
 		Role        string              `yaml:"role"`
+		Harness     string              `yaml:"harness"`
 		Model       string              `yaml:"model"`
 		Prompt      string              `yaml:"prompt"`
 		Temperature float64             `yaml:"temperature"`
@@ -486,6 +494,7 @@ func (config *Config) MarshalYAML() ([]byte, error) {
 	}{
 		Name:        config.Name,
 		Role:        config.Role,
+		Harness:     config.Harness,
 		Model:       config.Model,
 		Prompt:      config.Prompt,
 		Temperature: config.Temperature,
@@ -503,6 +512,7 @@ func (config *Config) UnmarshalYAML(data []byte) error {
 	var tmp struct {
 		Name        string              `yaml:"name"`
 		Role        string              `yaml:"role"`
+		Harness     string              `yaml:"harness"`
 		Model       string              `yaml:"model"`
 		Prompt      string              `yaml:"prompt"`
 		Temperature float64             `yaml:"temperature"`
@@ -519,6 +529,7 @@ func (config *Config) UnmarshalYAML(data []byte) error {
 
 		config.Name = tmp.Name
 		config.Role = tmp.Role
+		config.Harness = tmp.Harness
 		config.Model = tmp.Model
 		config.Prompt = tmp.Prompt
 		config.Temperature = tmp.Temperature

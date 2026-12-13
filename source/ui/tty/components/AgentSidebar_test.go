@@ -12,10 +12,13 @@ func newAgentSidebarTestSession(t *testing.T) *engine.Session {
 	t.Helper()
 
 	agent := &types.Agent{
-		Name:         "Software Lead",
-		Role:         "software-lead",
-		Model:        "deepseek-v4-pro",
-		AllowedTools: []string{"agents.List"},
+		Harness: &types.Harness{
+			Name:         "software-lead",
+			AllowedTools: []string{"agents.List"},
+		},
+		Name:  "Software Lead",
+		Role:  "software-lead",
+		Model: "deepseek-v4-pro",
 	}
 
 	config := types.NewConfig(

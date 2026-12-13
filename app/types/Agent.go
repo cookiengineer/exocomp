@@ -6,6 +6,7 @@ type Agent struct {
 	Name            string             `json:"name" yaml:"name"`
 	Description     string             `json:"description" yaml:"description"`
 	Role            string             `json:"role" yaml:"role"`
+	Harness         string             `json:"harness" yaml:"harness"`
 	Model           string             `json:"model" yaml:"model"`
 	Prompt          string             `json:"prompt" yaml:"prompt"`
 	Temperature     float64            `json:"temperature" yaml:"temperature"`

@@ -1,6 +1,7 @@
 package actions
 
 import "exocomp/agents"
+import "exocomp/harnesses"
 import "fmt"
 import "os"
 import "sort"
@@ -17,7 +18,10 @@ func printUsageFlags() {
 	default_sandbox := "current working directory"
 	default_url := strconv.Quote("http://localhost:11434/v1")
 
+	default_harness := "unset"
+
 	options_role := make([]string, 0)
+	options_harness := harnesses.Names()
 	options_model := []string{
 		strconv.Quote("deepseek-v4-pro:cloud"),
 		strconv.Quote("huihui_ai/Qwen3.8-abliterated:27b"),
@@ -42,6 +46,10 @@ func printUsageFlags() {
 	fmt.Fprint(os.Stdout, "  --role string          LLM agent role\n")
 	fmt.Fprint(os.Stdout, "                         (options: "+strings.Join(options_role, ", ")+")\n")
 	fmt.Fprint(os.Stdout, "                         (default: "+default_role+")\n")
+	fmt.Fprint(os.Stdout, "\n")
+	fmt.Fprint(os.Stdout, "  --harness string       Harness tool surface override\n")
+	fmt.Fprint(os.Stdout, "                         (options: "+strings.Join(options_harness, ", ")+")\n")
+	fmt.Fprint(os.Stdout, "                         (default: "+default_harness+")\n")
 	fmt.Fprint(os.Stdout, "\n")
 	fmt.Fprint(os.Stdout, "  --model string         LLM agent model\n")
 	fmt.Fprint(os.Stdout, "                         (options: "+strings.Join(options_model, ", ")+")\n")

@@ -28,6 +28,7 @@ source/
   actions/       CLI actions (config dump, usage text)
   adapters/      Provider-specific request/response transforms
   agents/        Role templates (*.yaml), prompts and message rendering
+  harnesses/     Default harness manifests (*.yaml) and harness registry
   parsers/
     html/        HTML to markdown/text conversion
     markdown/    Shared markdown parser for the web and TTY frontends
@@ -43,6 +44,7 @@ source/
     facts/         facts.*         observations, negative results and constraints
     files/         files.*         sandboxed file and folder access
     findings/      findings.*      findings, evidence, reports and importer adapters
+    harnesses/     harnesses.*     runtime harness definitions
     humans/        humans.*        questions and capabilities
     processes/          processes.*          detached long-running commands
     programs/      programs.*      installed and playground-defined program execution
@@ -200,6 +202,8 @@ contains a reason and a list of `types.Capability` entries:
 - `files.Write` with an absolute path or folder (implies read access).
 - `network.Connect` with an exact domain, exact IP or CIDR.
 - `programs.Define` with a sandbox-relative Go source path.
+- `harnesses.Define` with a harness name. It is required by
+  `harnesses.Define` and `harnesses.Remove`.
 
 The human selects capabilities individually. Granted capabilities live in
 `engine.Session.Capabilities` with `json:"-"`, so they are never written to the
@@ -272,6 +276,8 @@ The state stores are deliberately separate:
 | `findings` | Vulnerability claims with severity, `vuln_class`, evidence and a verification status. |
 | `processes` | Detached execution metadata and logs. |
 | `browser` | Browser sessions, cookies, page state and recent network requests. |
+| `harnesses` | Runtime harness definitions under `.exocomp/harnesses/`. |
+| agent profiles | Runtime `agents.Define` profiles under `.exocomp/agents/`. |
 
 Rules:
 
@@ -333,9 +339,12 @@ Lifecycle is owned by the [Agents tool](../source/tools/agents/Agents.go).
 `agents.Hire(role, prompt, sandbox, capabilities...)`:
 
 1. Generates a name.
-2. Resolves the sandbox.
-3. Spawns `exocomp-agent --name ... --prompt ... --sandbox ...`.
-4. Records the `*types.Agent` as `working` and starts one reader goroutine.
+2. Resolves the role profile and its harness.
+3. Checks the harness `required-capabilities` against the Lead's grants.
+4. Resolves the sandbox or the harness default sandbox.
+5. Spawns `exocomp-agent --name ... --role ... --harness ... --prompt ...
+   --sandbox ...`.
+6. Records the `*types.Agent` as `working` and starts one reader goroutine.
 
 The caller must already hold any requested capabilities. The granted subset is
 passed to the child over the ephemeral `EXOCOMP_CAPABILITIES` environment
@@ -375,11 +384,15 @@ also carries `StartedAt` and `FinishedAt` timestamps for the schedule view.
 
 ## Tool Lifecycle
 
-Each agent role declares `allowed-tools`, `allowed-programs` and
-`allowed-images` in its YAML `agents/*.yaml` file. At startup the frontend builds
-a `tools.Toolset` containing only the allowed tools and their JSON schemas, and
-registers them on the `Session` keyed by namespace (the part before the first
-`.`).
+Each agent profile declares a `harness` in its YAML `agents/*.yaml` file. The
+harness owns `allowed-tools`, `allowed-programs`, `allowed-images`,
+`required-capabilities`, `default-sandbox` and loop limits. The agent profile
+owns the model, system prompt and temperature. Built-in harnesses live in
+`source/harnesses/*.yaml`; runtime definitions live in
+`<playground>/.exocomp/harnesses/` and are managed through `harnesses.Define`.
+At startup the frontend builds a `tools.Toolset` containing only the resolved
+harness tools and their JSON schemas, and registers them on the `Session` keyed
+by namespace (the part before the first `.`).
 
 - Tool schema names are `namespace.Method` (for example `files.Read`,
   `requirements.DefineFunc`, `agents.Hire`).

@@ -1,0 +1,25 @@
+name: architect
+description: defines software specifications
+allowed-images:
+allowed-programs:
+allowed-tools:
+  - agents.Quit
+  - agents.Switch
+  - bugs.List
+  - bugs.Search
+  - changelog.List
+  - changelog.Search
+  - files.List
+  - files.Read
+  - files.ReadSymbol
+  - files.Search
+  - files.Stat
+  - humans.AskPermission
+  - humans.Ask
+  - humans.Choose
+  - requirements.DefineFunc
+  - requirements.DefineInterface
+  - requirements.DefineStruct
+  - requirements.DefineType
+  - requirements.List
+  - requirements.Search

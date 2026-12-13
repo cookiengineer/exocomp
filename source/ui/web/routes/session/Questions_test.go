@@ -27,11 +27,14 @@ func newQuestionsRouteSession(t *testing.T) (*engine.Session, *humans.Humans) {
 	)
 
 	session := engine.NewSession(&types.Agent{
-		Name:         "Software Lead",
-		Role:         "software-lead",
-		Model:        "test-model",
-		Sandbox:      config.Sandbox,
-		AllowedTools: []string{"humans.Ask"},
+		Harness: &types.Harness{
+			Name:         "software-lead",
+			AllowedTools: []string{"humans.Ask"},
+		},
+		Name:    "Software Lead",
+		Role:    "software-lead",
+		Model:   "test-model",
+		Sandbox: config.Sandbox,
 	}, config)
 
 	session.InstallTools()

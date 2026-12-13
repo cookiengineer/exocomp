@@ -85,6 +85,30 @@ func TestCapabilityNormalizeNetwork(t *testing.T) {
 
 }
 
+func TestCapabilityNormalizeHarnessesDefine(t *testing.T) {
+
+	normalized, err0 := Normalize(Capability{Type: CapabilityHarnessesDefine, Scope: "recon"})
+
+	if err0 == nil {
+		if normalized.Scope != "recon" {
+			t.Errorf("Expected %q, got %q", "recon", normalized.Scope)
+		}
+	} else {
+		t.Errorf("Expected %v to be nil", err0)
+	}
+
+	for _, scope := range []string{"", "Recon", "recon_1", "../recon", "recon/worker"} {
+
+		_, err1 := Normalize(Capability{Type: CapabilityHarnessesDefine, Scope: scope})
+
+		if err1 == nil {
+			t.Errorf("Expected scope %q to be rejected", scope)
+		}
+
+	}
+
+}
+
 func TestSet(t *testing.T) {
 
 	folder := t.TempDir()

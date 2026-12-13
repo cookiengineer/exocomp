@@ -241,7 +241,8 @@
 										"files.Read",
 										"files.Write",
 										"network.Connect",
-										"programs.Define"
+										"programs.Define",
+										"harnesses.Define"
 									]
 								},
 								"scope": {
@@ -297,6 +298,80 @@
 				},
 				"required": [
 					"message"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "agents.Define",
+			"description": "Define a runtime worker role profile that references an existing harness. The profile sets the agent model, system prompt and temperature; it cannot change the harness tool surface. Use humans.AskPermission and harnesses.Define first when a new tool surface is needed.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"role": {
+						"type": "string",
+						"description": "The new agent role name, e.g. \"recon-worker\". Lowercase letters and hyphens only. Must not be a built-in or coordinator role."
+					},
+					"name": {
+						"type": "string",
+						"description": "Optional display name, e.g. \"Peanut Recon\". Defaults to a formatted role name."
+					},
+					"description": {
+						"type": "string",
+						"description": "Short description of what this agent does, e.g. \"carries out read-only reconnaissance\"."
+					},
+					"harness": {
+						"type": "string",
+						"description": "Existing harness name that supplies the tool, program and image surface, e.g. \"recon\"."
+					},
+					"model": {
+						"type": "string",
+						"description": "Model name for this agent profile, e.g. \"huihui_ai/Qwen3.8-abliterated:27b\"."
+					},
+					"prompt": {
+						"type": "string",
+						"description": "The complete system prompt for this agent profile. It may use {{name}} and {{role}} placeholders."
+					},
+					"temperature": {
+						"type": "number",
+						"minimum": 0.0,
+						"maximum": 1.0,
+						"description": "Sampling temperature for this agent profile."
+					},
+					"overwrite": {
+						"type": "boolean",
+						"default": false,
+						"description": "Replace an existing runtime-defined role profile. Built-in and project roles cannot be overwritten."
+					}
+				},
+				"required": [
+					"role",
+					"description",
+					"harness",
+					"model",
+					"prompt",
+					"temperature"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "agents.Remove",
+			"description": "Remove a runtime-defined worker role profile. Built-in, project and coordinator roles cannot be removed. Harnesses still used by the role must be removed after the role is gone.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"role": {
+						"type": "string",
+						"description": "Runtime-defined role name as created by agents.Define."
+					}
+				},
+				"required": [
+					"role"
 				]
 			}
 		}

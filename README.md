@@ -29,6 +29,7 @@ Quark on Deep Space 9, trying to sell you an Exocomp robot:
 > 
 > - Supervised task queue functionality
 > - Multiple agent roles as `architect`, `coder`, `exploiter`, `pentest-lead`, `software-lead`, `reproducer`, `reverser`, `summarizer`, `tester`, `threathunter`, `webresearcher`, `webscanner`
+> - Reusable harnesses for tailored tool, program and capability surfaces
 > - Precision repairs of broken code with unit tests
 > - Cross-agent communication via `changelog`, `bugs` and `requirements` tools
 > - Self-replicating short lived agents in malicious environments
@@ -94,6 +95,7 @@ Check the unit tests on whether the Tools can be relied on or not.
 | [Files](./source/tools/files/Files.go)                      | [Yes](./source/tools/files/Files_test.go)               | interacts with files and folders                                | all roles                                                                                            |
 | [Humans](./source/tools/humans/Humans.go)                   | [Yes](./source/tools/humans/Humans_test.go)             | asks questions and requests temporary capabilities              | all roles                                                                                            |
 | [Findings](./source/tools/findings/Findings.go)             | [Yes](./source/tools/findings/Findings_test.go)         | stores findings, imports scanner results and evidence           | `exploiter`, `pentest-lead`, `software-lead`, `reproducer`, `threathunter`, `webscanner`             |
+| [Harnesses](./source/tools/harnesses/Harnesses.go)          | [Yes](./source/tools/harnesses/Harnesses_test.go)       | defines reusable tool, program and capability surfaces          | `software-lead`, `pentest-lead`                                                                      |
 | [Processes](./source/tools/processes/Processes.go)          | [Yes](./source/tools/processes/Processes_test.go)       | starts detached scans and listeners                             | `exploiter`, `reproducer`, `reverser`, `threathunter`, `webscanner`                                  |
 | [Programs](./source/tools/programs/Programs.go)             | [Yes](./source/tools/programs/Programs_test.go)         | executes installed and agent-defined programs                   | all roles                                                                                            |
 | [Requirements](./source/tools/requirements/Requirements.go) | [Yes](./source/tools/requirements/Requirements_test.go) | manages specifications of implementations                       | `software-lead`, `architect`, `coder`, `tester`                                                      |

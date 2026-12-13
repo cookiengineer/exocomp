@@ -1,0 +1,11 @@
+name: summarizer
+description: summarizes long texts and conversations
+allowed-images:
+allowed-programs:
+allowed-tools:
+  - agents.Quit
+  - files.List
+  - files.Read
+  - files.ReadSymbol
+  - files.Search
+  - files.Stat

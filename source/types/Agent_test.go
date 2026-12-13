@@ -1,29 +1,34 @@
 package types
 
-import "exocomp/parsers/yaml"
+import "encoding/json"
+import "slices"
 import "strings"
 import "testing"
 
 func validTestAgent() *Agent {
 
 	return &Agent{
+		Harness: &Harness{
+			Name:        "coder",
+			Description: "Go implementation tool surface",
+			AllowedPrograms: []string{
+				"go",
+				"gofmt",
+			},
+			AllowedImages: []string{
+				"docker.io/library/golang:1.27",
+			},
+			AllowedTools: []string{
+				"agents.Quit",
+				"files.Read",
+			},
+		},
 		Name:        "Peanut Coder",
 		Description: "implements specifications into Go code",
 		Role:        "coder",
 		Model:       "huihui_ai/Qwen3.8-abliterated:27b",
 		Prompt:      "You are an Exocomp robot.",
 		Temperature: 0.5,
-		AllowedPrograms: []string{
-			"go",
-			"gofmt",
-		},
-		AllowedImages: []string{
-			"docker.io/library/golang:1.27",
-		},
-		AllowedTools: []string{
-			"agents.Quit",
-			"files.Read",
-		},
 	}
 
 }
@@ -58,13 +63,16 @@ func TestAgent_Validate_RejectsInvalidProperties(t *testing.T) {
 		{"empty prompt", func(agent *Agent) { agent.Prompt = "" }},
 		{"temperature too low", func(agent *Agent) { agent.Temperature = -0.1 }},
 		{"temperature too high", func(agent *Agent) { agent.Temperature = 1.1 }},
-		{"empty program", func(agent *Agent) { agent.AllowedPrograms = []string{"go", ""} }},
-		{"duplicate program", func(agent *Agent) { agent.AllowedPrograms = []string{"go", "go"} }},
-		{"program with whitespace", func(agent *Agent) { agent.AllowedPrograms = []string{"go test"} }},
-		{"empty image", func(agent *Agent) { agent.AllowedImages = []string{""} }},
-		{"invalid tool", func(agent *Agent) { agent.AllowedTools = []string{"files.read"} }},
-		{"tool without method", func(agent *Agent) { agent.AllowedTools = []string{"files"} }},
-		{"duplicate tool", func(agent *Agent) { agent.AllowedTools = []string{"files.Read", "files.Read"} }},
+		{"nil harness", func(agent *Agent) { agent.Harness = nil }},
+		{"empty harness name", func(agent *Agent) { agent.Harness.Name = "" }},
+		{"empty harness description", func(agent *Agent) { agent.Harness.Description = "" }},
+		{"empty program", func(agent *Agent) { agent.Harness.AllowedPrograms = []string{"go", ""} }},
+		{"duplicate program", func(agent *Agent) { agent.Harness.AllowedPrograms = []string{"go", "go"} }},
+		{"program with whitespace", func(agent *Agent) { agent.Harness.AllowedPrograms = []string{"go test"} }},
+		{"empty image", func(agent *Agent) { agent.Harness.AllowedImages = []string{""} }},
+		{"invalid tool", func(agent *Agent) { agent.Harness.AllowedTools = []string{"files.read"} }},
+		{"tool without method", func(agent *Agent) { agent.Harness.AllowedTools = []string{"files"} }},
+		{"duplicate tool", func(agent *Agent) { agent.Harness.AllowedTools = []string{"files.Read", "files.Read"} }},
 	}
 
 	for _, test := range tests {
@@ -104,11 +112,16 @@ allowed-tools:
   - files.Write
 `
 
-	agent := Agent{}
-	err := yaml.Unmarshal([]byte(file), &agent)
+	profile, err := ParseAgentProfile([]byte(file))
 
 	if err != nil {
-		t.Errorf("Expected %v to be nil", err)
+		t.Fatalf("Expected %v to be nil", err)
+	}
+
+	agent := newLegacyAgent(profile)
+
+	if agent == nil {
+		t.Fatalf("Expected agent to be not nil")
 	}
 
 	if agent.Name != "Peanut Hamper" {
@@ -169,6 +182,132 @@ allowed-tools:
 
 	} else {
 		t.Errorf("Expected %d agent.AllowedTools to be %d", len(agent.AllowedTools), 4)
+	}
+
+}
+
+func TestAgent_MarshalJSON_KeepsFlatCompatibility(t *testing.T) {
+
+	agent := validTestAgent()
+
+	data, err0 := json.Marshal(agent)
+
+	if err0 != nil {
+		t.Fatalf("Expected %v to be nil", err0)
+	}
+
+	var raw map[string]any
+	err1 := json.Unmarshal(data, &raw)
+
+	if err1 != nil {
+		t.Fatalf("Expected %v to be nil", err1)
+	}
+
+	if raw["model"] != "huihui_ai/Qwen3.8-abliterated:27b" {
+		t.Errorf("Expected flat model field")
+	}
+
+	if raw["harness"] != "coder" {
+		t.Errorf("Expected harness field %q, got %v", "coder", raw["harness"])
+	}
+
+	if _, ok := raw["allowed_tools"].([]any); ok == false {
+		t.Errorf("Expected flat allowed_tools field")
+	}
+
+	var clone Agent
+	err2 := json.Unmarshal(data, &clone)
+
+	if err2 != nil {
+		t.Fatalf("Expected %v to be nil", err2)
+	}
+
+	if clone.Harness == nil {
+		t.Fatalf("Expected harness to be restored")
+	}
+
+	if slices.Equal(clone.Harness.AllowedTools, agent.Harness.AllowedTools) == false {
+		t.Errorf("Expected allowed tools to roundtrip")
+	}
+
+	if clone.Model != agent.Model {
+		t.Errorf("Expected model to roundtrip")
+	}
+
+}
+
+func TestAgent_UnmarshalJSON_LegacyFlat(t *testing.T) {
+
+	data := []byte(`{
+		"name": "Peanut Coder",
+		"description": "implements specifications",
+		"role": "coder",
+		"model": "test-model",
+		"prompt": "You are a test.",
+		"temperature": 0.5,
+		"allowed_programs": ["go"],
+		"allowed_images": [],
+		"allowed_tools": ["files.Read", "agents.Quit"]
+	}`)
+
+	agent := Agent{}
+	err := json.Unmarshal(data, &agent)
+
+	if err != nil {
+		t.Fatalf("Expected %v to be nil", err)
+	}
+
+	if agent.Harness == nil {
+		t.Fatalf("Expected harness to be synthesized")
+	}
+
+	if agent.Harness.Name != "coder" {
+		t.Errorf("Expected harness name %q, got %q", "coder", agent.Harness.Name)
+	}
+
+	if slices.Equal(agent.Harness.AllowedPrograms, []string{"go"}) == false {
+		t.Errorf("Expected allowed programs to be synthesized")
+	}
+
+	if slices.Equal(agent.Harness.AllowedTools, []string{"files.Read", "agents.Quit"}) == false {
+		t.Errorf("Expected allowed tools to be synthesized")
+	}
+
+}
+
+func TestAgent_UnmarshalJSON_NestedHarness(t *testing.T) {
+
+	data := []byte(`{
+		"name": "Peanut Coder",
+		"role": "coder",
+		"model": "test-model",
+		"prompt": "You are a test.",
+		"temperature": 0.5,
+		"harness": {
+			"name": "coder",
+			"description": "Go implementation tool surface",
+			"allowed_tools": ["files.Read"],
+			"allowed_programs": ["go"]
+		}
+	}`)
+
+	agent := Agent{}
+	err := json.Unmarshal(data, &agent)
+
+	if err != nil {
+		t.Fatalf("Expected %v to be nil", err)
+	}
+
+	if agent.Harness == nil {
+		t.Fatalf("Expected harness to be restored")
+	}
+
+	if agent.Harness.Description != "Go implementation tool surface" {
+		t.Errorf("Expected nested harness description")
+	}
+
+	if slices.Equal(agent.Harness.AllowedTools, []string{"files.Read"}) == false {
+		t.Errorf("Expected nested allowed tools")
 	}
 
 }

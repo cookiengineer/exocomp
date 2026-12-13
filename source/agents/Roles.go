@@ -13,6 +13,8 @@ var filesystem embed.FS
 func init() {
 
 	Roles = make(map[string]*types.Agent)
+	builtinRoles = make(map[string]bool)
+	roleSources = make(map[string]string)
 
 	entries, err0 := fs.ReadDir(filesystem, ".")
 
@@ -29,12 +31,18 @@ func init() {
 
 				if err1 == nil {
 
-					agent, err := types.ParseAgent(data)
+					profile, err2 := types.ParseAgentProfile(data)
 
-					if err == nil {
+					if err2 == nil {
 
-						if agent.Role != "" {
+						agent, err3 := ResolveProfile(profile)
+
+						if err3 == nil && agent.Role != "" {
+
 							Roles[agent.Role] = agent
+							builtinRoles[agent.Role] = true
+							roleSources[agent.Role] = "builtin"
+
 						}
 
 					}

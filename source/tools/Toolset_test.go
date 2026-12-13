@@ -10,6 +10,7 @@ import "exocomp/tools/containers"
 import "exocomp/tools/facts"
 import "exocomp/tools/files"
 import "exocomp/tools/findings"
+import tools_harnesses "exocomp/tools/harnesses"
 import "exocomp/tools/humans"
 import "exocomp/tools/processes"
 import "exocomp/tools/programs"
@@ -33,6 +34,7 @@ func TestToolSchemas_DoNotMentionInternalState(t *testing.T) {
 		facts.FactsSchema,
 		files.FilesSchema,
 		findings.FindingsSchema,
+		tools_harnesses.HarnessesSchema,
 		humans.HumansSchema,
 		processes.ProcessesSchema,
 		programs.ProgramsSchema,
@@ -94,6 +96,46 @@ func TestToolset_PreservesCamelCaseMethods(t *testing.T) {
 
 	if found["files.WriteSymbol"] == false {
 		t.Errorf("Expected files.WriteSymbol to be registered")
+	}
+
+}
+
+func TestToolset_RegistersHarnessesTool(t *testing.T) {
+
+	playground := t.TempDir()
+	registered := Toolset(
+		playground,
+		playground,
+		"test-model",
+		nil,
+		false,
+		nil,
+		nil,
+		[]string{"harnesses.Define", "harnesses.Get", "harnesses.List", "harnesses.Remove"},
+		"tester",
+		nil,
+	)
+
+	found := make(map[string]bool)
+
+	for _, tool := range registered {
+
+		if tool.Name() == "harnesses" {
+			found["tool"] = true
+		}
+
+		for _, schema := range tool.Schemas() {
+			found[schema.Function.Name] = true
+		}
+
+	}
+
+	if found["tool"] == false {
+		t.Errorf("Expected harnesses tool to be registered")
+	}
+
+	if found["harnesses.Define"] == false {
+		t.Errorf("Expected harnesses.Define to be registered")
 	}
 
 }

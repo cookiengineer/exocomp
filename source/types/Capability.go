@@ -3,10 +3,11 @@ package types
 import "fmt"
 
 const (
-	CapabilityFilesRead      = "files.Read"
-	CapabilityFilesWrite     = "files.Write"
-	CapabilityNetworkConnect = "network.Connect"
-	CapabilityProgramsDefine = "programs.Define"
+	CapabilityFilesRead       = "files.Read"
+	CapabilityFilesWrite      = "files.Write"
+	CapabilityNetworkConnect  = "network.Connect"
+	CapabilityProgramsDefine  = "programs.Define"
+	CapabilityHarnessesDefine = "harnesses.Define"
 )
 
 type Capability struct {

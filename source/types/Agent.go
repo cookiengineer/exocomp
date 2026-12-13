@@ -8,21 +8,20 @@ import "fmt"
 import "strings"
 
 type Agent struct {
-	Name            string             `json:"name" yaml:"name"`
-	Description     string             `json:"description" yaml:"description"`
-	Role            string             `json:"role" yaml:"role"`
-	Model           string             `json:"model" yaml:"model"`
-	Prompt          string             `json:"prompt" yaml:"prompt"`
-	Temperature     float64            `json:"temperature" yaml:"temperature"`
-	Messages        []*schemas.Message `json:"messages" yaml:"messages"`
-	AllowedPrograms []string           `json:"allowed_programs" yaml:"allowed-programs"`
-	AllowedImages   []string           `json:"allowed_images" yaml:"allowed-images"`
-	AllowedTools    []string           `json:"allowed_tools" yaml:"allowed-tools"`
-	Sandbox         string             `json:"sandbox" yaml:"-"`
-	ContextUsage    ContextUsage       `json:"context-usage" yaml:"-"`
-	Status          string             `json:"status,omitempty" yaml:"-"`
-	StartedAt       schemas.Datetime   `json:"started-at,omitempty" yaml:"-"`
-	FinishedAt      schemas.Datetime   `json:"finished-at,omitempty" yaml:"-"`
+	*Harness `json:"harness,omitempty" yaml:"-"`
+
+	Name         string             `json:"name" yaml:"name"`
+	Description  string             `json:"description" yaml:"description"`
+	Role         string             `json:"role" yaml:"role"`
+	Model        string             `json:"model" yaml:"model"`
+	Prompt       string             `json:"prompt" yaml:"prompt"`
+	Temperature  float64            `json:"temperature" yaml:"temperature"`
+	Messages     []*schemas.Message `json:"messages" yaml:"messages"`
+	Sandbox      string             `json:"sandbox" yaml:"-"`
+	ContextUsage ContextUsage       `json:"context-usage" yaml:"-"`
+	Status       string             `json:"status,omitempty" yaml:"-"`
+	StartedAt    schemas.Datetime   `json:"started-at,omitempty" yaml:"-"`
+	FinishedAt   schemas.Datetime   `json:"finished-at,omitempty" yaml:"-"`
 }
 
 func ParseAgent(data []byte) (*Agent, error) {
@@ -40,11 +39,13 @@ func ParseAgent(data []byte) (*Agent, error) {
 
 	} else {
 
-		agent := Agent{}
-		err := yaml.Unmarshal(data, &agent)
+		profile := AgentProfile{}
+		err := yaml.Unmarshal(data, &profile)
 
-		if err == nil {
-			return &agent, nil
+		if err == nil && profile.Harness == "" {
+			return newLegacyAgent(&profile), nil
+		} else if err == nil {
+			return nil, fmt.Errorf("types.Agent.ParseAgent: Harness profiles must be loaded through ParseAgentProfile.")
 		} else {
 			return nil, err
 		}
@@ -60,6 +61,7 @@ func (agent *Agent) Clone() *Agent {
 	} else {
 
 		clone := *agent
+		clone.Harness = agent.Harness.Clone()
 		clone.Messages = append([]*schemas.Message(nil), agent.Messages...)
 
 		return &clone
@@ -74,6 +76,7 @@ func (agent *Agent) CloneInfo() *Agent {
 	} else {
 
 		clone := *agent
+		clone.Harness = agent.Harness.Clone()
 		clone.Messages = nil
 
 		return &clone
@@ -83,7 +86,7 @@ func (agent *Agent) CloneInfo() *Agent {
 
 func (agent *Agent) HasTools() bool {
 
-	if len(agent.AllowedTools) > 0 {
+	if agent.Harness != nil && len(agent.Harness.AllowedTools) > 0 {
 		return true
 	} else {
 		return false
@@ -124,14 +127,195 @@ func (agent *Agent) Validate() error {
 		return fmt.Errorf("types.Agent.Validate: Agent temperature %.2f must be between 0.0 and 1.0.", agent.Temperature)
 	} else if utils_fmt.FormatFilePath(agent.Sandbox) != agent.Sandbox {
 		return fmt.Errorf("types.Agent.Validate: Agent sandbox %q contains invalid characters.", agent.Sandbox)
-	} else if validateAgentList(agent.AllowedPrograms) == false {
-		return fmt.Errorf("types.Agent.Validate: Allowed programs must not contain empty, untrimmed, whitespace or duplicate entries.")
-	} else if validateAgentList(agent.AllowedImages) == false {
-		return fmt.Errorf("types.Agent.Validate: Allowed images must not contain empty, untrimmed, whitespace or duplicate entries.")
-	} else if validateAgentTools(agent.AllowedTools) == false {
-		return fmt.Errorf("types.Agent.Validate: Allowed tools must not contain empty, untrimmed, duplicate or invalid \"namespace.Method\" entries.")
+	} else if agent.Harness == nil {
+		return fmt.Errorf("types.Agent.Validate: Agent harness must not be nil.")
 	} else {
+
+		err := agent.Harness.Validate()
+
+		if err == nil {
+			return nil
+		} else {
+			return fmt.Errorf("types.Agent.Validate: %s", err.Error())
+		}
+
+	}
+
+}
+
+func (agent Agent) MarshalJSON() ([]byte, error) {
+
+	harness_name := ""
+	allowed_programs := []string(nil)
+	allowed_images := []string(nil)
+	allowed_tools := []string(nil)
+
+	if agent.Harness != nil {
+
+		harness_name = agent.Harness.Name
+		allowed_programs = agent.Harness.AllowedPrograms
+		allowed_images = agent.Harness.AllowedImages
+		allowed_tools = agent.Harness.AllowedTools
+
+	}
+
+	return json.Marshal(struct {
+		Name            string             `json:"name"`
+		Description     string             `json:"description"`
+		Role            string             `json:"role"`
+		Model           string             `json:"model"`
+		Prompt          string             `json:"prompt"`
+		Temperature     float64            `json:"temperature"`
+		Harness         string             `json:"harness,omitempty"`
+		AllowedPrograms []string           `json:"allowed_programs"`
+		AllowedImages   []string           `json:"allowed_images"`
+		AllowedTools    []string           `json:"allowed_tools"`
+		Messages        []*schemas.Message `json:"messages"`
+		Sandbox         string             `json:"sandbox"`
+		ContextUsage    ContextUsage       `json:"context-usage"`
+		Status          string             `json:"status,omitempty"`
+		StartedAt       schemas.Datetime   `json:"started-at,omitempty"`
+		FinishedAt      schemas.Datetime   `json:"finished-at,omitempty"`
+	}{
+		Name:            agent.Name,
+		Description:     agent.Description,
+		Role:            agent.Role,
+		Model:           agent.Model,
+		Prompt:          agent.Prompt,
+		Temperature:     agent.Temperature,
+		Harness:         harness_name,
+		AllowedPrograms: allowed_programs,
+		AllowedImages:   allowed_images,
+		AllowedTools:    allowed_tools,
+		Messages:        agent.Messages,
+		Sandbox:         agent.Sandbox,
+		ContextUsage:    agent.ContextUsage,
+		Status:          agent.Status,
+		StartedAt:       agent.StartedAt,
+		FinishedAt:      agent.FinishedAt,
+	})
+
+}
+
+func (agent *Agent) UnmarshalJSON(data []byte) error {
+
+	var raw struct {
+		Name            string             `json:"name"`
+		Description     string             `json:"description"`
+		Role            string             `json:"role"`
+		Model           string             `json:"model"`
+		Prompt          string             `json:"prompt"`
+		Temperature     float64            `json:"temperature"`
+		Harness         json.RawMessage    `json:"harness"`
+		AllowedPrograms []string           `json:"allowed_programs"`
+		AllowedImages   []string           `json:"allowed_images"`
+		AllowedTools    []string           `json:"allowed_tools"`
+		Messages        []*schemas.Message `json:"messages"`
+		Sandbox         string             `json:"sandbox"`
+		ContextUsage    ContextUsage       `json:"context-usage"`
+		Status          string             `json:"status,omitempty"`
+		StartedAt       schemas.Datetime   `json:"started-at,omitempty"`
+		FinishedAt      schemas.Datetime   `json:"finished-at,omitempty"`
+	}
+
+	err := json.Unmarshal(data, &raw)
+
+	if err == nil {
+
+		agent.Name = raw.Name
+		agent.Description = raw.Description
+		agent.Role = raw.Role
+		agent.Model = raw.Model
+		agent.Prompt = raw.Prompt
+		agent.Temperature = raw.Temperature
+		agent.Messages = raw.Messages
+		agent.Sandbox = raw.Sandbox
+		agent.ContextUsage = raw.ContextUsage
+		agent.Status = raw.Status
+		agent.StartedAt = raw.StartedAt
+		agent.FinishedAt = raw.FinishedAt
+		agent.Harness = nil
+
+		if len(raw.Harness) > 0 && raw.Harness[0] == '{' {
+
+			harness := Harness{}
+			err1 := json.Unmarshal(raw.Harness, &harness)
+
+			if err1 == nil {
+				agent.Harness = &harness
+			} else {
+				return err1
+			}
+
+		} else if len(raw.Harness) > 0 && raw.Harness[0] == '"' {
+
+			harness_name := ""
+			err1 := json.Unmarshal(raw.Harness, &harness_name)
+
+			if err1 == nil {
+				agent.Harness = &Harness{Name: harness_name}
+			} else {
+				return err1
+			}
+
+		}
+
+		if agent.Harness == nil {
+			agent.Harness = &Harness{}
+		}
+
+		if agent.Harness.Name == "" {
+			agent.Harness.Name = raw.Role
+		}
+
+		if agent.Harness.Description == "" {
+			agent.Harness.Description = raw.Description
+		}
+
+		if len(agent.Harness.AllowedPrograms) == 0 {
+			agent.Harness.AllowedPrograms = raw.AllowedPrograms
+		}
+
+		if len(agent.Harness.AllowedImages) == 0 {
+			agent.Harness.AllowedImages = raw.AllowedImages
+		}
+
+		if len(agent.Harness.AllowedTools) == 0 {
+			agent.Harness.AllowedTools = raw.AllowedTools
+		}
+
 		return nil
+
+	} else {
+		return err
+	}
+
+}
+
+func newLegacyAgent(profile *AgentProfile) *Agent {
+
+	if profile == nil {
+		return nil
+	} else {
+
+		harness := &Harness{
+			Name:            profile.Role,
+			Description:     profile.Description,
+			AllowedTools:    append([]string(nil), profile.AllowedTools...),
+			AllowedPrograms: append([]string(nil), profile.AllowedPrograms...),
+			AllowedImages:   append([]string(nil), profile.AllowedImages...),
+		}
+
+		return &Agent{
+			Harness:     harness,
+			Name:        profile.Name,
+			Description: profile.Description,
+			Role:        profile.Role,
+			Model:       profile.Model,
+			Prompt:      profile.Prompt,
+			Temperature: profile.Temperature,
+		}
+
 	}
 
 }

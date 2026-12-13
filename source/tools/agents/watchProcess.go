@@ -16,8 +16,14 @@ func watchProcess(tool *Agents, process *agentProcess) {
 
 		case <-ticker.C:
 
+			idle_timeout := process.idle_timeout
+
+			if idle_timeout <= 0 {
+				idle_timeout = tool.IdleTimeout
+			}
+
 			tool.mutex.Lock()
-			stale := tool.IdleTimeout > 0 && time.Since(process.last_write) > tool.IdleTimeout
+			stale := idle_timeout > 0 && time.Since(process.last_write) > idle_timeout
 			tool.mutex.Unlock()
 
 			if stale == true {

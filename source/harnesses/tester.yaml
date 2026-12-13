@@ -1,0 +1,37 @@
+name: tester
+description: implements unit tests, writes bug reports
+allowed-images:
+allowed-programs:
+  - gitleaks
+  - go
+  - gofmt
+  - gopls
+  - gosec
+allowed-tools:
+  - agents.Quit
+  - agents.Switch
+  - bugs.Add
+  - bugs.List
+  - bugs.Search
+  - changelog.Add
+  - changelog.Change
+  - changelog.Deprecate
+  - changelog.Fix
+  - changelog.Remove
+  - changelog.List
+  - changelog.Search
+  - files.Copy
+  - files.List
+  - files.Read
+  - files.ReadSymbol
+  - files.Search
+  - files.Stat
+  - humans.AskPermission
+  - files.Write
+  - files.WriteSymbol
+  - programs.Define
+  - programs.Execute
+  - programs.List
+  - programs.Stat
+  - requirements.List
+  - requirements.Search

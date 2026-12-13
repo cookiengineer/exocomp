@@ -12,6 +12,7 @@ func ParseConfig(arguments []string) *types.Config {
 
 	name := ""
 	role := "software-lead"
+	harness := ""
 	debug := false
 	model := ""
 	playground, _ := os.Getwd()
@@ -52,8 +53,14 @@ func ParseConfig(arguments []string) *types.Config {
 
 				case "role":
 
-					if agents.IsAgentRole(flag[1]) == true {
-						role = utils_fmt.FormatAgentRole(flag[1])
+					if utils_fmt.FormatAgentRole(flag[1]) == flag[1] {
+						role = flag[1]
+					}
+
+				case "harness":
+
+					if utils_fmt.FormatHarnessName(flag[1]) == flag[1] {
+						harness = flag[1]
 					}
 
 				case "model":
@@ -132,7 +139,7 @@ func ParseConfig(arguments []string) *types.Config {
 
 	if playground == sandbox || strings.HasPrefix(sandbox, playground+string(os.PathSeparator)) {
 
-		return types.NewConfig(
+		config := types.NewConfig(
 			name,
 			role,
 			model,
@@ -143,6 +150,10 @@ func ParseConfig(arguments []string) *types.Config {
 			url,
 			debug,
 		)
+
+		config.Harness = harness
+
+		return config
 
 	} else {
 		return nil

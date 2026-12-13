@@ -9,6 +9,7 @@ import "exocomp/tools/containers"
 import "exocomp/tools/facts"
 import "exocomp/tools/files"
 import "exocomp/tools/findings"
+import tools_harnesses "exocomp/tools/harnesses"
 import "exocomp/tools/humans"
 import "exocomp/tools/processes"
 import "exocomp/tools/programs"
@@ -91,6 +92,9 @@ func Toolset(
 
 		case "findings":
 			tool = findings.NewFindings(allowed_methods, playground, sandbox, agent_name)
+
+		case "harnesses":
+			tool = tools_harnesses.NewHarnessesWithCapabilities(allowed_methods, playground, sandbox, capabilities)
 
 		case "humans":
 			tool = humans.NewHumansWithCapabilities(allowed_methods, playground, sandbox, agent_name, capabilities)

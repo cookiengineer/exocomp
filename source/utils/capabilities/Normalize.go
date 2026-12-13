@@ -75,6 +75,19 @@ func Normalize(capability Capability) (Capability, error) {
 			return Capability{}, err0
 		}
 
+	case CapabilityHarnessesDefine:
+
+		cleaned, err0 := normalizeHarnessName(capability.Scope)
+
+		if err0 == nil {
+			return Capability{
+				Type:  capability.Type,
+				Scope: cleaned,
+			}, nil
+		} else {
+			return Capability{}, err0
+		}
+
 	case CapabilityNetworkConnect:
 
 		scope := strings.ToLower(strings.TrimSpace(capability.Scope))

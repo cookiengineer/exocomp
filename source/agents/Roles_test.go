@@ -35,6 +35,24 @@ func TestRoles_ContainsExpectedRoles(t *testing.T) {
 
 }
 
+func TestRoles_UseHarnesses(t *testing.T) {
+
+	for role, agent := range Roles {
+
+		if IsBuiltinRole(role) == true {
+
+			if agent.Harness == nil {
+				t.Errorf("Expected role %q to have a harness", role)
+			} else if agent.Harness.Name != role {
+				t.Errorf("Expected role %q to use harness %q, got %q", role, role, agent.Harness.Name)
+			}
+
+		}
+
+	}
+
+}
+
 func TestRoles_AllowedProgramsAreBareNames(t *testing.T) {
 
 	for role, agent := range Roles {

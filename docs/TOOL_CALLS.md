@@ -94,6 +94,28 @@ The child emits `types.QuestionDone:<json>` if a question expires before it is
 answered. The parent clears the pending question and `agents.Wait` stops
 reporting it.
 
+## Harness and Agent Definitions
+
+A harness is the tool, program and capability surface. An agent profile binds a
+harness to a model, system prompt and temperature.
+
+The Lead defines a custom worker in four steps:
+
+1. `humans.AskPermission` for a `harnesses.Define` capability scoped to the
+   harness name.
+2. `harnesses.Define` with the allowed tools, programs, images, required
+   capabilities and optional default sandbox.
+3. `agents.Define` with the role, description, harness, model, prompt and
+   temperature.
+4. `agents.Hire` with the new role and task prompt.
+
+`harnesses.Define` rejects coordinator tools. `agents.Define` rejects
+coordinator roles, built-in role names, and harnesses that contain coordinator
+tools. `agents.Hire` fails closed when the harness requires capabilities the
+Lead does not hold. Remove runtime roles with `agents.Remove`; remove a runtime
+harness with `harnesses.Remove` after every role that references it is gone. See
+[HARNESSES.md](./HARNESSES.md).
+
 ## Sanitized Tool Errors
 
 Tool errors are sanitized before they reach the model. See

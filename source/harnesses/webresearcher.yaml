@@ -1,0 +1,34 @@
+name: webresearcher
+description: researches public writeups, documentation and advisories
+allowed-images:
+allowed-programs:
+allowed-tools:
+  - agents.Quit
+  - agents.Switch
+  - browser.Open
+  - browser.Close
+  - browser.List
+  - browser.Navigate
+  - browser.Content
+  - browser.Eval
+  - browser.Click
+  - browser.Type
+  - browser.Wait
+  - browser.Network
+  - browser.Request
+  - browser.Intercept
+  - browser.InterceptList
+  - browser.InterceptDisable
+  - browser.CookiesList
+  - facts.Add
+  - facts.Get
+  - facts.List
+  - files.List
+  - files.Read
+  - files.ReadSymbol
+  - files.Search
+  - files.Stat
+  - humans.AskPermission
+  - websites.Fetch
+  - websites.List
+  - websites.Stat

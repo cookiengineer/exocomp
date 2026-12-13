@@ -68,6 +68,46 @@ func TestParseConfig_PromptKeepsQuotedMultiline(t *testing.T) {
 
 }
 
+func TestParseConfig_CustomRole(t *testing.T) {
+
+	directory := t.TempDir()
+
+	config := ParseConfig([]string{
+		"--playground=" + directory,
+		"--sandbox=" + directory,
+		"--role=recon-worker",
+	})
+
+	if config == nil {
+		t.Fatalf("Expected a config to be parsed")
+	}
+
+	if config.Role != "recon-worker" {
+		t.Errorf("Expected role %q, got %q", "recon-worker", config.Role)
+	}
+
+}
+
+func TestParseConfig_Harness(t *testing.T) {
+
+	directory := t.TempDir()
+
+	config := ParseConfig([]string{
+		"--playground=" + directory,
+		"--sandbox=" + directory,
+		"--harness=coder",
+	})
+
+	if config == nil {
+		t.Fatalf("Expected a config to be parsed")
+	}
+
+	if config.Harness != "coder" {
+		t.Errorf("Expected harness %q, got %q", "coder", config.Harness)
+	}
+
+}
+
 func TestParseConfig_ModelKeepsEquals(t *testing.T) {
 
 	directory := t.TempDir()

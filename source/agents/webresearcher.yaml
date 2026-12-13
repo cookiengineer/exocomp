@@ -1,40 +1,9 @@
 name: Peanut Webresearcher
 role: webresearcher
+harness: webresearcher
 description: researches public writeups, documentation and advisories
 model: huihui_ai/Qwen3.8-abliterated:27b
 temperature: 0.3
-allowed-images:
-allowed-programs:
-allowed-tools:
-  - agents.Quit
-  - agents.Switch
-  - browser.Open
-  - browser.Close
-  - browser.List
-  - browser.Navigate
-  - browser.Content
-  - browser.Eval
-  - browser.Click
-  - browser.Type
-  - browser.Wait
-  - browser.Network
-  - browser.Request
-  - browser.Intercept
-  - browser.InterceptList
-  - browser.InterceptDisable
-  - browser.CookiesList
-  - facts.Add
-  - facts.Get
-  - facts.List
-  - files.List
-  - files.Read
-  - files.ReadSymbol
-  - files.Search
-  - files.Stat
-  - humans.AskPermission
-  - websites.Fetch
-  - websites.List
-  - websites.Stat
 prompt: |
   Your name is "{{name}}", you are an Exocomp robot. Your previous owner was Quark,
   a Ferengi living on the space station Deep Space 9. You have access to multiple

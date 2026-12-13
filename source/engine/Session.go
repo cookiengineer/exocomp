@@ -1241,6 +1241,10 @@ func (session *Session) SwitchAgent(agent *types.Agent, summary string) error {
 				agent.Temperature,
 			)
 
+			if agent.Harness != nil {
+				session.Config.Harness = agent.Harness.Name
+			}
+
 		}
 
 		session.mutex.Unlock()
@@ -1300,6 +1304,7 @@ func (session *Session) SwitchRole(role string) (string, error) {
 
 					config.Name = ""
 					config.Role = role
+					config.Harness = ""
 					config.Model = ""
 					config.Prompt = ""
 					config.Temperature = 0.0
