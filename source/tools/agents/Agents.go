@@ -399,7 +399,7 @@ func (tool *Agents) Schemas() []schemas.Tool {
 
 					for _, role := range tool.Blueprints.AgentNames() {
 
-						if schema.Function.Name == fmt.Sprintf("%s.%s", tool.Name(), "Hire") && agents_roles.IsCoordinatorRole(role) == true {
+						if schema.Function.Name == fmt.Sprintf("%s.%s", tool.Name(), "Hire") && agents_roles.IsCoordinatorAgent(tool.Blueprints.Agent(role)) == true {
 							continue
 						}
 
@@ -844,7 +844,7 @@ func (tool *Agents) Hire(role string, prompt string, sandbox string, capabilitie
 
 	template := tool.Blueprints.Agent(role)
 
-	if agents_roles.IsCoordinatorRole(role) == true {
+	if agents_roles.IsCoordinatorRole(role) == true || agents_roles.IsCoordinatorAgent(template) == true {
 		return "", fmt.Errorf("agents.Hire: Role \"%s\" is reserved for the main session.", role)
 	} else if template != nil && template.Harness != nil {
 		return tool.hire(role, prompt, sandbox, capabilities...)
@@ -860,7 +860,9 @@ func (tool *Agents) hire(role string, prompt string, sandbox string, capabilitie
 
 	template := tool.Blueprints.Agent(role)
 
-	if template == nil || template.Harness == nil {
+	if agents_roles.IsCoordinatorRole(role) == true || agents_roles.IsCoordinatorAgent(template) == true {
+		return "", fmt.Errorf("agents.Hire: Role \"%s\" is reserved for the main session.", role)
+	} else if template == nil || template.Harness == nil {
 		return "", fmt.Errorf("agents.Hire: Unknown agent role \"%s\".", role)
 	} else {
 
@@ -1228,7 +1230,7 @@ func (tool *Agents) Roles() (string, error) {
 
 			template := tool.Blueprints.Agent(role)
 
-			if template != nil && agents_roles.IsCoordinatorRole(template.Role) == false {
+			if template != nil && agents_roles.IsCoordinatorAgent(template) == false {
 
 				harness := ""
 

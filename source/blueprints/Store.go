@@ -194,6 +194,10 @@ func (store *Store) setHarnessLocked(harness *types.Harness, source Source, is_o
 		return fmt.Errorf("blueprints.SetHarness: Harness is nil.")
 	} else if err := harness.Validate(); err != nil {
 		return fmt.Errorf("blueprints.SetHarness: %s", err.Error())
+	} else if err := store.validateWorkerToolsLocked(harness); err != nil {
+		return fmt.Errorf("blueprints.SetHarness: %s", err.Error())
+	} else if slices.Contains(harness.AllowedTools, "agents.Quit") == false {
+		return fmt.Errorf("blueprints.SetHarness: Worker harnesses must allow \"agents.Quit\".")
 	} else {
 
 		existing, exists := store.harnesses[harness.Name]
@@ -224,11 +228,15 @@ func (store *Store) setAgentFromProfileLocked(profile *types.AgentProfile, sourc
 
 	if profile == nil {
 		return fmt.Errorf("blueprints.SetAgent: Profile is nil.")
+	} else if agents_roles.IsCoordinatorRole(profile.Role) == true {
+		return fmt.Errorf("blueprints.SetAgent: Role \"%s\" is reserved for the main session.", profile.Role)
 	} else {
 
 		agent, err := store.resolveProfileLocked(profile)
 
-		if err == nil {
+		if err == nil && agents_roles.IsCoordinatorAgent(agent) == true {
+			return fmt.Errorf("blueprints.SetAgent: Role \"%s\" contains coordinator tools.", profile.Role)
+		} else if err == nil {
 
 			existing, exists := store.agents[profile.Role]
 			builtin := false
@@ -576,6 +584,8 @@ func (store *Store) DefineAgent(profile *types.AgentProfile, is_overwrite bool) 
 
 	if profile == nil {
 		return fmt.Errorf("blueprints.DefineAgent: Profile is nil.")
+	} else if agents_roles.IsCoordinatorRole(profile.Role) == true {
+		return fmt.Errorf("blueprints.DefineAgent: Role \"%s\" is reserved for the main session.", profile.Role)
 	} else {
 
 		existing, exists := store.agents[profile.Role]
@@ -590,7 +600,9 @@ func (store *Store) DefineAgent(profile *types.AgentProfile, is_overwrite bool) 
 
 			agent, err0 := store.resolveProfileLocked(profile)
 
-			if err0 == nil {
+			if err0 == nil && agents_roles.IsCoordinatorAgent(agent) == true {
+				return fmt.Errorf("blueprints.DefineAgent: Role \"%s\" contains coordinator tools.", profile.Role)
+			} else if err0 == nil {
 
 				data, err1 := yaml.Marshal(*profile)
 
