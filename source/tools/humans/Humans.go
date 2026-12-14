@@ -79,7 +79,7 @@ func (tool *Humans) Call(method string, arguments map[string]any) (string, error
 			question, ok1 := arguments["question"].(string)
 
 			if ok1 == true {
-				return tool.Ask(utils_fmt.FormatSingleLine(question))
+				return tool.Ask(utils_fmt.FormatMultiLine(question))
 			} else {
 				return "", fmt.Errorf("humans.%s: %s", method, "Invalid parameter \"question\" is not a string.")
 			}
@@ -114,7 +114,7 @@ func (tool *Humans) Call(method string, arguments map[string]any) (string, error
 					return "", fmt.Errorf("humans.%s: %s", method, "Invalid parameter \"options\" is not an array of strings.")
 				}
 
-				return tool.Choose(utils_fmt.FormatSingleLine(question), options, multiple)
+				return tool.Choose(utils_fmt.FormatMultiLine(question), options, multiple)
 
 			} else if ok1 == true && ok2 == false {
 				return "", fmt.Errorf("humans.%s: %s", method, "Invalid parameter \"options\" is not an array of strings.")
@@ -134,7 +134,7 @@ func (tool *Humans) Call(method string, arguments map[string]any) (string, error
 				capabilities, err0 := utils_capabilities.Parse(raw_capabilities)
 
 				if err0 == nil {
-					return tool.AskPermission(utils_fmt.FormatSingleLine(reason), capabilities)
+					return tool.AskPermission(utils_fmt.FormatMultiLine(reason), capabilities)
 				} else {
 					return "", fmt.Errorf("humans.%s: %s", method, err0.Error())
 				}

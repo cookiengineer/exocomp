@@ -1,5 +1,6 @@
 package humans
 
+import "exocomp/types"
 import "strings"
 import "testing"
 import "time"
@@ -273,5 +274,93 @@ func TestHumans_Call_Answer_Unblocks(t *testing.T) {
 	if !strings.Contains(got, "Alice") {
 		t.Errorf("Expected answer to contain %q, got %s", "Alice", got)
 	}
+
+}
+
+func TestHumans_Call_AskPreservesNewlines(t *testing.T) {
+
+	tool := NewHumans([]string{"Ask"}, ".", ".")
+	question_text := "Which option?\n1. Alpha\n2. Beta\n3. Gamma"
+
+	err_ch := make(chan error, 1)
+
+	go func() {
+		_, err := tool.Call("Ask", map[string]any{"question": question_text})
+		err_ch <- err
+	}()
+
+	id := waitForQuestion(t, tool, 1*time.Second)
+
+	tool.mutex.Lock()
+	question := tool.contents[id]
+	tool.mutex.Unlock()
+
+	if question.Question != question_text {
+		t.Errorf("Expected question %q, got %q", question_text, question.Question)
+	}
+
+	tool.Answer(id, "Alpha")
+
+	<-err_ch
+
+}
+
+func TestHumans_Call_ChoosePreservesNewlines(t *testing.T) {
+
+	tool := NewHumans([]string{"Choose"}, ".", ".")
+	question_text := "Which database?\nPick one of the following:"
+
+	err_ch := make(chan error, 1)
+
+	go func() {
+		_, err := tool.Call("Choose", map[string]any{
+			"question": question_text,
+			"options":  []any{"PostgreSQL", "SQLite"},
+		})
+		err_ch <- err
+	}()
+
+	id := waitForQuestion(t, tool, 1*time.Second)
+
+	tool.mutex.Lock()
+	question := tool.contents[id]
+	tool.mutex.Unlock()
+
+	if question.Question != question_text {
+		t.Errorf("Expected question %q, got %q", question_text, question.Question)
+	}
+
+	tool.Answer(id, "PostgreSQL")
+
+	<-err_ch
+
+}
+
+func TestHumans_Call_AskPermissionPreservesNewlines(t *testing.T) {
+
+	tool := NewHumans([]string{"AskPermission"}, ".", ".")
+	reason_text := "Need access:\n1. Read the target folder\n2. Write build output"
+
+	err_ch := make(chan error, 1)
+
+	go func() {
+		_, err := tool.Call("AskPermission", map[string]any{
+			"reason": reason_text,
+			"capabilities": []any{
+				map[string]any{"type": types.CapabilityFilesRead, "scope": t.TempDir()},
+			},
+		})
+		err_ch <- err
+	}()
+
+	question := waitForPermissionQuestion(t, tool)
+
+	if question.Question != reason_text {
+		t.Errorf("Expected reason %q, got %q", reason_text, question.Question)
+	}
+
+	tool.Answer(question.Question, "[]")
+
+	<-err_ch
 
 }
