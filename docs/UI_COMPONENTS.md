@@ -202,22 +202,35 @@ local colours.
 
 - Page and sidebar surfaces use the main, aside and raised backgrounds.
 - Muted details use the muted text role.
-- Selected sidebar entries and focused completion rows use the accent role.
+- Selected Agents sidebar entries use accent text with bold emphasis and the
+  `▸` marker; selected completion rows use accent text on the accent
+  background.
 - Focused composer rails use the success feedback role.
 - Command-mode composer rails use the accent role.
 - Bugs, findings and errors use the error feedback role.
 - Sidebars are flat panels. Card borders, rounded corners and shadows are not
   added to match Terminal appearance.
 - Web sidebar entries have no permanent background. Hover is a Web-only
-  affordance and uses the raised background.
+  affordance and uses the raised background; focus uses an accent outline.
+- The composer status row uses the main background; the prompt and completion
+  panels use the composer and raised-high backgrounds.
+- Collapsed system, reasoning and tool entries use the `▸`/`▾` disclosure
+  markers and role-coloured rails.
 
 Terminal-specific glyphs such as the prompt rail and bottom cap are rendering
 details. The Web expresses the same roles with borders and backgrounds rather
 than printing terminal glyph characters.
 
-Fonts and glyph rasterization remain platform-specific. Typography roles
-preserve hierarchy and emphasis, but the Web cannot reproduce the user's
-terminal font and does not attempt pixel-identical screenshots.
+Typography is shared through semantic tokens: both UIs use a single monospace
+family for transcript, sidebars, composer, footer and completion rows, with
+Web cell metrics matching the terminal grid (`16px` font size, `20px` line
+height, `2ch` content offsets and `3ch` composer offsets). The Web header keeps
+its own presentation. Glyph rasterization remains platform-specific.
+
+Markdown markup stays semantic (`table`, `thead`, `tbody`, `th`, `td`, lists,
+blockquotes, `pre` and `details`); the Web styles those elements to match the
+terminal roles, compact spacing and left/center/right alignment behavior
+instead of replacing them with terminal glyph layouts.
 
 ## Platform Exceptions
 

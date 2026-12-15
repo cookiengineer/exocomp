@@ -2,6 +2,9 @@
  * ChatPrompt component - usage label and auto-growing message textarea of the
  * ChatFooter. The textarea starts at a single line and grows with its content;
  * the ChatPrompt.Resize method keeps the height in sync.
+ *
+ * The prompt rail sits on the left edge of the composer pane and text starts
+ * three cells in, matching the terminal footer layout.
  */
 
 chat-prompt {
@@ -10,43 +13,54 @@ chat-prompt {
 	align-items: flex-start;
 	width: 100%;
 	margin: 0px;
-	padding: 8px 16px;
+	padding: 0px;
+	/* padding: 20px 2ch 0px 0px; */
 	box-sizing: border-box;
-	column-gap: 8px;
+	column-gap: 0px;
+	background: var(--footer-background);
 }
 
 chat-prompt textarea {
 	display: block;
 	flex: 1 1 auto;
-	width: auto;
+	width: 100%;
 	min-width: 0px;
 	max-width: 100%;
 	min-height: 20px;
 	max-height: 40vh;
 	margin: 0px;
-	padding: 8px 8px 8px 12px;
-	color: var(--input-default-color);
+	padding: 16px 0px 16px calc(3ch - var(--rail-width));
+	color: var(--footer-color);
 	background: var(--footer-background);
 	font-family: var(--font-mono);
-	font-size: 16px;
-	line-height: 20px;
+	font-size: var(--font-size-base);
+	font-weight: normal;
+	line-height: var(--line-height-base);
 	resize: none;
 	overflow-x: hidden;
 	overflow-y: auto;
 	box-sizing: border-box;
 	border: 0px;
-	border-left: 4px solid var(--border-base);
+	border-left: var(--rail-width) solid var(--border-base);
 	border-radius: 0px;
+	outline: none;
 	field-sizing: content;
+	transition: none;
+}
+
+chat-prompt textarea::placeholder {
+	color: var(--text-muted);
+	opacity: 1;
 }
 
 chat-prompt textarea:hover,
 chat-prompt textarea:focus {
-	color: var(--input-focus-color);
+	color: var(--footer-color);
 	background: var(--footer-background);
 	border: 0px;
-	border-left: 4px solid var(--feedback-success);
+	border-left: var(--rail-width) solid var(--feedback-success);
 	border-radius: 0px;
+	outline: none;
 }
 
 /* Slash commands use the tool call accent color for the prompt border. */

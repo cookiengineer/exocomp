@@ -202,6 +202,23 @@ func (prompt *ChatPrompt) HandleKeydown(event *dom.Event) {
 
 	}
 
+	if event.Value.Get("altKey").Bool() == true && (key == "ArrowUp" || key == "ArrowDown") {
+
+		event.Value.Call("preventDefault")
+		delta := -1
+
+		if key == "ArrowDown" {
+			delta = 1
+		}
+
+		prompt.Component.FireEventListeners("action", map[string]any{
+			"action": "scroll",
+			"delta":  delta,
+		})
+		return
+
+	}
+
 	if ctrl == true && meta == false && (key == "ArrowUp" || key == "ArrowDown") && prompt.completion_visible == false {
 
 		event.Value.Call("preventDefault")
@@ -213,23 +230,6 @@ func (prompt *ChatPrompt) HandleKeydown(event *dom.Event) {
 
 		prompt.Component.FireEventListeners("action", map[string]any{
 			"action": "cycle-agent",
-			"delta":  delta,
-		})
-		return
-
-	}
-
-	if event.Value.Get("altKey").Bool() == true && (key == "ArrowUp" || key == "ArrowDown") && prompt.completion_visible == false {
-
-		event.Value.Call("preventDefault")
-		delta := -1
-
-		if key == "ArrowDown" {
-			delta = 1
-		}
-
-		prompt.Component.FireEventListeners("action", map[string]any{
-			"action": "scroll",
 			"delta":  delta,
 		})
 		return

@@ -49,7 +49,10 @@ func renderSidebarModel(kind string, model sidebar_model.Model) string {
 				}
 
 				html += "<button type=\"button\" data-role=\"sidebar-item\" data-id=\"" + std_html.EscapeString(entry.ID) + "\" " + attributes + ">"
-				html += "<span data-role=\"sidebar-title\">" + std_html.EscapeString(entry.Title) + "</span>" + detail
+				html += "<span data-role=\"sidebar-item-title\">" + std_html.EscapeString(entry.Title) + "</span>"
+				if detail != "" {
+					html += " " + detail
+				}
 				html += "</button>"
 
 			}

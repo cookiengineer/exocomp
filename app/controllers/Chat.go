@@ -541,14 +541,39 @@ func (chat *Chat) attachPrompt() {
 
 		case "scroll":
 			delta, _ := attributes["delta"].(int)
-			window := js.Global().Get("window")
-			window.Call("scrollBy", 0, delta*120)
+			chat.scrollTranscript(delta)
 
 		}
 
 	}, false)
 
 	prompt.Component.AddEventListener("action", chat.promptActionListener)
+
+}
+
+func (chat *Chat) scrollTranscript(delta int) {
+
+	if chat.View == nil || delta == 0 {
+		return
+	}
+
+	message_list := chat.View.QuerySelector("message-list")
+
+	if message_list == nil || message_list.Value.IsNull() || message_list.Value.IsUndefined() {
+		return
+	}
+
+	line_height := js.Global().Call(
+		"parseFloat",
+		js.Global().Call("getComputedStyle", *message_list.Value).Get("lineHeight"),
+	).Float()
+
+	if line_height <= 0 {
+		line_height = 20
+	}
+
+	scroll_top := message_list.Value.Get("scrollTop").Float()
+	message_list.Value.Set("scrollTop", scroll_top+float64(delta)*line_height)
 
 }
 

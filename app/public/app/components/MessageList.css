@@ -1,9 +1,19 @@
 /* MessageList owns content spacing and scrolling behavior. Its grid placement
- * and available height come from Layout.css. */
+ * and available height come from Layout.css. The transcript matches the
+ * terminal cell grid: no outer card padding, rails sit on the pane edge and
+ * content starts two cells in. */
 message-list {
 	display: block;
-	padding: 16px;
+	margin: 0px;
+	padding: 0px;
 	overflow-x: hidden;
 	overflow-y: auto;
 	box-sizing: border-box;
+	color: var(--main-color);
+	background: var(--main-background);
+	font-family: var(--font-mono);
+	font-size: var(--font-size-base);
+	font-weight: normal;
+	line-height: var(--line-height-base);
+	scrollbar-color: var(--scrollbar-thumb) var(--main-background);
 }

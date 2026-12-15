@@ -1,18 +1,22 @@
 /* Footer bar and composer pane children. Placement and sizing belong to
- * Layout.css; this file owns only the footer-bar content. */
+ * Layout.css; this file owns only the footer-bar content. The status row sits
+ * on the main background below the composer panel, just like the terminal. */
 
 chat-footer > [data-name="footer-bar"] {
 	display: flex;
 	align-items: baseline;
 	justify-content: space-between;
-	column-gap: 16px;
+	column-gap: 2ch;
 	min-width: 0px;
-	padding: 0px 16px 8px 16px;
+	margin: 0px;
+	padding: 0px 2ch 2px 3ch;
 	box-sizing: border-box;
-	font-family: var(--font-mono);
-	font-size: 13px;
-	line-height: 18px;
 	color: var(--text-muted);
+	background: var(--main-background);
+	font-family: var(--font-mono);
+	font-size: var(--font-size-base);
+	font-weight: normal;
+	line-height: var(--line-height-base);
 	user-select: none;
 }
 
@@ -24,10 +28,15 @@ chat-footer [data-name="status"] {
 	white-space: nowrap;
 }
 
+chat-footer[data-busy="true"] [data-name="status"]::before {
+	content: "⠋ ";
+}
+
 chat-footer [data-name="hints"] {
 	display: flex;
 	flex: 0 0 auto;
-	column-gap: 12px;
+	align-items: baseline;
+	column-gap: 0px;
 	white-space: nowrap;
 }
 
@@ -35,16 +44,18 @@ chat-footer [data-name="hints"] span {
 	white-space: nowrap;
 }
 
+chat-footer [data-name="hints"] span + span::before {
+	content: "·";
+	margin: 0px 1ch;
+	color: var(--text-muted);
+}
+
 chat-footer [data-name="hints"] kbd {
-	margin-right: 4px;
+	margin: 0px 1ch 0px 0px;
+	padding: 0px;
 	font: inherit;
 	color: var(--main-color);
-}
-
-chat-footer[data-busy="true"] [data-name="status"] {
-	color: var(--main-color);
-}
-
-chat-footer[data-busy="true"] [data-name="hints"] {
-	opacity: 0.7;
+	background: transparent;
+	border: 0px;
+	border-radius: 0px;
 }

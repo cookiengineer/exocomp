@@ -35,7 +35,7 @@ dialog div[data-name="errors"] b {
 	display: block;
 	margin: 4px 0px;
 	padding: 2px 4px;
-	font-family: "vera-mono";
+	font-family: var(--font-mono);
 	font-size: 16px;
 	font-style: normal;
 	font-weight: normal;

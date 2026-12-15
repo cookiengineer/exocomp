@@ -1,7 +1,9 @@
 package cdp
 
+import "encoding/base64"
 import "encoding/json"
 import "fmt"
+import "os"
 
 type Page struct {
 	client  *Client
@@ -78,6 +80,39 @@ func (page *Page) Eval(expression string) (string, error) {
 
 	} else {
 		return "", err
+	}
+
+}
+
+func (page *Page) CaptureScreenshot(path string) error {
+
+	result, err := page.Send("Page.captureScreenshot", map[string]any{
+		"format":      "png",
+		"fromSurface": true,
+	})
+
+	if err == nil {
+
+		var captured struct {
+			Data string `json:"data"`
+		}
+
+		if err := json.Unmarshal(result, &captured); err == nil {
+
+			decoded, err := base64.StdEncoding.DecodeString(captured.Data)
+
+			if err == nil {
+				return os.WriteFile(path, decoded, 0644)
+			} else {
+				return err
+			}
+
+		} else {
+			return err
+		}
+
+	} else {
+		return err
 	}
 
 }

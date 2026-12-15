@@ -47,7 +47,7 @@ bug-grid > div.packages > article.package > h3 {
 	display: block;
 	margin: 0px 0px 8px 0px;
 	padding: 0px;
-	font-family: "vera-mono";
+	font-family: var(--font-mono);
 	font-size: 16px;
 	font-weight: bold;
 	line-height: 24px;
@@ -67,7 +67,7 @@ bug-grid > div.packages > article.package > ul > li {
 	align-items: flex-start;
 	margin: 0px 0px 8px 0px;
 	padding: 0px;
-	font-family: "vera-mono";
+	font-family: var(--font-mono);
 	font-size: 14px;
 	font-weight: normal;
 	line-height: 20px;

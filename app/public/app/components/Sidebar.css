@@ -11,11 +11,13 @@ aside[data-name="activity"] nav {
 	padding: 0px;
 }
 
-aside [data-role="sidebar-title"] {
+aside[data-name] [data-role="sidebar-title"] {
 	display: block;
-	margin: 0px 0px 8px 0px;
-	font-weight: bold;
+	margin: 0px 0px var(--line-height-base) 0px;
+	padding: 0px;
 	color: var(--aside-color);
+	font-weight: bold;
+	line-height: inherit;
 }
 
 aside [data-role="sidebar-section"] {
@@ -26,47 +28,126 @@ aside [data-role="sidebar-section"] {
 
 aside [data-role="sidebar-heading"] {
 	display: block;
-	margin: 8px 0px 4px 0px;
+	margin: 0px;
+	padding: 0px;
+	color: var(--aside-color);
+	font-family: inherit;
 	font-size: inherit;
 	font-weight: bold;
-	color: var(--aside-color);
+	line-height: inherit;
 }
 
 aside [data-role="sidebar-item"] {
 	display: block;
 	width: 100%;
 	margin: 0px;
-	padding: 0px 4px;
-	border: 0px;
-	background: transparent;
+	padding: 0px;
 	color: var(--aside-color);
+	background: transparent;
+	border: 0px;
+	border-radius: 0px;
 	font: inherit;
+	line-height: inherit;
 	text-align: left;
-	cursor: pointer;
 	white-space: normal;
+	cursor: pointer;
+	transition: none;
+	appearance: none;
+	box-sizing: border-box;
 }
 
-aside [data-role="sidebar-item"]:hover {
+aside [data-role="sidebar-item"]:hover,
+aside [data-role="sidebar-item"]:focus {
+	color: var(--aside-color);
 	background: var(--background-raised-high);
+	border: 0px;
+	border-radius: 0px;
+	transition: none;
 }
 
-aside [data-role="sidebar-item"][data-selected="true"] {
+aside [data-role="sidebar-item"]:focus-visible {
+	outline: 1px solid var(--accent);
+	outline-offset: -1px;
+}
+
+aside [data-role="sidebar-item"][data-selected="true"],
+aside [data-role="sidebar-item"][data-selected="true"]:hover,
+aside [data-role="sidebar-item"][data-selected="true"]:focus {
 	color: var(--accent);
+	background: transparent;
 	font-weight: bold;
 }
 
-aside [data-role="sidebar-item"][data-tone="error"] [data-role="sidebar-title"] {
+aside [data-role="sidebar-item"][data-selected="true"]:hover,
+aside [data-role="sidebar-item"][data-selected="true"]:focus {
+	background: var(--background-raised-high);
+}
+
+aside [data-role="sidebar-item"][data-tone="error"] [data-role="sidebar-item-title"] {
 	color: var(--feedback-error);
 }
 
 aside [data-role="sidebar-detail"] {
 	display: block;
-	padding-left: 2ch;
+	margin: 0px;
+	padding: 0px;
 	color: var(--text-muted);
 }
 
 aside [data-role="sidebar-empty"] {
 	margin: 0px;
+	padding: 0px;
 	color: var(--text-muted);
 	white-space: normal;
+}
+
+/* Agents: name and detail flow inline like the terminal line; the selected
+ * entry uses the two-cell gutter for the arrow marker. */
+aside[data-name="agents"] [data-role="sidebar-item"]::before {
+	content: "  ";
+	white-space: pre;
+	color: inherit;
+}
+
+aside[data-name="agents"] [data-role="sidebar-item"][data-selected="true"]::before {
+	content: "▸ ";
+}
+
+aside[data-name="agents"] [data-role="sidebar-item-title"] {
+	display: inline;
+	color: inherit;
+	font-weight: inherit;
+}
+
+aside[data-name="agents"] [data-role="sidebar-detail"] {
+	display: inline;
+	color: inherit;
+	font-weight: inherit;
+}
+
+aside[data-name="agents"] [data-role="sidebar-item"][data-selected="true"] [data-role="sidebar-detail"] {
+	color: inherit;
+}
+
+/* Activity: entry titles and details use separate lines; details are muted
+ * and indented two cells. Each entry is followed by one blank line. */
+aside[data-name="activity"] [data-role="sidebar-item"] {
+	margin-bottom: var(--line-height-base);
+	cursor: default;
+}
+
+aside[data-name="activity"] [data-role="sidebar-item-title"] {
+	display: block;
+	color: inherit;
+	font-weight: inherit;
+}
+
+aside[data-name="activity"] [data-role="sidebar-item"][data-tone="error"] [data-role="sidebar-detail"] {
+	color: var(--text-muted);
+}
+
+aside[data-name="activity"] [data-role="sidebar-detail"] {
+	display: block;
+	padding-left: 2ch;
+	color: var(--text-muted);
 }

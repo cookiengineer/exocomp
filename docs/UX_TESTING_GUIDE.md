@@ -124,6 +124,23 @@ The password-store and mock-keychain flags keep credentials inside the
 temporary profile and avoid desktop keyring or password prompts. Do not launch
 tests with a shared profile or the user's normal browser profile.
 
+The same rule applies to manual Chromium launches while debugging or taking
+comparison screenshots. Always pass a fresh profile directory below `/tmp`
+(for example `--user-data-dir=/tmp/exocomp-chromium-profile-manual`) together
+with `--no-first-run --no-default-browser-check --password-store=basic
+--use-mock-keychain`. Without the temporary profile and password-store flags,
+Chromium can block on a desktop password dialog and appear stuck.
+
+Web UX tests can optionally save screenshots for visual comparison by setting
+`EXOCOMP_UX_SCREENSHOT_DIR`:
+
+```bash
+EXOCOMP_UX_SCREENSHOT_DIR=/tmp/test make test-e2e-ux-web;
+```
+
+The PNG files are development artifacts under `/tmp/test` and are not
+committed.
+
 The harness reads the selected debugging port from `DevToolsActivePort`, opens
 a page target and uses the flattened protocol session. The page driver
 supports navigation, evaluation, trusted key events, text insertion and
@@ -215,10 +232,18 @@ Behaviour assertions and style assertions have separate purposes.
 For Web styles, read `getComputedStyle` and compare resolved values with the
 semantic role in `app/public/app/theme.css`. Existing tests check:
 
+- unified monospace typography and `16px / 20px` cell metrics across transcript,
+  sidebars, composer and footer;
+- transcript and composer cell offsets (`2ch`/`3ch`), flat message rails and
+  message spacing;
 - composer surface and text roles;
-- focused composer rail colour;
-- sidebar panel background;
-- selected agent accent and bold emphasis.
+- focused composer rail colour and main-coloured input text;
+- sidebar panel background, title spacing, selected agent accent, bold emphasis
+  and the `▸` selection marker;
+- completion palette placement below the prompt, raised-high panel background
+  and accent-on-accent-text selection;
+- semantic markdown and table elements keeping alignment classes while using
+  terminal-like flat styling.
 
 For Terminal styles, component tests inspect rendered cells and style
 attributes directly. The PTY screen model currently preserves text and cursor

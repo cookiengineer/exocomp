@@ -33,7 +33,12 @@ html {
 body {
 
 	/* Shared palette. */
-	--font-mono: "noto-sans-mono", monospace;
+	--font-mono: "noto-sans-mono", "DejaVu Sans Mono", "Liberation Mono", monospace, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+	--font-size-base: 16px;
+	--line-height-base: 20px;
+	--rail-width: 3px;
+	--message-rail: var(--feedback-info);
+
 	--main-color: #eeeeee;
 	--main-background: #0a0a0a;
 

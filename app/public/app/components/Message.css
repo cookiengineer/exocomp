@@ -1,10 +1,10 @@
-
 /*
  * Message component - a single chat message.
  *
- * The <article> is the only bordered, padded and tinted surface of a message.
- * Collapsible <details> entries inside it stay flat so that a message never
- * shows two left borders or double padding.
+ * The transcript mirrors the terminal cell grid. Every message owns a single
+ * role-colored rail on the pane edge and content starts two cells later. The
+ * markup stays semantic (article, details, table, lists, pre); only the
+ * presentation is terminal-like.
  */
 
 body {
@@ -15,113 +15,122 @@ body {
 	--message-tool-label: var(--text-muted);
 	--message-user: var(--feedback-success);
 	--message-reasoning: var(--feedback-thinking);
+	--content-offset: 2ch;
 }
 
 message-list article {
+	--role-color: transparent;
 	position: relative;
 	width: auto;
-	margin: 0px 0px 16px 24px;
-	padding: 16px;
-	font-family: "noto-sans-mono", "DejaVu Sans Mono", "Liberation Mono", monospace, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
-	font-size: 18px;
-	font-weight: normal;
-	line-height: 24px;
+	margin: 0px 0px var(--line-height-base) 0px;
+	padding: 0px 0px 0px calc(var(--content-offset) - var(--rail-width));
+	color: var(--main-color);
+	background: transparent;
 	border: 0px;
-	border-left: 4px solid transparent;
-	border-radius: 6px;
+	border-left: var(--rail-width) solid var(--role-color);
+	border-radius: 0px;
+	font-family: var(--font-mono);
+	font-size: var(--font-size-base);
+	font-weight: normal;
+	line-height: var(--line-height-base);
+	text-align: left;
 }
 
 message-list article[data-role="system"] {
-	border-left-color: var(--message-system);
+	--role-color: var(--message-system);
 }
 
 message-list article[data-role="assistant"] {
-	border-left-color: var(--message-assistant);
-}
-
-message-list article[data-role="assistant"]::before {
-	display: block;
-	margin: 0px 0px 4px 0px;
-	content: "AI";
-	font-family: "cantarell";
-	font-size: 16px;
-	font-weight: bold;
-	line-height: 24px;
-	color: var(--message-assistant-label);
+	--role-color: var(--message-assistant);
 }
 
 message-list article[data-role="tool"] {
-	background: var(--background-raised);
-	border-left-color: var(--message-tool);
+	--role-color: var(--message-tool);
 }
 
 message-list article[data-role="user"] {
-	border-left-color: var(--message-user);
+	--role-color: var(--message-user);
+}
+
+message-list article[data-role="thinking"] {
+	--role-color: var(--message-reasoning);
+}
+
+message-list article[data-role="assistant"]::before,
+message-list article[data-role="user"]::before {
+	display: block;
+	margin: 0px;
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: bold;
+	line-height: inherit;
+}
+
+message-list article[data-role="assistant"]::before {
+	content: "[assistant]";
+	color: var(--message-assistant-label);
 }
 
 message-list article[data-role="user"]::before {
-	display: block;
-	margin: 0px 0px 4px 0px;
-	content: "User";
-	font-family: "cantarell";
-	font-size: 16px;
-	font-weight: bold;
-	line-height: 24px;
+	content: "[user]";
 	color: var(--message-user);
 }
 
-message-list article > p {
-	display: block;
-	margin: 0px 0px 1em 0px;
+/* Markdown blocks sit directly in the transcript flow with one blank
+ * transcript line between blocks. */
+message-list article > p,
+message-list article > ul,
+message-list article > ol,
+message-list article > pre,
+message-list article > blockquote,
+message-list article > table,
+message-list article > hr,
+message-list article > h1,
+message-list article > h2,
+message-list article > h3,
+message-list article > h4,
+message-list article > h5,
+message-list article > h6,
+message-list article > details.message-collapse > p,
+message-list article > details.message-collapse > ul,
+message-list article > details.message-collapse > ol,
+message-list article > details.message-collapse > pre,
+message-list article > details.message-collapse > blockquote,
+message-list article > details.message-collapse > table,
+message-list article > details.message-collapse > hr,
+message-list article > details.message-collapse > h1,
+message-list article > details.message-collapse > h2,
+message-list article > details.message-collapse > h3,
+message-list article > details.message-collapse > h4,
+message-list article > details.message-collapse > h5,
+message-list article > details.message-collapse > h6 {
+	margin-top: 0px;
+	margin-right: 0px;
+	margin-bottom: var(--line-height-base);
+	margin-left: 0px;
 	padding: 0px;
 	text-align: left;
 }
 
-message-list article > p:last-child {
+message-list article > :last-child,
+message-list article > details.message-collapse > :last-child {
 	margin-bottom: 0px;
 }
 
-message-list article > ul {
-	display: block;
-	margin: 0px 0px 1em 0px;
-	padding: 0px;
-	text-align: left;
-	list-style: none;
+message-list article p {
+	margin: 0px 0px var(--line-height-base) 0px;
 }
 
-message-list article > ul:last-child {
-	margin-bottom: 0px;
-}
-
-message-list article > ul > li::before {
-	content: " - ";
-	color: var(--markdown-list-item);
-}
-
-message-list article > ol > li::marker {
-	color: var(--markdown-list-enumeration);
-}
-
-message-list article > pre {
-	display: block;
-	width: 100%;
-	margin: 1em 0px 0px 0px;
-	padding: 0px;
-	overflow: auto;
-	font-family: "vera-mono";
-	font-size: 16px;
-	font-weight: normal;
-	line-height: 24px;
-	text-align: left;
-}
-
-/* Markdown colors, matching the TTY markdown styles. */
 message-list article h1,
 message-list article h2,
 message-list article h3,
 message-list article h4,
 message-list article h5,
 message-list article h6 {
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: bold;
+	line-height: inherit;
 	color: var(--markdown-heading);
 }
 
@@ -132,64 +141,169 @@ message-list article a {
 
 message-list article strong {
 	color: var(--markdown-strong);
+	font-weight: bold;
 }
 
 message-list article em {
 	color: var(--markdown-emphasis);
+	font-style: italic;
 }
 
 message-list article del {
 	color: var(--text-muted);
+	text-decoration: line-through;
+}
+
+message-list article ul,
+message-list article ol {
+	margin: 0px 0px var(--line-height-base) 0px;
+	padding: 0px;
+	list-style: none;
+}
+
+message-list article li {
+	margin: 0px;
+	padding: 0px;
+}
+
+message-list article ul > li {
+	position: relative;
+	padding-left: 2ch;
+}
+
+message-list article ul > li::before {
+	position: absolute;
+	left: 0px;
+	content: "•";
+	color: var(--markdown-list-item);
+}
+
+message-list article ol {
+	counter-reset: markdown-list;
+}
+
+message-list article ol > li {
+	position: relative;
+	padding-left: 3ch;
+	counter-increment: markdown-list;
+}
+
+message-list article ol > li::before {
+	position: absolute;
+	left: 0px;
+	content: counter(markdown-list) ".";
+	color: var(--markdown-list-enumeration);
+}
+
+message-list article li > ul,
+message-list article li > ol {
+	margin: 0px;
 }
 
 message-list article blockquote {
-	margin: 0px 0px 1em 0px;
-	padding: 0px 0px 0px 12px;
+	margin: 0px 0px var(--line-height-base) 0px;
+	padding: 0px 0px 0px 2ch;
 	color: var(--markdown-block-quote);
-	border-left: 4px solid var(--border-base);
+	border: 0px;
+	border-left: var(--rail-width) solid var(--markdown-block-quote);
+	border-radius: 0px;
+	background: transparent;
 	font-style: italic;
 }
 
+message-list article blockquote > p {
+	margin: 0px;
+}
+
 message-list article hr {
-	margin: 1em 0px;
+	margin: var(--line-height-base) 0px;
 	border: 0px;
 	border-top: 1px solid var(--markdown-horizontal-rule);
 }
 
-message-list article :not(pre) > code {
-	padding: 1px 4px;
-	color: var(--markdown-code);
-	background: var(--background-raised-high);
-	border-radius: 4px;
+message-list article pre {
+	display: block;
+	width: 100%;
+	margin: 0px 0px var(--line-height-base) 0px;
+	padding: 0px 2ch;
+	overflow: hidden;
+	box-sizing: border-box;
+	color: var(--markdown-code-block);
+	background: var(--background-raised);
+	border: 0px;
+	border-radius: 0px;
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: normal;
+	line-height: inherit;
+	text-align: left;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 }
 
+message-list article :not(pre) > code {
+	margin: 0px;
+	padding: 0px 0.25ch;
+	color: var(--markdown-code);
+	background: var(--background-raised-high);
+	border: 0px;
+	border-radius: 0px;
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: normal;
+	line-height: inherit;
+}
+
+/* Tables keep their semantic table markup and alignment classes while using
+ * the compact monospace grid of the terminal renderer. */
 message-list article table {
 	display: block;
 	width: max-content;
 	max-width: 100%;
-	margin: 1em 0px;
+	margin: 0px 0px var(--line-height-base) 0px;
+	padding: 0px;
 	overflow-x: auto;
+	overflow-y: hidden;
+	color: var(--markdown-code-block);
+	background: transparent;
+	border: 0px;
+	border-left: 1px solid var(--markdown-code-block);
+	border-right: 1px solid var(--markdown-code-block);
 	border-collapse: collapse;
-	font-size: 16px;
-	line-height: 22px;
-}
-
-message-list article table:last-child {
-	margin-bottom: 0px;
+	border-spacing: 0px;
+	border-radius: 0px;
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: normal;
+	line-height: inherit;
+	text-align: left;
 }
 
 message-list article th,
 message-list article td {
-	padding: 6px 10px;
+	margin: 0px;
+	padding: 0px 1ch;
+	color: inherit;
+	background: transparent;
+	border: 0px;
+	border-radius: 0px;
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: normal;
+	line-height: inherit;
 	text-align: left;
 	vertical-align: top;
-	border: 1px solid var(--border-base);
+	white-space: nowrap;
 }
 
 message-list article th {
-	color: var(--markdown-heading);
-	background: var(--background-raised-high);
 	font-weight: bold;
+	border-bottom: 1px solid var(--markdown-code-block);
+}
+
+message-list article th + th,
+message-list article td + td {
+	border-left: 1px solid var(--markdown-code-block);
 }
 
 message-list article th.align-left,
@@ -198,7 +312,9 @@ message-list article td.align-left {
 }
 
 message-list article th.align-center,
-message-list article td.align-center {
+message-list article td.align-center,
+message-list article th.align-justify,
+message-list article td.align-justify {
 	text-align: center;
 }
 
@@ -209,24 +325,36 @@ message-list article td.align-right {
 
 message-list article[data-role="assistant"] > pre,
 message-list article[data-role="user"] > pre {
-	padding: 8px 12px;
 	color: var(--markdown-code-block);
 	background: var(--background-raised);
-	border-radius: 4px;
-	box-sizing: border-box;
 }
 
-/* Collapsible system, reasoning, tool and tool-call entries stay flat. */
+/* Collapsible system, reasoning, tool and tool-call entries are flat rails
+ * that start at the pane edge, matching the terminal transcript. */
 message-list article > details.message-collapse {
-	margin: 0px 0px 1em 0px;
-	padding: 0px;
-	border: 0px;
-	border-radius: 0px;
+	position: relative;
+	display: block;
+	width: auto;
+	margin: 0px 0px 0px calc(-1 * var(--content-offset));
+	padding: 0px 0px 0px calc(var(--content-offset) - var(--rail-width));
+	color: var(--main-color);
 	background: transparent;
+	border: 0px;
+	border-left: var(--rail-width) solid var(--role-color);
+	border-radius: 0px;
 }
 
-message-list article > details.message-collapse:last-child {
-	margin-bottom: 0px;
+message-list article > details.message-collapse.reasoning {
+	border-left-color: var(--message-reasoning);
+}
+
+message-list article > details.message-collapse.system {
+	border-left-color: var(--message-system);
+}
+
+message-list article > details.message-collapse.tool-output,
+message-list article > details.message-collapse.tool-call {
+	border-left-color: var(--message-tool);
 }
 
 message-list article > details.message-collapse > summary {
@@ -234,11 +362,13 @@ message-list article > details.message-collapse > summary {
 	align-items: baseline;
 	gap: 0px;
 	min-width: 0px;
+	margin: 0px;
+	padding: 0px;
 	cursor: pointer;
-	font-family: "cantarell";
-	font-size: 16px;
+	font-family: inherit;
+	font-size: inherit;
 	font-weight: normal;
-	line-height: 22px;
+	line-height: inherit;
 	list-style: none;
 }
 
@@ -248,103 +378,105 @@ message-list article > details.message-collapse > summary::-webkit-details-marke
 
 message-list article > details.message-collapse > summary::before {
 	flex-shrink: 0;
-	content: "\25B8 ";
-	color: var(--text-muted);
+	content: "▸ ";
+	white-space: pre;
+	color: inherit;
 }
 
 message-list article > details.message-collapse[open] > summary::before {
-	content: "\25BE ";
+	content: "▾ ";
+}
+
+message-list article > details.message-collapse.reasoning > summary {
+	color: var(--message-reasoning);
+}
+
+message-list article > details.message-collapse.system > summary {
+	color: var(--feedback-info);
+}
+
+message-list article > details.message-collapse.tool-output > summary,
+message-list article > details.message-collapse.tool-call > summary {
+	color: var(--accent);
 }
 
 message-list article > details.message-collapse > summary > .type {
 	flex-shrink: 0;
-	font-weight: bold;
+	color: inherit;
+	font-weight: normal;
 }
 
 message-list article > details.message-collapse > summary > .preview {
+	flex: 1 1 auto;
 	min-width: 0px;
-	margin-left: 0.35em;
+	margin-left: 0px;
 	overflow: hidden;
 	color: var(--text-muted);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-message-list article > details.message-collapse.reasoning > summary > .type {
-	color: var(--message-reasoning);
+message-list article > details.message-collapse > summary > .preview::before {
+	content: ": ";
+	color: var(--text-muted);
 }
 
-message-list article > details.message-collapse.system > summary > .type {
-	color: var(--feedback-info);
+message-list article > details.message-collapse > *:not(summary) {
+	margin-left: var(--content-offset);
 }
 
-message-list article > details.message-collapse.tool-output > summary > .type,
-message-list article > details.message-collapse.tool-call > summary > .type {
-	color: var(--accent);
+message-list article > details.message-collapse > pre {
+	width: auto;
+	margin-left: var(--content-offset);
 }
 
-message-list article > details.message-collapse.tool-output > summary > .preview,
-message-list article > details.message-collapse.tool-call > summary > .preview {
-	font-family: "vera-mono";
-	font-size: 16px;
+message-list article > details.message-collapse.reasoning > *:not(summary) {
+	color: var(--text-muted);
+	font-family: inherit;
+	font-size: inherit;
+	line-height: inherit;
 }
 
 message-list article > details.message-collapse.tool-output > pre,
 message-list article > details.message-collapse.tool-call > pre {
-	display: block;
-	width: 100%;
-	margin: 8px 0px 0px 0px;
 	padding: 0px;
-	overflow: auto;
-	font-family: "vera-mono";
-	font-size: 16px;
-	font-weight: normal;
-	line-height: 24px;
-	text-align: left;
+	color: var(--main-color);
+	background: transparent;
 	white-space: pre-wrap;
 }
 
-message-list article > details.message-collapse.reasoning > *:not(summary) {
-	margin-top: 8px;
-	color: var(--text-muted);
-	font-size: 16px;
-	line-height: 22px;
-}
-
-message-list article > details.message-collapse.system > *:not(summary) {
-	margin-top: 8px;
+message-list article > details.message-collapse.reasoning > pre {
+	width: auto;
+	margin-left: var(--content-offset);
+	padding: 0px 2ch;
+	background: var(--background-raised);
 }
 
 /* Thinking indicator while the model is waiting. */
 message-list article[data-role="thinking"] {
 	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin: 0px 0px 16px 24px;
-	padding: 8px 12px;
-	font-family: "cantarell";
-	font-size: 16px;
-	font-weight: normal;
-	line-height: 22px;
+	align-items: baseline;
+	gap: 1ch;
+	padding: 0px 0px 0px calc(var(--content-offset) - var(--rail-width));
 	color: var(--message-reasoning);
-	border-left: 4px solid var(--message-reasoning);
-	border-radius: 4px;
-	background: var(--feedback-thinking-background);
+	background: transparent;
+	border-radius: 0px;
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: normal;
+	line-height: inherit;
 }
 
 message-list article[data-role="thinking"] .spinner {
 	display: inline-block;
-	flex-shrink: 0;
-	width: 12px;
-	height: 12px;
-	border: 2px solid currentColor;
-	border-right-color: transparent;
-	border-radius: 50%;
-	animation: message-thinking-spin 0.8s linear infinite;
+	flex: 0 0 auto;
+	width: auto;
+	height: auto;
+	border: 0px;
+	border-radius: 0px;
+	animation: none;
 }
 
-@keyframes message-thinking-spin {
-	to {
-		transform: rotate(360deg);
-	}
+message-list article[data-role="thinking"] .spinner::before {
+	content: "⠋";
 }

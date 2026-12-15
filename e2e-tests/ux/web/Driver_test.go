@@ -8,6 +8,7 @@ import "net/http"
 import "os"
 import "os/exec"
 import "path/filepath"
+import "strings"
 import "testing"
 import "time"
 
@@ -221,10 +222,23 @@ func openPage(t *testing.T, process *serverProcess) *Driver {
 
 }
 
+func captureScreenshot(t *testing.T, driver *Driver, name string) {
+
+	t.Helper()
+
+	if err := driver.Screenshot(name); err == nil {
+		// Screenshot output is optional unless requested by the environment.
+	} else {
+		t.Fatal(err)
+	}
+
+}
+
 func TestCompletionAndFooter(t *testing.T) {
 
 	process := startServer(t, newScenario())
 	driver := openPage(t, process)
+	captureScreenshot(t, driver, "completion-closed.png")
 
 	if err := driver.Page.InsertText("/files."); err != nil {
 
@@ -245,8 +259,10 @@ func TestCompletionAndFooter(t *testing.T) {
 		const agent = document.querySelector('aside[data-name="agents"]').getBoundingClientRect();
 		const activity = document.querySelector('aside[data-name="activity"]').getBoundingClientRect();
 		const messages = document.querySelector('message-list').getBoundingClientRect();
+		const prompt = document.querySelector('chat-prompt').getBoundingClientRect();
 		return popover.bottom <= footer.bottom + 1
 			&& popover.top >= footer.top - 1
+			&& popover.top >= prompt.bottom - 1
 			&& popover.left >= agent.right - 1
 			&& popover.right <= activity.left + 1
 			&& footer.left >= agent.right - 1
@@ -259,6 +275,31 @@ func TestCompletionAndFooter(t *testing.T) {
 		t.Fatal(err)
 
 	}
+
+	completion_styles := `(() => {
+
+		const list = document.querySelector('tool-call ul');
+		const item = document.querySelector('tool-call li[data-selected="true"]');
+		const label = item.querySelector('label');
+		const style = getComputedStyle(item);
+		const list_style = getComputedStyle(list);
+		const label_style = getComputedStyle(label);
+		return style.backgroundColor === 'rgb(250, 178, 131)'
+			&& style.color === 'rgb(10, 10, 10)'
+			&& label_style.color === 'rgb(10, 10, 10)'
+			&& Number(style.fontWeight) < 700
+			&& list_style.backgroundColor === 'rgb(30, 30, 30)'
+			&& Math.abs(item.getBoundingClientRect().height - 20) < 1;
+
+	})()`
+
+	if err := driver.WaitEval(completion_styles, 5*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
+	captureScreenshot(t, driver, "completion-open.png")
 
 	for step := 0; step < 3; step++ {
 
@@ -363,6 +404,234 @@ func TestSendMessageThroughMockLLM(t *testing.T) {
 
 }
 
+func TestTranscriptScrollKeybindings(t *testing.T) {
+
+	scenario := &harness.Scenario{
+
+		Name:      "web-ux-scroll",
+		Lead:      harness.LeadScenario{Role: "software-lead", User: "scroll test"},
+		Variables: make(map[string]string),
+
+		LLM: map[string][]harness.Turn{
+
+			"software-lead": {
+
+				{Content: strings.Repeat("Transcript line used for scrolling.\n", 80)},
+			},
+		},
+	}
+
+	process := startServer(t, scenario)
+	driver := openPage(t, process)
+
+	if err := driver.Page.InsertText("scroll test"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Page.Press(cdp.Key{Key: "s", Code: "KeyS", KeyCode: 83, Ctrl: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("(() => { const list = document.querySelector('message-list'); return list.scrollHeight > list.clientHeight + 20 && document.body.innerText.includes('Transcript line used for scrolling.'); })()", 10*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	_, _ = driver.Page.Eval("document.querySelector('message-list').scrollTop = 0; true")
+
+	if err := driver.Page.Press(cdp.Key{Key: "ArrowDown", Code: "ArrowDown", KeyCode: 40, Alt: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("document.querySelector('message-list').scrollTop > 0 && window.scrollY === 0", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	scrolled, err := driver.Page.Eval("document.querySelector('message-list').scrollTop")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Page.Press(cdp.Key{Key: "ArrowUp", Code: "ArrowUp", KeyCode: 38, Alt: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("document.querySelector('message-list').scrollTop < "+scrolled, 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Page.InsertText("/files."); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("document.querySelector('tool-call').getAttribute('data-visible') === 'true'", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	_, _ = driver.Page.Eval("document.querySelector('message-list').scrollTop = 0; true")
+
+	if err := driver.Page.Press(cdp.Key{Key: "ArrowDown", Code: "ArrowDown", KeyCode: 40, Alt: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("document.querySelector('message-list').scrollTop > 0 && document.querySelector('tool-call li[data-selected=\"true\"] label').innerText === '/files.List'", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+}
+
+func TestMessageMarkdownStyling(t *testing.T) {
+
+	scenario := &harness.Scenario{
+
+		Name:      "web-ux-markdown",
+		Lead:      harness.LeadScenario{Role: "software-lead", User: "show markdown"},
+		Variables: make(map[string]string),
+
+		LLM: map[string][]harness.Turn{
+
+			"software-lead": {
+
+				{
+					Content: "## Heading\n\nSome **bold**, *em* and `inline`.\n\n- one\n- two\n\n> quote\n\n```go\nfmt.Println(\"x\")\n```\n\n---",
+				},
+			},
+		},
+	}
+
+	process := startServer(t, scenario)
+	driver := openPage(t, process)
+
+	if err := driver.Page.InsertText("show markdown"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Page.Press(cdp.Key{Key: "s", Code: "KeyS", KeyCode: 83, Ctrl: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("document.querySelector('message-list h2') !== null", 10*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	markdown_styles := `(() => {
+
+		const article = Array.from(document.querySelectorAll('message-list article')).find(item => item.querySelector('h2'));
+		const heading = article.querySelector('h2');
+		const strong = article.querySelector('strong');
+		const emphasis = article.querySelector('em');
+		const inline = article.querySelector(':not(pre) > code');
+		const pre = article.querySelector('pre');
+		const list = article.querySelector('ul');
+		const quote = article.querySelector('blockquote');
+		const rule = article.querySelector('hr');
+		const heading_style = getComputedStyle(heading);
+		const strong_style = getComputedStyle(strong);
+		const emphasis_style = getComputedStyle(emphasis);
+		const inline_style = getComputedStyle(inline);
+		const pre_style = getComputedStyle(pre);
+		const list_style = getComputedStyle(list.querySelector('li'), '::before');
+		const quote_style = getComputedStyle(quote);
+		return heading.tagName === 'H2'
+			&& heading_style.fontSize === '16px'
+			&& heading_style.lineHeight === '20px'
+			&& Number(heading_style.fontWeight) >= 700
+			&& heading_style.color === 'rgb(157, 124, 216)'
+			&& strong_style.color === 'rgb(245, 167, 66)'
+			&& emphasis_style.color === 'rgb(229, 192, 123)'
+			&& emphasis_style.fontStyle === 'italic'
+			&& inline_style.color === 'rgb(127, 216, 143)'
+			&& inline_style.backgroundColor === 'rgb(30, 30, 30)'
+			&& inline_style.borderRadius === '0px'
+			&& pre_style.backgroundColor === 'rgb(20, 20, 20)'
+			&& pre_style.borderRadius === '0px'
+			&& parseFloat(pre_style.paddingLeft) > 4
+			&& list_style.content.includes('•')
+			&& list_style.color === 'rgb(250, 178, 131)'
+			&& quote_style.color === 'rgb(229, 192, 123)'
+			&& quote_style.borderLeftWidth === '3px'
+			&& rule !== null;
+
+	})()`
+
+	if err := driver.WaitEval(markdown_styles, 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	captureScreenshot(t, driver, "message-markdown.png")
+
+}
+
+func TestMessageTableStyling(t *testing.T) {
+
+	scenario := &harness.Scenario{
+
+		Name:      "web-ux-table",
+		Lead:      harness.LeadScenario{Role: "software-lead", User: "show table"},
+		Variables: make(map[string]string),
+
+		LLM: map[string][]harness.Turn{
+
+			"software-lead": {
+
+				{
+					Content: "| Task | Status | Notes |\n|:-----|:------:|------:|\n| Build | ✅ | Complete |\n| Test | ⬜ | Pending |",
+				},
+			},
+		},
+	}
+
+	process := startServer(t, scenario)
+	driver := openPage(t, process)
+
+	if err := driver.Page.InsertText("show table"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Page.Press(cdp.Key{Key: "s", Code: "KeyS", KeyCode: 83, Ctrl: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("document.querySelector('message-list table') !== null", 10*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	table_styles := `(() => {
+
+		const table = document.querySelector('message-list table');
+		const headers = table.querySelectorAll('thead th');
+		const cells = table.querySelectorAll('tbody td');
+		const table_style = getComputedStyle(table);
+		const cell_style = getComputedStyle(cells[0]);
+		const center_style = getComputedStyle(headers[1]);
+		const right_style = getComputedStyle(cells[2]);
+		return headers.length === 3
+			&& cells.length === 6
+			&& headers[0].classList.contains('align-left')
+			&& headers[1].classList.contains('align-center')
+			&& headers[2].classList.contains('align-right')
+			&& cells[1].classList.contains('align-center')
+			&& cells[2].classList.contains('align-right')
+			&& cell_style.fontSize === '16px'
+			&& cell_style.lineHeight === '20px'
+			&& cell_style.backgroundColor === 'rgba(0, 0, 0, 0)'
+			&& parseFloat(cell_style.paddingLeft) > 4
+			&& parseFloat(cell_style.paddingTop) < 2
+			&& table_style.borderRadius === '0px'
+			&& getComputedStyle(headers[0]).fontWeight >= 700
+			&& center_style.textAlign === 'center'
+			&& right_style.textAlign === 'right';
+
+	})()`
+
+	if err := driver.WaitEval(table_styles, 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	captureScreenshot(t, driver, "message-table.png")
+
+}
+
 func TestFooterAndSidebarLayout(t *testing.T) {
 
 	process := startServer(t, newScenario())
@@ -444,18 +713,59 @@ func TestFooterAndSidebarLayout(t *testing.T) {
 	styles := `(() => {
 
 		const footer = document.querySelector('chat-footer');
+		const footer_bar = document.querySelector('chat-footer > [data-name="footer-bar"]');
+		const messages = document.querySelector('message-list');
+		const article = messages.querySelector('article');
+		const summary = messages.querySelector('details.message-collapse > summary');
 		const agent = document.querySelector('aside[data-name="agents"]');
+		const title = agent.querySelector('[data-role="sidebar-title"]');
 		const selected = agent.querySelector('[data-selected="true"]');
 		const prompt = document.querySelector('textarea[data-name="prompt"]');
+		const prompt_pane = document.querySelector('chat-prompt');
 		const footer_style = getComputedStyle(footer);
+		const footer_bar_style = getComputedStyle(footer_bar);
+		const messages_style = getComputedStyle(messages);
+		const article_style = getComputedStyle(article);
 		const agent_style = getComputedStyle(agent);
+		const title_style = getComputedStyle(title);
 		const selected_style = getComputedStyle(selected);
 		const prompt_style = getComputedStyle(prompt);
+		const probe = document.createElement('span');
+		probe.style.cssText = 'position:absolute;visibility:hidden;font-family:' + article_style.fontFamily + ';font-size:' + article_style.fontSize;
+		probe.textContent = '0';
+		document.body.appendChild(probe);
+		const ch = probe.getBoundingClientRect().width;
+		probe.remove();
+		const agent_top = agent.getBoundingClientRect().top;
+		const title_top = title.getBoundingClientRect().top;
+		const selected_top = selected.getBoundingClientRect().top;
 		return footer_style.backgroundColor === 'rgb(15, 15, 15)'
 			&& footer_style.color === 'rgb(238, 238, 238)'
+			&& footer_bar_style.backgroundColor === 'rgb(10, 10, 10)'
+			&& footer_bar_style.fontSize === '16px'
+			&& footer_bar_style.lineHeight === '20px'
+			&& Math.abs(parseFloat(footer_bar_style.paddingLeft) - 3 * ch) < 0.5
+			&& Math.abs(parseFloat(footer_bar_style.paddingRight) - 2 * ch) < 0.5
 			&& agent_style.backgroundColor === 'rgb(20, 20, 20)'
+			&& agent_style.fontSize === '16px'
+			&& agent_style.lineHeight === '20px'
+			&& Math.abs(parseFloat(agent_style.paddingLeft) - 2 * ch) < 0.5
+			&& Math.abs((title.getBoundingClientRect().top - agent_top) - 20) < 1
+			&& title_style.marginBottom === '20px'
+			&& Math.abs((selected_top - title_top) - 40) < 1
 			&& selected_style.color === 'rgb(250, 178, 131)'
 			&& Number(selected_style.fontWeight) >= 700
+			&& getComputedStyle(selected, '::before').content.includes('▸')
+			&& getComputedStyle(summary, '::before').content.includes('▸')
+			&& messages_style.padding === '0px'
+			&& messages_style.fontSize === '16px'
+			&& messages_style.lineHeight === '20px'
+			&& article_style.borderLeftWidth === '3px'
+			&& article_style.borderRadius === '0px'
+			&& article_style.marginBottom === '20px'
+			&& Math.abs((prompt.getBoundingClientRect().left - prompt_pane.getBoundingClientRect().left) - 0) < 1
+			&& Math.abs((parseFloat(prompt_style.borderLeftWidth) + parseFloat(prompt_style.paddingLeft)) - 3 * ch) < 0.5
+			&& prompt_style.color === 'rgb(238, 238, 238)'
 			&& prompt_style.borderLeftColor === 'rgb(127, 216, 143)';
 
 	})()`
@@ -487,6 +797,8 @@ func TestFooterAndSidebarLayout(t *testing.T) {
 	if err := driver.WaitEval(geometry, 5*time.Second); err != nil {
 		t.Fatal(err)
 	}
+
+	captureScreenshot(t, driver, "layout-wide.png")
 
 	if err := driver.Page.SetViewport(900, 800); err != nil {
 		t.Fatal(err)
@@ -591,6 +903,8 @@ func TestActivitySidebarRefreshesAfterTool(t *testing.T) {
 		t.Fatal(err)
 
 	}
+
+	captureScreenshot(t, driver, "activity-sidebar.png")
 
 }
 

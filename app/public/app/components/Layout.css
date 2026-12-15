@@ -144,7 +144,7 @@ body > main > section[data-name="chat"] > aside[data-name="activity"] {
 	min-width: 0px;
 	min-height: 0px;
 	margin: 0px !important;
-	padding: 8px;
+	padding: 20px 2ch 20px 2ch;
 	justify-self: stretch;
 	overflow-x: hidden;
 	overflow-y: auto;
@@ -152,9 +152,10 @@ body > main > section[data-name="chat"] > aside[data-name="activity"] {
 	color: var(--aside-color);
 	background: var(--aside-background);
 	font-family: var(--font-mono);
-	font-size: 14px;
-	line-height: 20px;
+	font-size: var(--font-size-base);
+	line-height: var(--line-height-base);
 	text-align: left;
+	scrollbar-color: var(--scrollbar-thumb) var(--aside-background);
 }
 
 body > main > section[data-name="chat"][data-agent-visible="true"] > aside[data-name="agents"] {
@@ -209,14 +210,15 @@ body > main > section[data-name="chat"] tool-call {
 	width: auto;
 	height: auto;
 	margin: 0px;
-	padding: 8px 16px 0px 16px;
+	padding: 0px 2ch 0px 3ch;
 	border: 0px;
 	color: var(--main-color);
 	background: var(--footer-background);
 	font-family: var(--font-mono);
-	font-size: 16px;
-	line-height: 20px;
+	font-size: var(--font-size-base);
+	line-height: var(--line-height-base);
 	text-align: left;
+	box-sizing: border-box;
 }
 
 body > main > section[data-name="chat"] tool-call[data-visible="true"] {
@@ -224,30 +226,47 @@ body > main > section[data-name="chat"] tool-call[data-visible="true"] {
 }
 
 body > main > section[data-name="chat"] tool-call ul {
-	display: grid;
-	grid-template-columns: max-content minmax(0, 1fr);
-	column-gap: 16px;
-	row-gap: 2px;
+	display: flex;
+	flex-direction: column;
+	row-gap: 0px;
 	width: auto;
 	max-height: 160px;
 	margin: 0px;
 	padding: 0px;
 	overflow-y: auto;
 	list-style: none;
+	background: var(--background-raised-high);
+	scrollbar-color: var(--scrollbar-thumb) var(--background-raised-high);
 }
 
 body > main > section[data-name="chat"] tool-call ul li {
-	display: contents;
+	display: grid;
+	grid-template-columns: minmax(12ch, 33%) minmax(0, 1fr);
+	column-gap: 1ch;
+	align-items: baseline;
+	min-width: 0px;
+	margin: 0px;
+	padding: 0px 1ch;
+	color: var(--main-color);
+	box-sizing: border-box;
 }
 
 body > main > section[data-name="chat"] tool-call ul > li > label {
+	overflow: hidden;
+	font-weight: normal;
+	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+body > main > section[data-name="chat"] tool-call ul > li[data-selected="true"] {
+	color: var(--accent-text);
+	background: var(--accent);
 }
 
 body > main > section[data-name="chat"] tool-call ul > li[data-selected="true"] > label,
 body > main > section[data-name="chat"] tool-call ul > li[data-selected="true"] > span {
-	color: var(--accent);
-	font-weight: bold;
+	color: var(--accent-text);
+	font-weight: normal;
 }
 
 body > main > section[data-name="chat"] tool-call ul > li > span {
