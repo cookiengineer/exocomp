@@ -87,8 +87,6 @@ func (screen *Screen) Flush() error {
 
 	current_style := Style{}
 	has_style := false
-	current_x := -1
-	current_y := -1
 
 	for y := 0; y < screen.buffer.Height; y++ {
 
@@ -113,13 +111,9 @@ func (screen *Screen) Flush() error {
 
 			changed = true
 
-			if current_x != x || current_y != y {
-
-				output.WriteString(fmt.Sprintf("\033[%d;%dH", y+1, x+1))
-				current_x = x
-				current_y = y
-
-			}
+			// NOTE: Reposition for every changed cell so terminal glyph width differences
+			// cannot shift subsequent cells and leave stale table borders on screen.
+			output.WriteString(fmt.Sprintf("\033[%d;%dH", y+1, x+1))
 
 			if has_style == false || current_style.Equals(cell.Style) == false {
 
@@ -136,7 +130,6 @@ func (screen *Screen) Flush() error {
 			}
 
 			x += max(1, cell.Width)
-			current_x = x
 
 		}
 

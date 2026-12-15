@@ -10,44 +10,56 @@ func TruncateMiddle(text string, width int) string {
 		return Truncate(text, width)
 	} else {
 
-		runes := []rune(text)
-		left := make([]rune, 0)
-		right := make([]rune, 0)
+		graphemes := Graphemes(text)
+		left := make([]string, 0)
+		right := make([]string, 0)
 		left_width := 0
 		right_width := 0
 		budget := width - 1
 
-		for l := 0; l < len(runes); l++ {
+		for l := 0; l < len(graphemes); l++ {
 
-			value_width := RuneWidth(runes[l])
+			value_width := clusterWidth(graphemes[l])
 
 			if left_width+value_width > budget/2 {
 				break
 			} else {
 
-				left = append(left, runes[l])
+				left = append(left, graphemes[l])
 				left_width += value_width
 
 			}
 
 		}
 
-		for r := len(runes) - 1; r >= 0; r-- {
+		for r := len(graphemes) - 1; r >= 0; r-- {
 
-			value_width := RuneWidth(runes[r])
+			value_width := clusterWidth(graphemes[r])
 
 			if right_width+value_width > budget-left_width {
 				break
 			} else {
 
-				right = append([]rune{runes[r]}, right...)
+				right = append([]string{graphemes[r]}, right...)
 				right_width += value_width
 
 			}
 
 		}
 
-		return string(left) + "…" + string(right)
+		result := ""
+
+		for _, value := range left {
+			result += value
+		}
+
+		result += "…"
+
+		for _, value := range right {
+			result += value
+		}
+
+		return result
 
 	}
 }

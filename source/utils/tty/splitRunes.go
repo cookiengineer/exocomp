@@ -8,9 +8,9 @@ func splitRunes(text string, width int) []string {
 	chunk := strings.Builder{}
 	used := 0
 
-	for _, value := range text {
+	for _, cluster := range Graphemes(text) {
 
-		value_width := RuneWidth(value)
+		value_width := clusterWidth(cluster)
 
 		if used+value_width > width && used > 0 {
 
@@ -20,7 +20,7 @@ func splitRunes(text string, width int) []string {
 
 		}
 
-		chunk.WriteRune(value)
+		chunk.WriteString(cluster)
 		used += value_width
 
 	}

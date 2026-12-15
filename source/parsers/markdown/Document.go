@@ -348,7 +348,7 @@ func (document *Document) ParseBody(value string) []error {
 
 		} else if pointer != nil && pointer.Type == "table" {
 
-			if strings.HasPrefix(line, "|") == true {
+			if document.isTableRow(line) == true {
 				pointer.AddText(line)
 			} else {
 				document.CloseElement()
@@ -484,7 +484,7 @@ func (document *Document) ParseBody(value string) []error {
 
 			}
 
-		} else if len(line) > 3 && strings.HasPrefix(line, "|") && strings.HasSuffix(line, "|") {
+		} else if document.isTableStart(lines, l) == true {
 
 			if pointer == nil || pointer.Type != "table" {
 
@@ -907,6 +907,60 @@ func (document *Document) ParseBody(value string) []error {
 	}
 
 	return errors
+
+}
+
+func (document *Document) isTableRow(line string) bool {
+
+	trimmed := strings.TrimSpace(line)
+
+	return trimmed != "" && strings.Contains(trimmed, "|") == true
+
+}
+
+func (document *Document) isTableStart(lines []string, index int) bool {
+
+	line := strings.TrimSpace(lines[index])
+
+	if len(line) <= 3 || strings.Contains(line, "|") == false {
+		return false
+	} else if strings.HasPrefix(line, "|") == true && strings.HasSuffix(line, "|") == true {
+		return true
+	} else if index+1 < len(lines) && document.isTableSeparator(lines[index+1]) == true {
+		return true
+	} else {
+		return false
+	}
+
+}
+
+func (document *Document) isTableSeparator(line string) bool {
+
+	trimmed := strings.TrimSpace(line)
+
+	if trimmed == "" {
+		return false
+	} else {
+
+		if strings.HasPrefix(trimmed, "|") == true {
+			trimmed = trimmed[1:]
+		}
+
+		if strings.HasSuffix(trimmed, "|") == true {
+			trimmed = trimmed[0 : len(trimmed)-1]
+		}
+
+		cells := splitTableCells(trimmed)
+		table := &Table{}
+		row := make([]string, len(cells))
+
+		for index, cell := range cells {
+			row[index] = strings.TrimSpace(cell)
+		}
+
+		return table.isSeparatorRow(row)
+
+	}
 
 }
 

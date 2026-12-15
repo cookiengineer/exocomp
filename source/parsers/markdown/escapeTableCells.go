@@ -1,27 +1,27 @@
 package markdown
 
+import "strings"
+
 func escapeTableCells(cell string) string {
 
-	result := ""
+	result := strings.Builder{}
 	in_code := false
 
-	for i := 0; i < len(cell); i++ {
+	for _, value := range cell {
 
-		ch := cell[i]
-
-		if ch == '`' {
+		if value == '`' {
 
 			in_code = (in_code == false)
-			result += string(ch)
+			result.WriteRune(value)
 
-		} else if ch == '|' && in_code == false {
-			result += "\\|"
+		} else if value == '|' && in_code == false {
+			result.WriteString("\\|")
 		} else {
-			result += string(ch)
+			result.WriteRune(value)
 		}
 
 	}
 
-	return result
+	return result.String()
 
 }

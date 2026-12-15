@@ -1,39 +1,42 @@
 package markdown
 
+import "strings"
+
 func splitTableCells(line string) []string {
 
 	cells := make([]string, 0)
-	current := ""
+	current := strings.Builder{}
+	runes := []rune(line)
 	in_code := false
 
-	for i := 0; i < len(line); i++ {
+	for index := 0; index < len(runes); index++ {
 
-		ch := line[i]
+		value := runes[index]
 
-		if ch == '`' {
+		if value == '`' {
 
 			in_code = (in_code == false)
-			current += string(ch)
+			current.WriteRune(value)
 
-		} else if ch == '\\' && i+1 < len(line) && line[i+1] == '|' && in_code == false {
+		} else if value == '\\' && index+1 < len(runes) && runes[index+1] == '|' && in_code == false {
 
-			current += string('|')
-			i++
+			current.WriteRune('|')
+			index++
 
-		} else if ch == '|' && in_code == false {
+		} else if value == '|' && in_code == false {
 
-			cells = append(cells, current)
-			current = ""
+			cells = append(cells, current.String())
+			current.Reset()
 
 		} else {
 
-			current += string(ch)
+			current.WriteRune(value)
 
 		}
 
 	}
 
-	cells = append(cells, current)
+	cells = append(cells, current.String())
 
 	return cells
 

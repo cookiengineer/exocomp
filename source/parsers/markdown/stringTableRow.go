@@ -1,26 +1,42 @@
 package markdown
 
-func stringTableRow(row []string, lengths []int, alignment []string, whitespace string) string {
+import utils_tty "exocomp/utils/tty"
+import "strings"
+
+func stringTableRow(row []string, lengths []int, alignment []string) string {
 
 	result := "|"
 
 	for c, cell := range row {
 
-		escaped := escapeTableCells(cell)
-		padding := lengths[c] - len(cell)
+		if c >= len(lengths) {
+			break
+		}
 
-		switch alignment[c] {
+		escaped := escapeTableCells(cell)
+		width := utils_tty.StringWidth(escaped)
+		padding := max(0, lengths[c]-width)
+		align := "left"
+
+		if c < len(alignment) {
+			align = alignment[c]
+		}
+
+		switch align {
 
 		case "left":
-			result += " " + escaped + whitespace[:padding+1] + "|"
+			result += " " + escaped + strings.Repeat(" ", padding+1) + "|"
 
 		case "right":
-			result += whitespace[:padding+1] + escaped + " |"
+			result += strings.Repeat(" ", padding+1) + escaped + " |"
 
 		case "justify", "center":
 			left := padding / 2
 			right := padding - left
-			result += whitespace[:left+1] + escaped + whitespace[:right+1] + "|"
+			result += " " + strings.Repeat(" ", left) + escaped + strings.Repeat(" ", right+1) + "|"
+
+		default:
+			result += " " + escaped + strings.Repeat(" ", padding+1) + "|"
 
 		}
 

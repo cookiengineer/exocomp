@@ -1,24 +1,33 @@
 package markdown
 
-func stringTableBorder(lengths []int, alignment []string, border string) string {
+import "strings"
+
+func stringTableBorder(lengths []int, alignment []string) string {
 
 	result := "|"
 
 	for c, length := range lengths {
 
-		switch alignment[c] {
+		width := max(2, length+2)
+		align := "left"
+
+		if c < len(alignment) {
+			align = alignment[c]
+		}
+
+		switch align {
 
 		case "left":
-			result += ":" + border[1:length+2] + "|"
+			result += ":" + strings.Repeat("-", width-1) + "|"
 
 		case "right":
-			result += border[:length+1] + ":|"
+			result += strings.Repeat("-", width-1) + ":|"
 
-		case "justify":
-			result += ":" + border[1:length+1] + ":|"
+		case "justify", "center":
+			result += ":" + strings.Repeat("-", width-2) + ":|"
 
 		default:
-			result += border[:length+2] + "|"
+			result += strings.Repeat("-", width) + "|"
 
 		}
 

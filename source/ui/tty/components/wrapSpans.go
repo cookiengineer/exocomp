@@ -11,16 +11,16 @@ func wrapSpans(spans []transcriptSpan, width int) [][]transcriptSpan {
 
 	for _, span := range spans {
 
-		for _, value := range span.Text {
+		for _, value := range utils_tty.Graphemes(span.Text) {
 
-			if value == '\t' {
+			if value == "\t" {
 
 				for tab := 0; tab < 4; tab++ {
-					runes = append(runes, styledRune{Rune: ' ', Style: span.Style})
+					runes = append(runes, styledRune{Text: " ", Style: span.Style})
 				}
 
 			} else {
-				runes = append(runes, styledRune{Rune: value, Style: span.Style})
+				runes = append(runes, styledRune{Text: value, Style: span.Style})
 			}
 
 		}
@@ -41,75 +41,72 @@ func wrapSpans(spans []transcriptSpan, width int) [][]transcriptSpan {
 
 	for _, item := range runes {
 
-		if item.Rune == '\r' {
+		if item.Text == "\r" {
 			continue
-		} else {
+		} else if item.Text == "\n" {
 
-			if item.Rune == '\n' {
-
-				flush()
-				continue
-
-			}
-
-			item_width := utils_tty.RuneWidth(item.Rune)
-
-			if item_width <= 0 {
-
-				if len(current) > 0 {
-					current = append(current, item)
-				}
-
-				continue
-
-			}
-
-			if current_width+item_width > width && len(current) > 0 {
-
-				break_at := -1
-
-				for index := len(current) - 1; index >= 0; index-- {
-
-					if current[index].Rune == ' ' {
-
-						break_at = index
-						break
-
-					}
-
-				}
-
-				if break_at > 0 {
-
-					line := append([]styledRune{}, current[0:break_at]...)
-					lines = append(lines, line)
-					remainder := current[break_at+1:]
-
-					for len(remainder) > 0 && remainder[0].Rune == ' ' {
-						remainder = remainder[1:]
-					}
-
-					current = append([]styledRune{}, remainder...)
-					current_width = 0
-
-					for _, value := range current {
-						current_width += utils_tty.RuneWidth(value.Rune)
-					}
-
-				} else {
-
-					lines = append(lines, current)
-					current = make([]styledRune, 0)
-					current_width = 0
-
-				}
-
-			}
-
-			current = append(current, item)
-			current_width += item_width
+			flush()
+			continue
 
 		}
+
+		item_width := utils_tty.StringWidth(item.Text)
+
+		if item_width <= 0 {
+
+			if len(current) > 0 {
+				current = append(current, item)
+			}
+
+			continue
+
+		}
+
+		if current_width+item_width > width && len(current) > 0 {
+
+			break_at := -1
+
+			for index := len(current) - 1; index >= 0; index-- {
+
+				if current[index].Text == " " {
+
+					break_at = index
+					break
+
+				}
+
+			}
+
+			if break_at > 0 {
+
+				line := append([]styledRune{}, current[0:break_at]...)
+				lines = append(lines, line)
+				remainder := current[break_at+1:]
+
+				for len(remainder) > 0 && remainder[0].Text == " " {
+					remainder = remainder[1:]
+				}
+
+				current = append([]styledRune{}, remainder...)
+				current_width = 0
+
+				for _, value := range current {
+					current_width += utils_tty.StringWidth(value.Text)
+				}
+
+			} else {
+
+				lines = append(lines, current)
+				current = make([]styledRune, 0)
+				current_width = 0
+
+			}
+
+		}
+
+		current = append(current, item)
+		current_width += item_width
+
 	}
 
 	if len(current) > 0 || len(lines) == 0 {
@@ -146,7 +143,7 @@ func wrapSpans(spans []transcriptSpan, width int) [][]transcriptSpan {
 
 			}
 
-			builder.WriteRune(item.Rune)
+			builder.WriteString(item.Text)
 
 		}
 

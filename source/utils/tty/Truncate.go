@@ -13,15 +13,15 @@ func Truncate(text string, width int) string {
 		builder := strings.Builder{}
 		used := 0
 
-		for _, value := range text {
+		for _, cluster := range Graphemes(text) {
 
-			value_width := RuneWidth(value)
+			value_width := clusterWidth(cluster)
 
 			if used+value_width > width {
 				break
 			} else {
 
-				builder.WriteRune(value)
+				builder.WriteString(cluster)
 				used += value_width
 
 			}
@@ -31,4 +31,5 @@ func Truncate(text string, width int) string {
 		return builder.String()
 
 	}
+
 }

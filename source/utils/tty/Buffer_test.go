@@ -59,3 +59,41 @@ func TestActivityFrames(t *testing.T) {
 	}
 
 }
+
+func TestBuffer_OverwritesWideCells(t *testing.T) {
+
+	buffer := NewBuffer(6, 1)
+	buffer.Clear(Style{})
+	buffer.WriteString(0, 0, "界a", Style{})
+
+	if buffer.Get(0, 0).Text != "界" || buffer.Get(1, 0).Width != 0 {
+		t.Fatalf("Expected a wide cell with a continuation cell, got %+v and %+v", buffer.Get(0, 0), buffer.Get(1, 0))
+	}
+
+	buffer.Set(1, 0, "x", Style{})
+
+	if buffer.Get(0, 0).Text != " " || buffer.Get(0, 0).Width != 1 {
+		t.Errorf("Expected wide base cell to be cleared, got %+v", buffer.Get(0, 0))
+	}
+
+	if buffer.Get(1, 0).Text != "x" || buffer.Get(1, 0).Width != 1 {
+		t.Errorf("Expected narrow cell at overwritten position, got %+v", buffer.Get(1, 0))
+	}
+
+}
+
+func TestBuffer_AttachesCombiningMarksToBaseCell(t *testing.T) {
+
+	buffer := NewBuffer(4, 1)
+	buffer.Clear(Style{})
+	buffer.WriteString(0, 0, "界\u0301", Style{})
+
+	if buffer.Get(0, 0).Text != "界\u0301" {
+		t.Errorf("Expected combining mark on wide base cell, got %q", buffer.Get(0, 0).Text)
+	}
+
+	if buffer.Get(1, 0).Width != 0 {
+		t.Errorf("Expected continuation cell to remain width 0, got %+v", buffer.Get(1, 0))
+	}
+
+}

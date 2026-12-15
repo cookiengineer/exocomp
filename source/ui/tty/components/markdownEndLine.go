@@ -13,6 +13,8 @@ func markdownEndLine(element *parser_markdown.Element) int {
 
 		if element.Type == "pre" {
 			return element.Line + strings.Count(element.Text, "\n") + 2
+		} else if element.Type == "table" {
+			return element.Line + strings.Count(element.Text, "\n")
 		} else {
 
 			for _, child := range element.Children {

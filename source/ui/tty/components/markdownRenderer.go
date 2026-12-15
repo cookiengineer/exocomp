@@ -335,14 +335,7 @@ func (renderer *markdownRenderer) renderBlock(element *parser_markdown.Element) 
 
 	case "table":
 
-		for _, line := range strings.Split(element.Text, "\n") {
-
-			spans := []transcriptSpan{
-				{Text: line, Style: markdownStyle(renderer.styles, "codeBlock")},
-			}
-			renderer.appendWrapped(nil, nil, spans, false)
-
-		}
+		renderer.renderTable(element)
 
 	default:
 
@@ -357,6 +350,191 @@ func (renderer *markdownRenderer) renderBlock(element *parser_markdown.Element) 
 				{Text: element.Text, Style: markdownStyle(renderer.styles, "text")},
 			}
 			renderer.appendWrapped(nil, nil, spans, false)
+
+		}
+
+	}
+
+}
+
+func (renderer *markdownRenderer) escapeTableCell(cell string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(cell, "\t", " "), "|", "\\|")
+}
+
+func (renderer *markdownRenderer) formatTableBorder(widths []int, alignments []string) string {
+
+	result := strings.Builder{}
+	result.WriteString("|")
+
+	for index, width := range widths {
+
+		align := "left"
+
+		if index < len(alignments) {
+			align = alignments[index]
+		}
+
+		switch align {
+
+		case "left":
+			result.WriteString(":" + strings.Repeat("-", max(1, width+1)) + "|")
+
+		case "right":
+			result.WriteString(strings.Repeat("-", max(1, width+1)) + ":|")
+
+		case "center", "justify":
+			result.WriteString(":" + strings.Repeat("-", max(0, width)) + ":|")
+
+		default:
+			result.WriteString(strings.Repeat("-", max(1, width+2)) + "|")
+
+		}
+
+	}
+
+	return result.String()
+
+}
+
+func (renderer *markdownRenderer) formatTableRow(cells []string, widths []int, alignments []string) string {
+
+	result := strings.Builder{}
+	result.WriteString("|")
+
+	for index, width := range widths {
+
+		cell := ""
+
+		if index < len(cells) {
+			cell = renderer.escapeTableCell(cells[index])
+		}
+
+		if width > 0 {
+			cell = utils_tty.TruncateRight(cell, width)
+		} else {
+			cell = ""
+		}
+
+		cell_width := utils_tty.StringWidth(cell)
+		padding := max(0, width-cell_width)
+		align := "left"
+
+		if index < len(alignments) {
+			align = alignments[index]
+		}
+
+		result.WriteString(" ")
+
+		switch align {
+
+		case "right":
+			result.WriteString(strings.Repeat(" ", padding) + cell + " |")
+
+		case "center", "justify":
+
+			left := padding / 2
+			right := padding - left
+			result.WriteString(strings.Repeat(" ", left) + cell + strings.Repeat(" ", right) + " |")
+
+		default:
+			result.WriteString(cell + strings.Repeat(" ", padding) + " |")
+
+		}
+
+	}
+
+	return result.String()
+
+}
+
+func (renderer *markdownRenderer) renderTable(element *parser_markdown.Element) {
+
+	table := parser_markdown.ParseTable(element.Text)
+	columns := table.Columns()
+
+	if columns == 0 {
+		return
+	} else {
+
+		widths := make([]int, columns)
+
+		for index, cell := range table.Header {
+			widths[index] = max(1, utils_tty.StringWidth(renderer.escapeTableCell(cell)))
+		}
+
+		for _, row := range table.Rows {
+
+			for index, cell := range row {
+
+				width := utils_tty.StringWidth(renderer.escapeTableCell(cell))
+
+				if width > widths[index] {
+					widths[index] = width
+				}
+
+			}
+
+		}
+
+		available := renderer.width - 1 - 3*columns
+		total := 0
+
+		for _, width := range widths {
+			total += max(1, width)
+		}
+
+		for total > available {
+
+			largest := -1
+
+			for index, width := range widths {
+
+				if width > 1 && (largest == -1 || width > widths[largest]) {
+					largest = index
+				}
+
+			}
+
+			if largest == -1 {
+				break
+			} else {
+
+				widths[largest]--
+				total--
+
+			}
+
+		}
+
+		for index, width := range widths {
+
+			if width < 1 {
+				widths[index] = 1
+			}
+
+		}
+
+		style := markdownStyle(renderer.styles, "codeBlock")
+		header_style := style.WithAttributes(utils_tty.AttrBold)
+
+		renderer.lines = append(renderer.lines, transcriptLine{
+			Spans: []transcriptSpan{
+				{Text: renderer.formatTableRow(table.Header, widths, table.Alignments), Style: header_style},
+			},
+		})
+		renderer.lines = append(renderer.lines, transcriptLine{
+			Spans: []transcriptSpan{
+				{Text: renderer.formatTableBorder(widths, table.Alignments), Style: style},
+			},
+		})
+
+		for _, row := range table.Rows {
+
+			renderer.lines = append(renderer.lines, transcriptLine{
+				Spans: []transcriptSpan{
+					{Text: renderer.formatTableRow(row, widths, table.Alignments), Style: style},
+				},
+			})
 
 		}
 

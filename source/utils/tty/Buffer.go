@@ -1,5 +1,7 @@
 package tty
 
+import "strings"
+
 type Buffer struct {
 	Width  int
 	Height int
@@ -68,16 +70,63 @@ func (buffer *Buffer) Get(x int, y int) Cell {
 
 }
 
+func (buffer *Buffer) clearWideAt(x int, y int) {
+
+	if x < 0 || x >= buffer.Width || y < 0 || y >= buffer.Height {
+		return
+	}
+
+	index := y*buffer.Width + x
+	cell := buffer.cells[index]
+
+	if cell.Width > 1 {
+
+		for offset := 0; offset < cell.Width && x+offset < buffer.Width; offset++ {
+			buffer.cells[y*buffer.Width+x+offset] = Cell{Text: " ", Width: 1, Style: cell.Style}
+		}
+
+	} else if cell.Width == 0 {
+
+		base_x := x - 1
+
+		for base_x >= 0 && buffer.cells[y*buffer.Width+base_x].Width == 0 {
+			base_x--
+		}
+
+		if base_x >= 0 {
+
+			base := buffer.cells[y*buffer.Width+base_x]
+
+			if base.Width > 1 {
+
+				for offset := 0; offset < base.Width && base_x+offset < buffer.Width; offset++ {
+					buffer.cells[y*buffer.Width+base_x+offset] = Cell{Text: " ", Width: 1, Style: base.Style}
+				}
+
+			}
+
+		}
+
+	}
+
+}
+
 func (buffer *Buffer) Set(x int, y int, text string, style Style) {
 
 	if x < 0 || x >= buffer.Width || y < 0 || y >= buffer.Height {
 		return
 	}
 
+	text = SanitizeText(text)
+	text = strings.NewReplacer("\n", " ", "\r", " ", "\t", " ").Replace(text)
 	width := StringWidth(text)
 
 	if width < 1 {
 		width = 1
+	}
+
+	for offset := 0; offset < width && x+offset < buffer.Width; offset++ {
+		buffer.clearWideAt(x+offset, y)
 	}
 
 	buffer.cells[y*buffer.Width+x] = Cell{
@@ -121,32 +170,26 @@ func (buffer *Buffer) Fill(rect Rect, value rune, style Style) {
 func (buffer *Buffer) WriteString(x int, y int, text string, style Style) int {
 
 	cursor := x
-	runes := []rune(text)
 
-	for index := 0; index < len(runes); index++ {
+	for _, cluster := range Graphemes(SanitizeText(text)) {
 
-		value := runes[index]
-		width := RuneWidth(value)
+		value := []rune(cluster)[0]
 
-		if width == 0 {
+		if value < 32 || (value >= 0x7f && value < 0xa0) {
+			continue
+		}
 
-			// NOTE: Combining marks attach to the previous cell.
-			if cursor > x {
+		width := clusterWidth(cluster)
 
-				previous := buffer.Get(cursor-1, y)
-				previous.Text = previous.Text + string(value)
-				buffer.Set(cursor-1, y, previous.Text, previous.Style)
+		if width <= 0 {
+			continue
+		} else if cursor < buffer.Width {
 
-			}
-
-		} else {
-
-			if cursor < buffer.Width {
-				buffer.SetRune(cursor, y, value, style)
-			}
-
+			buffer.Set(cursor, y, cluster, style)
 			cursor += width
 
+		} else {
+			cursor += width
 		}
 
 	}

@@ -266,3 +266,123 @@ func TestRenderMarkdownLineBreak(t *testing.T) {
 	}
 
 }
+
+func TestRenderMarkdown_TableAlignment(t *testing.T) {
+
+	lines := renderMarkdown("| Name | Value |\n|:-----|------:|\n| a | 100 |\n| longer | 2 |\n\nAfter", 60)
+	table_lines := make([]string, 0)
+
+	for _, line := range lines {
+
+		text := markdownText(line)
+
+		if strings.HasPrefix(text, "|") == true {
+			table_lines = append(table_lines, text)
+		}
+
+	}
+
+	if len(table_lines) != 4 {
+		t.Fatalf("Expected 4 rendered table lines, got %d: %v", len(table_lines), table_lines)
+	}
+
+	width := utils_tty.StringWidth(table_lines[0])
+
+	for index, line := range table_lines {
+
+		if utils_tty.StringWidth(line) != width {
+			t.Errorf("Expected table line %d to match width %d, got %q (%d)", index, width, line, utils_tty.StringWidth(line))
+		}
+
+	}
+
+	if strings.Contains(table_lines[3], "| longer |     2 |") == false {
+		t.Errorf("Expected right-aligned numeric cell, got %q", table_lines[3])
+	}
+
+	found_after := false
+
+	for _, line := range lines {
+
+		if strings.TrimSpace(markdownText(line)) == "After" {
+			found_after = true
+		}
+
+	}
+
+	if found_after == false {
+		t.Errorf("Expected content after table")
+	}
+
+}
+
+func TestRenderMarkdown_TableFitsWidth(t *testing.T) {
+
+	lines := renderMarkdown("| Name | Description | Value |\n|------|-------------|-------|\n| alpha | a very long description that does not fit | 123456 |", 30)
+
+	for _, line := range lines {
+
+		text := markdownText(line)
+
+		if strings.HasPrefix(text, "|") == true && utils_tty.StringWidth(text) > 30 {
+			t.Errorf("Expected table line %q to fit width 30, got %d", text, utils_tty.StringWidth(text))
+		}
+
+	}
+
+}
+
+func TestRenderMarkdown_TableWideRunes(t *testing.T) {
+
+	lines := renderMarkdown("| A | B |\n|---|---|\n| 界 | x |", 40)
+	table_lines := make([]string, 0)
+
+	for _, line := range lines {
+
+		text := markdownText(line)
+
+		if strings.HasPrefix(text, "|") == true {
+			table_lines = append(table_lines, text)
+		}
+
+	}
+
+	if len(table_lines) != 3 {
+		t.Fatalf("Expected 3 table lines, got %d", len(table_lines))
+	}
+
+	if utils_tty.StringWidth(table_lines[0]) != utils_tty.StringWidth(table_lines[2]) {
+		t.Errorf("Expected wide rune table rows to share width, got %q and %q", table_lines[0], table_lines[2])
+	}
+
+}
+
+func TestRenderMarkdown_TablePreservesEmoji(t *testing.T) {
+
+	lines := renderMarkdown("| Status | Item |\n|---|---|\n| ✅ | fixed |\n| 🔴 | critical |", 40)
+	found_check := false
+	found_red := false
+
+	for _, line := range lines {
+
+		text := markdownText(line)
+
+		if strings.Contains(text, "✅") == true {
+			found_check = true
+		}
+
+		if strings.Contains(text, "🔴") == true {
+			found_red = true
+		}
+
+		if strings.Contains(text, "â") == true {
+			t.Errorf("Expected no mojibake in table line, got %q", text)
+		}
+
+	}
+
+	if found_check == false || found_red == false {
+		t.Errorf("Expected status emoji in rendered table, got check=%v red=%v", found_check, found_red)
+	}
+
+}
