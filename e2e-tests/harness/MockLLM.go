@@ -17,6 +17,7 @@ type MockLLM struct {
 	agentTurns   map[string]int
 	agentRoles   map[string]string
 	requests     []RecordedRequest
+	notify       chan struct{}
 	errors       []string
 }
 
@@ -29,6 +30,7 @@ func NewMockLLM(scenario *Scenario) *MockLLM {
 		agentTurns:   make(map[string]int),
 		agentRoles:   make(map[string]string),
 		requests:     make([]RecordedRequest, 0),
+		notify:       make(chan struct{}, 1),
 		errors:       make([]string, 0),
 	}
 
@@ -77,6 +79,34 @@ func (mock *MockLLM) RequestsForRole(role string) []RecordedRequest {
 	}
 
 	return result
+
+}
+
+// WaitForRequests waits until at least count model requests have been
+// recorded. It lets UX tests synchronise on backend activity without sleeps.
+func (mock *MockLLM) WaitForRequests(count int, timeout time.Duration) error {
+
+	deadline := time.NewTimer(timeout)
+	defer deadline.Stop()
+
+	for {
+
+		if len(mock.Requests()) >= count {
+			return nil
+		} else {
+
+			select {
+
+			case <-mock.notify:
+
+			case <-deadline.C:
+				return fmt.Errorf("harness.MockLLM: Timed out waiting for %d requests, got %d", count, len(mock.Requests()))
+
+			}
+
+		}
+
+	}
 
 }
 
@@ -174,6 +204,14 @@ func (mock *MockLLM) nextTurn(agent_name string, role string, request *schemas.C
 	turn_index := mock.agentTurns[agent_name]
 	mock.agentTurns[agent_name] = turn_index + 1
 	mock.requests = append(mock.requests, RecordedRequest{AgentName: agent_name, Role: role, Request: *request})
+
+	select {
+
+	case mock.notify <- struct{}{}:
+
+	default:
+
+	}
 
 	turn := Turn{Content: "done"}
 

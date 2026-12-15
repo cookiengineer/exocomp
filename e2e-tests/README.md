@@ -41,3 +41,27 @@ folder is preserved for investigation and its path is printed.
 The mock identifies agents by the `Your name is "..."` and
 `Your own agent role is "..."` lines in their system prompt. If a role changes
 through `agents.Switch`, the next request is assigned the new role's script.
+
+
+## UI UX scenarios
+
+The UX harnesses drive the real interfaces and use the same mock model as the
+agent scenarios:
+
+```bash
+make test-e2e-ux-tty
+make test-e2e-ux-web
+```
+
+The TTY harness starts the real `exocomp terminal` binary in a pseudo-terminal
+and interprets terminal output into a screen. It sends actual key sequences and
+checks visible completion rows, footer hints and scripted model replies.
+
+The Web harness builds the WASM app, starts the real `exocomp-web` server and
+launches Chromium with a fresh profile in a temporary directory owned by the
+harness and removes that profile when the browser exits.
+It talks to the browser through the Chrome DevTools Protocol and sends trusted
+keyboard input. The profile uses the basic password store so tests do not touch
+or unlock the desktop keyring. Set `EXOCOMP_CHROMIUM` or `CHROMIUM` to choose a
+specific browser binary. Browser completion tests require Chromium to be
+installed.
