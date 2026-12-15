@@ -19,7 +19,7 @@ func TruncateMiddle(text string, width int) string {
 
 		for l := 0; l < len(graphemes); l++ {
 
-			value_width := clusterWidth(graphemes[l])
+			value_width := StringWidth(graphemes[l])
 
 			if left_width+value_width > budget/2 {
 				break
@@ -34,7 +34,7 @@ func TruncateMiddle(text string, width int) string {
 
 		for r := len(graphemes) - 1; r >= 0; r-- {
 
-			value_width := clusterWidth(graphemes[r])
+			value_width := StringWidth(graphemes[r])
 
 			if right_width+value_width > budget-left_width {
 				break

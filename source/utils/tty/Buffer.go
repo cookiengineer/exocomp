@@ -179,7 +179,7 @@ func (buffer *Buffer) WriteString(x int, y int, text string, style Style) int {
 			continue
 		}
 
-		width := clusterWidth(cluster)
+		width := StringWidth(cluster)
 
 		if width <= 0 {
 			continue

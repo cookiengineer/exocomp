@@ -15,7 +15,7 @@ func Truncate(text string, width int) string {
 
 		for _, cluster := range Graphemes(text) {
 
-			value_width := clusterWidth(cluster)
+			value_width := StringWidth(cluster)
 
 			if used+value_width > width {
 				break

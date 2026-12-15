@@ -1,13 +1,7 @@
 package tty
 
+import utils_text "exocomp/utils/text"
+
 func StringWidth(text string) int {
-
-	width := 0
-
-	for _, cluster := range Graphemes(text) {
-		width += clusterWidth(cluster)
-	}
-
-	return width
-
+	return utils_text.StringWidth(text)
 }
