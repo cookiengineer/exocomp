@@ -9,7 +9,7 @@ chat-footer > [data-name="footer-bar"] {
 	column-gap: 2ch;
 	min-width: 0px;
 	margin: 0px;
-	padding: 0px 2ch 2px 3ch;
+	padding: 4px 2ch 4px 3ch;
 	box-sizing: border-box;
 	color: var(--text-muted);
 	background: var(--main-background);
