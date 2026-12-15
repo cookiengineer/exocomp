@@ -41,6 +41,8 @@ func (adapter *DeepSeek) Detect(url *net_url.URL, alias string) bool {
 
 func (adapter *DeepSeek) TransformRequest(request schemas.ChatRequest) schemas.ChatRequest {
 
+	request = request.Clone()
+
 	for m, message := range request.Messages {
 
 		message.ToolName = strings.ReplaceAll(message.ToolName, ".", "_")
@@ -70,6 +72,8 @@ func (adapter *DeepSeek) TransformRequest(request schemas.ChatRequest) schemas.C
 }
 
 func (adapter *DeepSeek) TransformResponse(response schemas.ChatResponse) schemas.ChatResponse {
+
+	response = response.Clone()
 
 	for c, choice := range response.Choices {
 

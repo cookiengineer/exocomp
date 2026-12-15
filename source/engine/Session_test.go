@@ -351,3 +351,266 @@ func TestSession_InstallAgentsMarksRestoredWorkingAsFailed(t *testing.T) {
 	}
 
 }
+
+type schemaStubAgentsTool struct {
+	*stubAgentsTool
+}
+
+func (tool *schemaStubAgentsTool) Schemas() []schemas.Tool {
+
+	return []schemas.Tool{
+		{
+			Type: "function",
+			Function: schemas.ToolFunction{
+				Name: "agents.Wait",
+			},
+		},
+	}
+
+}
+
+type sequenceTransport struct {
+	bodies   []string
+	requests []schemas.ChatRequest
+	index    int
+}
+
+func (transport *sequenceTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+
+	body_bytes, _ := io.ReadAll(request.Body)
+	request.Body.Close()
+
+	parsed := schemas.ChatRequest{}
+	_ = json.Unmarshal(body_bytes, &parsed)
+	transport.requests = append(transport.requests, parsed)
+
+	body := `{"choices":[{"message":{"role":"assistant","content":"done"}}]}`
+
+	if transport.index < len(transport.bodies) {
+		body = transport.bodies[transport.index]
+	}
+
+	transport.index++
+
+	return &http.Response{
+		StatusCode: 200,
+		Header:     make(http.Header),
+		Body:       io.NopCloser(strings.NewReader(body)),
+	}, nil
+
+}
+
+func TestSession_InferChatCompletions_PreservesCanonicalHistory(t *testing.T) {
+
+	session := newDeepSeekTestSession()
+	stub := &schemaStubAgentsTool{stubAgentsTool: &stubAgentsTool{}}
+	session.SetTool(stub)
+	session.Agent.Messages = []*schemas.Message{
+		{
+			Role:    "user",
+			Content: "wait for X",
+		},
+	}
+
+	tool_call_body := `{"choices":[{"message":{"role":"assistant","content":"","tool_calls":[{"id":"call_1","type":"function","function":{"name":"agents_Wait","arguments":"{\"name\":\"X\"}"}}]}}]}`
+
+	transport := &sequenceTransport{
+		bodies: []string{tool_call_body},
+	}
+
+	session.client = &http.Client{Transport: transport}
+
+	err0 := session.inferChatCompletions()
+
+	if err0 != nil {
+		t.Fatalf("Expected %v to be nil, got %v", nil, err0)
+	}
+
+	if len(transport.requests) != 2 {
+		t.Fatalf("Expected 2 requests, got %d", len(transport.requests))
+	}
+
+	second := transport.requests[1]
+
+	found_tool_schema := false
+	found_assistant_call := false
+	found_tool_result := false
+
+	for _, tool := range second.Tools {
+		if tool.Function.Name == "agents_Wait" {
+			found_tool_schema = true
+		}
+	}
+
+	for _, message := range second.Messages {
+
+		if message.Role == "assistant" && len(message.ToolCalls) > 0 {
+
+			if message.ToolCalls[0].Function.Name == "agents_Wait" {
+				found_assistant_call = true
+			}
+
+		} else if message.Role == "tool" && message.ToolCallID == "call_1" {
+
+			if message.ToolName == "agents_Wait" {
+				found_tool_result = true
+			}
+
+		}
+
+	}
+
+	if found_tool_schema == false {
+		t.Errorf("Expected outbound request tools to use %q", "agents_Wait")
+	}
+
+	if found_assistant_call == false {
+		t.Errorf("Expected outbound assistant tool call to use %q", "agents_Wait")
+	}
+
+	if found_tool_result == false {
+		t.Errorf("Expected outbound tool result name to use %q", "agents_Wait")
+	}
+
+	history_tool_call := false
+	history_tool_result := false
+
+	for _, message := range session.Agent.Messages {
+
+		if message.Role == "assistant" && len(message.ToolCalls) > 0 {
+			if message.ToolCalls[0].Function.Name != "agents.Wait" {
+				t.Errorf("Expected stored tool call name %q, got %q", "agents.Wait", message.ToolCalls[0].Function.Name)
+			} else {
+				history_tool_call = true
+			}
+		} else if message.Role == "tool" && message.ToolCallID == "call_1" {
+			if message.ToolName != "agents.Wait" {
+				t.Errorf("Expected stored tool result name %q, got %q", "agents.Wait", message.ToolName)
+			} else {
+				history_tool_result = true
+			}
+		}
+
+	}
+
+	if history_tool_call == false {
+		t.Errorf("Expected stored assistant tool call")
+	}
+
+	if history_tool_result == false {
+		t.Errorf("Expected stored tool result")
+	}
+
+}
+
+func TestSession_InstallAdapters_DetectsByURL(t *testing.T) {
+
+	session := newTestSession()
+	url, _ := net_url.Parse("https://api.deepseek.com")
+	session.Config = &types.Config{URL: url}
+	session.Agent.Model = "custom-deepseek-model"
+
+	session.InstallAdapters()
+
+	if session.GetAdapter("deepseek") == nil {
+		t.Errorf("Expected DeepSeek adapter to be installed by URL")
+	}
+
+}
+
+func TestSession_normalizeMessage(t *testing.T) {
+
+	session := newDeepSeekTestSession()
+	input := &schemas.Message{
+		Role:     "assistant",
+		ToolName: "files_Read",
+		ToolCalls: []schemas.ToolCall{
+			{
+				ID:   "call_1",
+				Type: "function",
+				Function: schemas.ToolCallFunction{
+					Name:         "files_Read",
+					ArgumentsRaw: []byte(`{}`),
+				},
+			},
+		},
+	}
+
+	normalized := session.normalizeMessage(input)
+
+	if input.ToolName != "files_Read" {
+		t.Errorf("Expected input ToolName to stay unchanged, got %q", input.ToolName)
+	}
+
+	if input.ToolCalls[0].Function.Name != "files_Read" {
+		t.Errorf("Expected input tool call name to stay unchanged, got %q", input.ToolCalls[0].Function.Name)
+	}
+
+	if normalized.ToolName != "files.Read" {
+		t.Errorf("Expected normalized ToolName %q, got %q", "files.Read", normalized.ToolName)
+	}
+
+	if normalized.ToolCalls[0].Function.Name != "files.Read" {
+		t.Errorf("Expected normalized tool call name %q, got %q", "files.Read", normalized.ToolCalls[0].Function.Name)
+	}
+
+}
+
+func TestRestoreSession_NormalizesLegacyToolNames(t *testing.T) {
+
+	url, _ := net_url.Parse("https://api.deepseek.com")
+	config := &types.Config{
+		Playground: t.TempDir(),
+		Sandbox:    t.TempDir(),
+		URL:        url,
+		Providers: map[string]types.Provider{
+			"deepseek-v4-pro": {
+				URL:   url,
+				Alias: "deepseek-v4-pro",
+			},
+		},
+	}
+
+	backup := Session{
+		Agent: &types.Agent{
+			Model: "deepseek-v4-pro",
+			Messages: []*schemas.Message{
+				{
+					Role:     "assistant",
+					ToolName: "files_Read",
+					ToolCalls: []schemas.ToolCall{
+						{
+							ID:   "call_1",
+							Type: "function",
+							Function: schemas.ToolCallFunction{
+								Name:         "files_Read",
+								ArgumentsRaw: []byte(`{}`),
+							},
+						},
+					},
+				},
+				{
+					Role:       "tool",
+					ToolCallID: "call_1",
+					ToolName:   "files_Read",
+					Content:    "ok",
+				},
+			},
+		},
+	}
+
+	restored := RestoreSession(t.TempDir(), backup, config)
+
+	if restored.Agent.Messages[0].ToolName != "files.Read" {
+		t.Errorf("Expected restored ToolName %q, got %q", "files.Read", restored.Agent.Messages[0].ToolName)
+	}
+
+	if restored.Agent.Messages[0].ToolCalls[0].Function.Name != "files.Read" {
+		t.Errorf("Expected restored tool call name %q, got %q", "files.Read", restored.Agent.Messages[0].ToolCalls[0].Function.Name)
+	}
+
+	if restored.Agent.Messages[1].ToolName != "files.Read" {
+		t.Errorf("Expected restored tool result name %q, got %q", "files.Read", restored.Agent.Messages[1].ToolName)
+	}
+
+}

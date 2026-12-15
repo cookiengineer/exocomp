@@ -554,6 +554,13 @@ request/response loop:
 3. `Recovery` snapshots the session and agents to `<playground>/.exocomp/`, so a
    software-lead can be restored across restarts.
 
+Chat history is always stored in the canonical internal schema with
+`namespace.Method` tool names. Provider adapters from `source/adapters` only
+run on detached copies at the request/response boundary, selected from the
+current effective provider URL and resolved model. Outbound requests receive
+the provider-specific form, while responses, external messages and restored
+history are normalized back before entering `Agent.Messages`.
+
 ## Utility Ownership
 
 | Package | Owns |

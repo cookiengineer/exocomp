@@ -9,3 +9,28 @@ type Message struct {
 	ToolName         string     `json:"tool_name,omitempty" yaml:"tool-name,omitempty"`
 	Created          Datetime   `json:"created,omitempty" yaml:"created,omitempty"`
 }
+
+func (message *Message) Clone() *Message {
+
+	if message == nil {
+		return nil
+	} else {
+
+		clone := *message
+		clone.ToolCalls = nil
+
+		if len(message.ToolCalls) > 0 {
+
+			clone.ToolCalls = make([]ToolCall, len(message.ToolCalls))
+
+			for t, toolcall := range message.ToolCalls {
+				clone.ToolCalls[t] = toolcall.Clone()
+			}
+
+		}
+
+		return &clone
+
+	}
+
+}

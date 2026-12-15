@@ -72,6 +72,14 @@ func RestoreSession(playground string, backup Session, config *types.Config) *Se
 
 	}
 
+	if session.Agent != nil {
+
+		for m, message := range session.Agent.Messages {
+			session.Agent.Messages[m] = session.normalizeMessage(message)
+		}
+
+	}
+
 	return session
 
 }

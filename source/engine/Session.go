@@ -162,19 +162,81 @@ func (session *Session) Changes() <-chan struct{} {
 func (session *Session) InstallAdapters() {
 
 	if session != nil && session.Agent != nil && session.Config != nil {
+		session.SetAdapters(session.resolveAdapters())
+	}
 
-		adapterset := make([]types.Adapter, 0)
+}
 
-		if session.Config.HasProvider(session.Agent.Model) == true {
+// resolveAdapters derives the active adapters from the current provider URL
+// and resolved model so model or provider changes never keep stale transforms.
+func (session *Session) resolveAdapters() []types.Adapter {
 
-			adapterset = adapters.Adapterset(
+	result := make([]types.Adapter, 0)
+
+	if session != nil && session.Agent != nil && session.Config != nil {
+
+		can_resolve_url := session.Config.URL != nil
+
+		if provider, ok := session.Config.Providers[session.Agent.Model]; ok == true && provider.URL != nil {
+			can_resolve_url = true
+		}
+
+		if can_resolve_url == true {
+
+			result = adapters.Adapterset(
 				session.Config.ResolveURL(session.Agent.Model, ""),
 				session.Config.ResolveModel(session.Agent.Model),
 			)
 
+		} else {
+			result = adapters.Adapterset(
+				nil,
+				session.Config.ResolveModel(session.Agent.Model),
+			)
 		}
 
-		session.SetAdapters(adapterset)
+		sort.Slice(result, func(a int, b int) bool {
+			return result[a].Name() < result[b].Name()
+		})
+
+	}
+
+	return result
+
+}
+
+// normalizeMessage converts provider-shaped tool names in a message into the
+// canonical internal namespace.Method schema before it enters chat history.
+func (session *Session) normalizeMessage(message *schemas.Message) *schemas.Message {
+
+	if message == nil {
+		return nil
+	} else {
+
+		clone := message.Clone()
+
+		if clone.ToolName != "" || len(clone.ToolCalls) > 0 {
+
+			response := schemas.ChatResponse{
+				Choices: []schemas.Choice{{
+					Message: *clone,
+				}},
+			}
+
+			for _, adapter := range session.resolveAdapters() {
+				response = adapter.TransformResponse(response)
+			}
+
+			if len(response.Choices) > 0 {
+
+				clone.ToolName = response.Choices[0].Message.ToolName
+				clone.ToolCalls = response.Choices[0].Message.ToolCalls
+
+			}
+
+		}
+
+		return clone
 
 	}
 
@@ -596,7 +658,10 @@ func (session *Session) AnswerQuestion(id string, answer string) error {
 func (session *Session) GetAdapter(search string) types.Adapter {
 
 	name := strings.ToLower(search)
+
+	session.mutex.RLock()
 	adapter, ok := session.adapters[name]
+	session.mutex.RUnlock()
 
 	if ok == true {
 		return adapter
@@ -610,9 +675,17 @@ func (session *Session) GetAdapters() []types.Adapter {
 
 	result := make([]types.Adapter, 0)
 
+	session.mutex.RLock()
+
 	for _, adapter := range session.adapters {
 		result = append(result, adapter)
 	}
+
+	session.mutex.RUnlock()
+
+	sort.Slice(result, func(a int, b int) bool {
+		return result[a].Name() < result[b].Name()
+	})
 
 	return result
 
@@ -1027,14 +1100,8 @@ func (session *Session) ReceiveChatResponse(response schemas.Message) error {
 	if response.Role == "assistant" {
 
 		session.mutex.Lock()
-		tmp := &schemas.Message{
-			Role:             response.Role,
-			Content:          response.Content,
-			ReasoningContent: response.ReasoningContent,
-			ToolCalls:        response.ToolCalls,
-			ToolName:         response.ToolName,
-			Created:          schemas.NewDatetime(),
-		}
+		tmp := response.Clone()
+		tmp.Created = schemas.NewDatetime()
 		session.Agent.Messages = append(session.Agent.Messages, tmp)
 		session.mutex.Unlock()
 
@@ -1081,14 +1148,8 @@ func (session *Session) ReceiveChatResponse(response schemas.Message) error {
 	} else {
 
 		session.mutex.Lock()
-		tmp := &schemas.Message{
-			Role:             response.Role,
-			Content:          response.Content,
-			ReasoningContent: response.ReasoningContent,
-			ToolCalls:        response.ToolCalls,
-			ToolName:         response.ToolName,
-			Created:          schemas.NewDatetime(),
-		}
+		tmp := response.Clone()
+		tmp.Created = schemas.NewDatetime()
 		session.Agent.Messages = append(session.Agent.Messages, tmp)
 		session.mutex.Unlock()
 
@@ -1142,13 +1203,8 @@ func (session *Session) SendChatRequest(request schemas.Message) error {
 	if is_waiting == false {
 
 		session.mutex.Lock()
-		tmp := &schemas.Message{
-			Role:      request.Role,
-			Content:   request.Content,
-			ToolCalls: request.ToolCalls,
-			ToolName:  request.ToolName,
-			Created:   schemas.NewDatetime(),
-		}
+		tmp := session.normalizeMessage(&request)
+		tmp.Created = schemas.NewDatetime()
 		session.Agent.Messages = append(session.Agent.Messages, tmp)
 		session.Waiting = true
 
@@ -1179,7 +1235,11 @@ func (session *Session) SendChatRequest(request schemas.Message) error {
 func (session *Session) SetAdapter(adapter types.Adapter) {
 
 	if adapter != nil {
+
+		session.mutex.Lock()
 		session.adapters[adapter.Name()] = adapter
+		session.mutex.Unlock()
+
 	}
 
 }
@@ -1491,7 +1551,7 @@ func (session *Session) inferChatCompletions() error {
 	chat_request := schemas.ChatRequest{
 		Model:       resolved_model,
 		Temperature: session.Agent.Temperature,
-		Messages:    session.Agent.Messages,
+		Messages:    session.GetMessages(0),
 		Stream:      false,
 		Tools:       session.GetToolSchemas(),
 		ToolChoice:  "auto",
@@ -1503,8 +1563,10 @@ func (session *Session) inferChatCompletions() error {
 		// },
 	}
 
-	// NOTE: Transform Requests via provider-specific Adapters
-	for _, adapter := range session.GetAdapters() {
+	// NOTE: Transform a detached copy via provider-specific Adapters
+	chat_request = chat_request.Clone()
+
+	for _, adapter := range session.resolveAdapters() {
 		chat_request = adapter.TransformRequest(chat_request)
 	}
 
@@ -1538,12 +1600,14 @@ func (session *Session) inferChatCompletions() error {
 
 				err4 := json.Unmarshal(response_payload, &chat_response)
 
-				// NOTE: Transform Responses via provider-specific Adapters
-				for _, adapter := range session.GetAdapters() {
-					chat_response = adapter.TransformResponse(chat_response)
-				}
-
 				if err4 == nil {
+
+					// NOTE: Transform Responses via provider-specific Adapters
+					chat_response = chat_response.Clone()
+
+					for _, adapter := range session.resolveAdapters() {
+						chat_response = adapter.TransformResponse(chat_response)
+					}
 
 					session.mutex.Lock()
 

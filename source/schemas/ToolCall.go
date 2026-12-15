@@ -10,6 +10,15 @@ type ToolCall struct {
 	Function ToolCallFunction `json:"function" yaml:"function"`
 }
 
+func (toolcall ToolCall) Clone() ToolCall {
+
+	clone := toolcall
+	clone.Function = toolcall.Function.Clone()
+
+	return clone
+
+}
+
 func (toolcall *ToolCall) GetID() (string, error) {
 	return strings.TrimSpace(toolcall.ID), nil
 }

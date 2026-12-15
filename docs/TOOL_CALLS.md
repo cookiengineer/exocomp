@@ -2,7 +2,9 @@
 
 A tool call is an exchange between the model and
 [engine.Session](../source/engine/Session.go). Tool names are always
-`namespace.Method` (for example `files.Read` or `agents.Wait`).
+`namespace.Method` (for example `files.Read` or `agents.Wait`) in stored chat
+history, tool results and both UIs. Provider-specific adapter transforms only
+apply to detached outbound requests and inbound responses.
 
 ## 1. Assistant Requests a Tool Call
 
