@@ -26,7 +26,7 @@ func (property ToolFunctionParameterProperty) Clone() ToolFunctionParameterPrope
 	clone.Maximum = nil
 
 	if property.Enum != nil {
-		clone.Enum = append([]string(nil), property.Enum...)
+		clone.Enum = append([]string{}, property.Enum...)
 	}
 
 	if property.Items != nil {
@@ -47,11 +47,11 @@ func (property ToolFunctionParameterProperty) Clone() ToolFunctionParameterPrope
 	}
 
 	if property.Required != nil {
-		clone.Required = append([]string(nil), property.Required...)
+		clone.Required = append([]string{}, property.Required...)
 	}
 
 	if property.Default != nil {
-		clone.Default = append(json.RawMessage(nil), property.Default...)
+		clone.Default = append(json.RawMessage{}, property.Default...)
 	}
 
 	if property.Minimum != nil {

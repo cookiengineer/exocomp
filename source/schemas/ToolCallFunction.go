@@ -13,7 +13,7 @@ func (function ToolCallFunction) Clone() ToolCallFunction {
 	clone := function
 
 	if function.ArgumentsRaw != nil {
-		clone.ArgumentsRaw = append(json.RawMessage(nil), function.ArgumentsRaw...)
+		clone.ArgumentsRaw = append(json.RawMessage{}, function.ArgumentsRaw...)
 	}
 
 	return clone

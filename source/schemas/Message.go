@@ -19,7 +19,7 @@ func (message *Message) Clone() *Message {
 		clone := *message
 		clone.ToolCalls = nil
 
-		if len(message.ToolCalls) > 0 {
+		if message.ToolCalls != nil {
 
 			clone.ToolCalls = make([]ToolCall, len(message.ToolCalls))
 

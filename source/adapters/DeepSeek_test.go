@@ -1,6 +1,8 @@
 package adapters
 
 import "exocomp/schemas"
+import "encoding/json"
+import "strings"
 import "testing"
 
 func TestDeepSeek_TransformRequest(t *testing.T) {
@@ -101,6 +103,46 @@ func TestDeepSeek_TransformResponse(t *testing.T) {
 
 	if transformed.Choices[0].Message.ToolCalls[0].Function.Name != "files.Read" {
 		t.Errorf("Expected transformed tool call name %q, got %q", "files.Read", transformed.Choices[0].Message.ToolCalls[0].Function.Name)
+	}
+
+}
+
+func TestDeepSeek_TransformRequestPreservesEmptyRequired(t *testing.T) {
+
+	adapter := &DeepSeek{}
+	request := schemas.ChatRequest{
+		Tools: []schemas.Tool{
+			{
+				Type: "function",
+				Function: schemas.ToolFunction{
+					Name: "agents.List",
+					Parameters: schemas.ToolFunctionParameters{
+						Type:       "object",
+						Properties: map[string]schemas.ToolFunctionParameterProperty{},
+						Required:   []string{},
+					},
+				},
+			},
+		},
+	}
+
+	transformed := adapter.TransformRequest(request)
+
+	if transformed.Tools[0].Function.Parameters.Required == nil {
+		t.Errorf("Expected empty Required to stay non-nil after transform")
+	}
+
+	data, err0 := json.Marshal(transformed)
+	if err0 != nil {
+		t.Fatalf("Expected marshal to succeed, got %v", err0)
+	}
+
+	if strings.Contains(string(data), `"required":null`) == true {
+		t.Errorf("Expected no null required array, got %s", string(data))
+	}
+
+	if strings.Contains(string(data), `"required":[]`) == false {
+		t.Errorf("Expected empty required array, got %s", string(data))
 	}
 
 }

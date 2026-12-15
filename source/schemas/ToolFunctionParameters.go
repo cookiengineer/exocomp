@@ -13,7 +13,7 @@ func (parameters ToolFunctionParameters) Clone() ToolFunctionParameters {
 	clone.Properties = nil
 
 	if parameters.Required != nil {
-		clone.Required = append([]string(nil), parameters.Required...)
+		clone.Required = append([]string{}, parameters.Required...)
 	}
 
 	if parameters.Properties != nil {
