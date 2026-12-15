@@ -14,31 +14,31 @@ func RegisterTo(main *app.Main, config *app_types.Config) {
 	}))
 
 	main.RegisterController("agents", app.WrapController(func(main *app.Main, view interfaces.View) *Agents {
-		return NewAgents(main, view)
+		return NewAgents(main, view, config)
 	}))
 
 	main.RegisterController("bugs", app.WrapController(func(main *app.Main, view interfaces.View) *Bugs {
-		return NewBugs(main, view)
+		return NewBugs(main, view, config)
 	}))
 
 	main.RegisterController("changelog", app.WrapController(func(main *app.Main, view interfaces.View) *Changelog {
-		return NewChangelog(main, view)
+		return NewChangelog(main, view, config)
 	}))
 
 	main.RegisterController("requirements", app.WrapController(func(main *app.Main, view interfaces.View) *Requirements {
-		return NewRequirements(main, view)
+		return NewRequirements(main, view, config)
 	}))
 
 	main.RegisterController("assets", app.WrapController(func(main *app.Main, view interfaces.View) *Assets {
-		return NewAssets(main, view)
+		return NewAssets(main, view, config)
 	}))
 
 	main.RegisterController("facts", app.WrapController(func(main *app.Main, view interfaces.View) *Facts {
-		return NewFacts(main, view)
+		return NewFacts(main, view, config)
 	}))
 
 	main.RegisterController("findings", app.WrapController(func(main *app.Main, view interfaces.View) *Findings {
-		return NewFindings(main, view)
+		return NewFindings(main, view, config)
 	}))
 
 }

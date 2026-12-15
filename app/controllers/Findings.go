@@ -15,6 +15,7 @@ import "github.com/cookiengineer/gooey/components/interfaces"
 type Findings struct {
 	Main            *app.Main
 	View            interfaces.View
+	Config          *app_types.Config
 	Table           *app_components.FindingTable
 	Sidebar         *app_components.FindingsSidebar
 	Reports         []*app_types.FindingSummary
@@ -30,7 +31,7 @@ type Findings struct {
 	filterListener *components.EventListener
 }
 
-func NewFindings(main *app.Main, view interfaces.View) *Findings {
+func NewFindings(main *app.Main, view interfaces.View, config *app_types.Config) *Findings {
 
 	var table *app_components.FindingTable = nil
 	var sidebar *app_components.FindingsSidebar = nil
@@ -49,6 +50,7 @@ func NewFindings(main *app.Main, view interfaces.View) *Findings {
 
 	return &Findings{
 		Main:       main,
+		Config:     config,
 		View:       view,
 		Table:      table,
 		Sidebar:    sidebar,
@@ -67,6 +69,8 @@ func (findings *Findings) Name() string {
 }
 
 func (findings *Findings) Enter() bool {
+
+	renderNavigationRole(findings.Main, findings.Config)
 
 	if findings.Sidebar != nil {
 

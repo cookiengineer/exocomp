@@ -17,6 +17,7 @@ import "github.com/cookiengineer/gooey/components/interfaces"
 type Requirements struct {
 	Main            *app.Main
 	View            interfaces.View
+	Config          *app_types.Config
 	Table           *app_components.RequirementTable
 	Sidebar         *app_components.RequirementsSidebar
 	Dialog          *detailDialog
@@ -34,7 +35,7 @@ type Requirements struct {
 	selectListener   *components.EventListener
 }
 
-func NewRequirements(main *app.Main, view interfaces.View) *Requirements {
+func NewRequirements(main *app.Main, view interfaces.View, config *app_types.Config) *Requirements {
 
 	var table *app_components.RequirementTable = nil
 	var sidebar *app_components.RequirementsSidebar = nil
@@ -53,6 +54,7 @@ func NewRequirements(main *app.Main, view interfaces.View) *Requirements {
 
 	return &Requirements{
 		Main:    main,
+		Config:  config,
 		View:    view,
 		Table:   table,
 		Sidebar: sidebar,
@@ -70,6 +72,8 @@ func (requirements *Requirements) Name() string {
 }
 
 func (requirements *Requirements) Enter() bool {
+
+	renderNavigationRole(requirements.Main, requirements.Config)
 
 	requirements.Dialog.Attach()
 

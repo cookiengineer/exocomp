@@ -17,6 +17,7 @@ import "github.com/cookiengineer/gooey/components/interfaces"
 type Agents struct {
 	Main            *app.Main
 	View            interfaces.View
+	Config          *app_types.Config
 	Timeline        *app_components.AgentTimeline
 	Sidebar         *app_components.AgentsSidebar
 	Dialog          *detailDialog
@@ -31,7 +32,7 @@ type Agents struct {
 	selectListener *components.EventListener
 }
 
-func NewAgents(main *app.Main, view interfaces.View) *Agents {
+func NewAgents(main *app.Main, view interfaces.View, config *app_types.Config) *Agents {
 
 	var timeline *app_components.AgentTimeline = nil
 	var sidebar *app_components.AgentsSidebar = nil
@@ -50,6 +51,7 @@ func NewAgents(main *app.Main, view interfaces.View) *Agents {
 
 	return &Agents{
 		Main:     main,
+		Config:   config,
 		View:     view,
 		Timeline: timeline,
 		Sidebar:  sidebar,
@@ -66,6 +68,8 @@ func (agents *Agents) Name() string {
 }
 
 func (agents *Agents) Enter() bool {
+
+	renderNavigationRole(agents.Main, agents.Config)
 
 	agents.Dialog.Attach()
 
@@ -85,6 +89,24 @@ func (agents *Agents) Enter() bool {
 
 				agents.Status = value
 				agents.Render()
+
+			} else if name == "zoom" {
+
+				zoom := 1.0
+
+				if value != "fit" && value != "" {
+
+					parsed, err := strconv.ParseFloat(value, 64)
+
+					if err == nil {
+						zoom = parsed
+					}
+
+				}
+
+				if agents.Timeline != nil {
+					agents.Timeline.SetZoom(zoom)
+				}
 
 			}
 
@@ -272,6 +294,23 @@ func (agents *Agents) showRecord(key string) {
 			agents.showMessage(agent, index)
 		}
 
+	} else if parts[1] == "messages" && len(parts) >= 3 {
+
+		index_parts := strings.Split(parts[2], ",")
+		indexes := make([]int, 0, len(index_parts))
+
+		for _, part := range index_parts {
+
+			index, err := strconv.Atoi(part)
+
+			if err == nil && index >= 0 && index < len(agent.Messages) {
+				indexes = append(indexes, index)
+			}
+
+		}
+
+		agents.showMessages(agent, indexes)
+
 	} else if parts[1] == "tool" && len(parts) >= 4 {
 
 		index, err := strconv.Atoi(parts[2])
@@ -361,6 +400,62 @@ func (agents *Agents) showMessage(agent *app_types.Agent, index int) {
 	}
 
 	agents.Dialog.Show("Message · "+message.Role, record.HTML())
+
+}
+
+func (agents *Agents) showMessages(agent *app_types.Agent, indexes []int) {
+
+	if agent == nil || len(indexes) == 0 {
+		return
+	}
+
+	record := detailRecord{}
+	count := 0
+
+	for _, index := range indexes {
+
+		if index < 0 || index >= len(agent.Messages) {
+			continue
+		}
+
+		message := agent.Messages[index]
+
+		if message == nil {
+			continue
+		}
+
+		count = count + 1
+		created := ""
+
+		if message.Created.IsZero() == false {
+			created = message.Created.Format("2006-01-02 15:04:05")
+		}
+
+		value := message.Role
+
+		if created != "" {
+			value = value + " · " + created
+		}
+
+		if message.ToolName != "" {
+			value = value + " · " + message.ToolName
+		}
+
+		if message.Content != "" {
+			value = value + "\n" + message.Content
+		}
+
+		if message.ReasoningContent != "" {
+			value = value + "\n[reasoning]\n" + message.ReasoningContent
+		}
+
+		record.Add("Message "+strconv.Itoa(count), value)
+
+	}
+
+	if count > 0 {
+		agents.Dialog.Show("Messages · "+agent.Name, record.HTML())
+	}
 
 }
 

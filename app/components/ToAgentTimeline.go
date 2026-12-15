@@ -14,6 +14,7 @@ func ToAgentTimeline(element *dom.Element) *AgentTimeline {
 	return &AgentTimeline{
 		Component: &component,
 		agents:    make([]*app_types.Agent, 0),
+		zoom:      1.0,
 	}
 
 }

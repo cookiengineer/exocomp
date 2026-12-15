@@ -430,6 +430,14 @@ func (chat *Chat) attachAnswerQuestions() {
 		return
 	}
 
+	if component := chat.View.Query("section > dialog[data-name=\"answer-questions\"]"); component != nil {
+
+		if question_dialog, ok := components.UnwrapComponent[*layout.Dialog](component); ok == true && question_dialog != nil {
+			question_dialog.Component.RemoveEventListener("click", nil)
+		}
+
+	}
+
 	chat.answerDialog = dialog
 
 	chat.answerClickListener = dom.ToEventListener(func(event *dom.Event) {
@@ -1261,6 +1269,14 @@ func (chat *Chat) attachAnswerPermissions() {
 
 	if dialog == nil {
 		return
+	}
+
+	if component := chat.View.Query("section > dialog[data-name=\"answer-permissions\"]"); component != nil {
+
+		if permission_dialog, ok := components.UnwrapComponent[*layout.Dialog](component); ok == true && permission_dialog != nil {
+			permission_dialog.Component.RemoveEventListener("click", nil)
+		}
+
 	}
 
 	chat.permissionDialogElement = dialog

@@ -65,3 +65,9 @@ keyboard input. The profile uses the basic password store so tests do not touch
 or unlock the desktop keyring. Set `EXOCOMP_CHROMIUM` or `CHROMIUM` to choose a
 specific browser binary. Browser completion tests require Chromium to be
 installed.
+
+The reusable Web UI session fixtures live in
+[`sessions/`](sessions/README.md). They contain restored coordinator sessions,
+hired agents and pre-populated tool state for the development and pentest
+views. The Web UX tests copy them into temporary workspaces so the checked-in
+fixtures stay immutable; see `ux/web/Driver_views_test.go`.

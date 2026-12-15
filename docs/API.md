@@ -21,6 +21,7 @@ Successful responses use `application/json`.
 | `GET` | `/api/session/bugs` | | `map[path]map[symbol]`[types.Bug](../source/types/Bug.go) |
 | `GET` | `/api/session/changelog` | | `map[path]map[symbol][]`[types.ChangelogEntry](../source/types/ChangelogEntry.go) |
 | `GET` | `/api/session/requirements` | | `map[path]map[symbol]`[types.Requirement](../source/types/Requirement.go) |
+| `GET` | `/api/session/facts` | | `[]`[types.Fact](../source/types/Fact.go) |
 | `GET` | `/api/session/findings` | | `[]`[types.FindingSummary](../source/types/FindingSummary.go) |
 | `GET` | `/api/session/config` | | [types.Config](../source/types/Config.go) |
 | `GET` | `/api/session/config/{name}` | path `{name}` | [types.Config](../source/types/Config.go) for the software-lead or a hired agent |

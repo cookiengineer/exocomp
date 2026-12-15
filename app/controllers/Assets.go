@@ -17,6 +17,7 @@ import "github.com/cookiengineer/gooey/components/interfaces"
 type Assets struct {
 	Main            *app.Main
 	View            interfaces.View
+	Config          *app_types.Config
 	Table           *app_components.AssetTable
 	Sidebar         *app_components.AssetsSidebar
 	Dialog          *detailDialog
@@ -34,7 +35,7 @@ type Assets struct {
 	selectListener *components.EventListener
 }
 
-func NewAssets(main *app.Main, view interfaces.View) *Assets {
+func NewAssets(main *app.Main, view interfaces.View, config *app_types.Config) *Assets {
 
 	var table *app_components.AssetTable = nil
 	var sidebar *app_components.AssetsSidebar = nil
@@ -53,6 +54,7 @@ func NewAssets(main *app.Main, view interfaces.View) *Assets {
 
 	return &Assets{
 		Main:       main,
+		Config:     config,
 		View:       view,
 		Table:      table,
 		Sidebar:    sidebar,
@@ -72,6 +74,8 @@ func (assets *Assets) Name() string {
 }
 
 func (assets *Assets) Enter() bool {
+
+	renderNavigationRole(assets.Main, assets.Config)
 
 	assets.Dialog.Attach()
 

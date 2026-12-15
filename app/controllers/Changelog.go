@@ -15,6 +15,7 @@ import "github.com/cookiengineer/gooey/components/interfaces"
 type Changelog struct {
 	Main            *app.Main
 	View            interfaces.View
+	Config          *app_types.Config
 	Table           *app_components.ChangelogTable
 	Sidebar         *app_components.ChangelogSidebar
 	Reports         []*app_types.ChangelogEntry
@@ -29,7 +30,7 @@ type Changelog struct {
 	collapseListener *components.EventListener
 }
 
-func NewChangelog(main *app.Main, view interfaces.View) *Changelog {
+func NewChangelog(main *app.Main, view interfaces.View, config *app_types.Config) *Changelog {
 
 	var table *app_components.ChangelogTable = nil
 	var sidebar *app_components.ChangelogSidebar = nil
@@ -48,6 +49,7 @@ func NewChangelog(main *app.Main, view interfaces.View) *Changelog {
 
 	return &Changelog{
 		Main:    main,
+		Config:  config,
 		View:    view,
 		Table:   table,
 		Sidebar: sidebar,
@@ -63,6 +65,8 @@ func (changelog *Changelog) Name() string {
 }
 
 func (changelog *Changelog) Enter() bool {
+
+	renderNavigationRole(changelog.Main, changelog.Config)
 
 	if changelog.Sidebar != nil {
 

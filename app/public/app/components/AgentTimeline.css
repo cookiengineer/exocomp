@@ -1,5 +1,5 @@
 /*
- * AgentTimeline SVG Gantt rendering.
+ * AgentTimeline SVG Gantt rendering with compressed activity sequences.
  */
 
 .timeline-scroll {
@@ -69,8 +69,8 @@
 
 .timeline-svg {
 	display: block;
-	width: 100%;
-	min-width: 900px;
+	width: auto;
+	min-width: 100%;
 	height: auto;
 	font-family: var(--font-mono);
 }
@@ -83,15 +83,49 @@
 	fill: var(--background-raised);
 }
 
-.timeline-grid {
+.timeline-sequence-bg {
+	fill: transparent;
+}
+
+.timeline-sequence-bg[data-index="1"],
+.timeline-sequence-bg[data-index="3"],
+.timeline-sequence-bg[data-index="5"],
+.timeline-sequence-bg[data-index="7"] {
+	fill: var(--background-raised);
+	opacity: 0.35;
+}
+
+.timeline-sequence-marker {
 	stroke: var(--border-base);
 	stroke-width: 1;
-	stroke-dasharray: 3 4;
+	stroke-dasharray: 2 4;
+}
+
+.timeline-gap {
+	fill: var(--background-raised-high);
+	opacity: 0.6;
+}
+
+.timeline-gap-edge {
+	stroke: var(--feedback-warning);
+	stroke-width: 1;
+	stroke-dasharray: 3 3;
+	opacity: 0.7;
+}
+
+.timeline-gap-label {
+	fill: var(--feedback-warning);
+	font-size: 11px;
 }
 
 .timeline-tick {
 	fill: var(--text-muted);
-	font-size: 12px;
+	font-size: 11px;
+}
+
+.timeline-sequence-label {
+	fill: var(--accent);
+	font-size: 11px;
 }
 
 .timeline-agent-name {
@@ -105,13 +139,15 @@
 	font-size: 12px;
 }
 
-.agent-bar {
-	cursor: pointer;
+.timeline-count {
 	fill: var(--text-muted);
+	font-size: 11px;
+	pointer-events: none;
 }
 
-.agent-bar:hover {
-	opacity: 0.75;
+.agent-bar {
+	pointer-events: none;
+	fill: var(--text-muted);
 }
 
 .agent-lane[data-status="working"] .agent-bar,
@@ -129,7 +165,7 @@
 }
 
 .timeline-message {
-	cursor: pointer;
+	pointer-events: none;
 	fill: var(--message-assistant);
 	opacity: 0.85;
 }
@@ -155,7 +191,7 @@
 }
 
 .timeline-tool-call {
-	cursor: pointer;
+	pointer-events: none;
 	fill: var(--accent);
 	opacity: 0.85;
 }
@@ -172,9 +208,17 @@
 	fill: var(--feedback-error);
 }
 
-.timeline-tool-call:hover,
-.timeline-message:hover {
-	opacity: 1;
+.timeline-hit {
+	fill: var(--accent);
+	fill-opacity: 0;
+	stroke: none;
+	pointer-events: all;
+	cursor: pointer;
+}
+
+.timeline-hit:hover,
+.timeline-hit:focus {
+	fill-opacity: 0.18;
 }
 
 .timeline-spawn-link {

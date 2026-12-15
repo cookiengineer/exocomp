@@ -19,6 +19,7 @@ func ToAgentsSidebar(element *dom.Element) *AgentsSidebar {
 		Component:   &component,
 		Placeholder: placeholder,
 		Status:      "all",
+		Zoom:        "fit",
 	}
 
 }

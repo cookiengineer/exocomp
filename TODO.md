@@ -34,11 +34,6 @@ Needs verification if this is still true and still needs to be implemented:
 - [ ] Implement `tools/Vulnerabilities` to be able to search CVE dataset
 - [ ] Implement `tools/Websites.Search()` to be able to search the internet. Don't use google which blocks us all the time, find an LLM friendly free search API provider.
 
-### Welcome View
-
-- [ ] Write a Welcome View for Exocomp, and offer a selection of available Agents with their descriptions.
-      A click on available agent profile will switch to this agent type using the `agents.Switch` tool.
-
 ### Chat View
 
 - [ ] Show chats with agents
@@ -74,3 +69,8 @@ Needs verification if this is still true and still needs to be implemented:
 - [ ] Draw dependency lines between packages, based on imports of that package
 - [ ] If possible make this map so that links between methods and "what they're calling" can be shown, too.
 - [ ] Show/Hide toggle button for showing stdlib packages?
+
+### Findings View
+
+- [ ] Show full finding details including evidence, reproduction, impact and remediation.
+      The current `/api/session/findings` endpoint only returns finding summaries.

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>Exocomp - Changelog</title>
+
+		<meta charset="utf-8">
+		<meta http-equiv="X-UA-Compatible" content="IE=edge">
+
+		<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'">
+		<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'">
+		<meta http-equiv="Content-Security-Policy" content="script-src-elem 'self'">
+		<meta http-equiv="Content-Security-Policy" content="frame-src 'self'">
+		<meta http-equiv="Content-Security-Policy" content="worker-src 'self'">
+		<meta http-equiv="Content-Security-Policy" content="connect-src 'self'">
+
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<link rel="manifest" href="/design/site.webmanifest" />
+
+		<link rel="icon" type="image/png" href="/design/favicon/favicon-96x96.png" sizes="96x96" />
+		<link rel="icon" type="image/svg+xml" href="/design/favicon/favicon.svg" />
+		<link rel="shortcut icon" href="/favicon.ico" />
+		<link rel="apple-touch-icon" href="/design/favicon/apple-touch-icon.png" sizes="180x180" />
+
+		<link rel="stylesheet" href="/design/index.css" />
+		<link rel="stylesheet" href="/app/index.css" />
+	</head>
+	<body>
+		<header>
+			<div>
+				<label data-name="title"></label>
+			</div>
+			<ul>
+				<li data-role="both"><a data-view="chat" href="/">Chat</a></li>
+				<li data-role="both"><a data-view="agents" href="/agents.html">Agents</a></li>
+				<li data-role="software-lead"><a data-view="bugs" href="/bugs.html">Bugs</a></li>
+				<li data-state="active" data-role="software-lead"><a data-view="changelog" href="/changelog.html">Changelog</a></li>
+				<li data-role="software-lead"><a data-view="requirements" href="/requirements.html">Requirements</a></li>
+				<li data-role="pentest-lead" hidden><a data-view="assets" href="/assets.html">Assets</a></li>
+				<li data-role="pentest-lead" hidden><a data-view="facts" href="/facts.html">Facts</a></li>
+				<li data-role="pentest-lead" hidden><a data-view="findings" href="/findings.html">Findings</a></li>
+			</ul>
+			<div></div>
+		</header>
+		<main data-view="changelog">
+			<section data-name="chat" data-label="Chat" data-path="/">
+				<aside data-name="agents">
+					<nav aria-label="agents"></nav>
+				</aside>
+				<aside data-name="activity">
+					<nav aria-label="activity"></nav>
+				</aside>
+				<message-list data-name="messages"></message-list>
+				<dialog data-name="answer-questions">
+					<article>
+						<button data-action="close"></button>
+						<h3>Question</h3>
+						<p data-name="question"></p>
+						<div data-name="answers"></div>
+						<footer>
+							<div><button data-action="cancel">Cancel</button></div>
+							<div><label data-name="errors"></label></div>
+							<div><button data-action="confirm">Answer</button></div>
+						</footer>
+					</article>
+				</dialog>
+				<dialog data-name="answer-permissions">
+					<article>
+						<button data-action="close"></button>
+						<h3 data-name="permission-agent">Agent requests permissions</h3>
+						<p data-name="permission-reason"></p>
+						<div data-name="permission-capabilities"></div>
+						<p data-name="permission-note"></p>
+						<footer>
+							<div><button data-action="deny">Deny</button></div>
+							<div><label data-name="errors"></label></div>
+							<div><button data-action="allow">Allow selected</button></div>
+						</footer>
+					</article>
+				</dialog>
+				<chat-footer>
+					<chat-prompt>
+						<textarea rows="1" data-name="prompt" placeholder="Ask anything, / for commands and tools, @ for context…"></textarea>
+					</chat-prompt>
+					<tool-call id="tool-call">
+						<ul data-name="suggestions"></ul>
+					</tool-call>
+					<div data-name="footer-bar">
+						<span data-name="status"></span>
+						<div data-name="hints"></div>
+					</div>
+				</chat-footer>
+			</section>
+			<section data-name="agents" data-label="Agents" data-path="/agents.html">
+				<agents-sidebar data-placeholder="Search agents ..."></agents-sidebar>
+				<agent-timeline data-empty="No agents recorded yet."></agent-timeline>
+				<dialog data-name="agent-detail">
+					<article>
+						<button data-action="close"></button>
+						<h3>Details</h3>
+						<div data-name="detail"></div>
+					</article>
+				</dialog>
+			</section>
+			<section data-name="bugs" data-label="Bugs" data-path="/bugs.html">
+				<bugs-sidebar data-placeholder="Search bugs ..."></bugs-sidebar>
+				<bug-table data-empty="No bug reports recorded yet."></bug-table>
+				<dialog data-name="bug-detail">
+					<article>
+						<button data-action="close"></button>
+						<h3>Bug</h3>
+						<div data-name="detail"></div>
+					</article>
+				</dialog>
+			</section>
+			<section data-name="changelog" data-label="Changelog" data-path="/changelog.html" data-state="active">
+				<changelog-sidebar data-placeholder="Search changelog ..."></changelog-sidebar>
+				<changelog-table data-empty="No changelog entries recorded yet."></changelog-table>
+			</section>
+			<section data-name="requirements" data-label="Requirements" data-path="/requirements.html">
+				<requirements-sidebar data-placeholder="Search requirements ..."></requirements-sidebar>
+				<requirement-table data-empty="No requirements recorded yet."></requirement-table>
+				<dialog data-name="requirement-detail">
+					<article>
+						<button data-action="close"></button>
+						<h3>Requirement</h3>
+						<div data-name="detail"></div>
+					</article>
+				</dialog>
+			</section>
+			<section data-name="assets" data-label="Assets" data-path="/assets.html">
+				<assets-sidebar data-placeholder="Search assets ..."></assets-sidebar>
+				<asset-table data-empty="No assets recorded yet."></asset-table>
+				<dialog data-name="asset-detail">
+					<article>
+						<button data-action="close"></button>
+						<h3>Asset</h3>
+						<div data-name="detail"></div>
+					</article>
+				</dialog>
+			</section>
+			<section data-name="facts" data-label="Facts" data-path="/facts.html">
+				<facts-sidebar data-placeholder="Search facts ..."></facts-sidebar>
+				<fact-table data-empty="No facts recorded yet."></fact-table>
+				<dialog data-name="fact-detail">
+					<article>
+						<button data-action="close"></button>
+						<h3>Fact</h3>
+						<div data-name="detail"></div>
+					</article>
+				</dialog>
+			</section>
+			<section data-name="findings" data-label="Findings" data-path="/findings.html">
+				<findings-sidebar data-placeholder="Search findings ..."></findings-sidebar>
+				<finding-table data-empty="No findings recorded yet."></finding-table>
+			</section>
+		</main>
+		<script src="wasm_exec.js"></script>
+		<script src="wasm_init.js"></script>
+	</body>
+</html>

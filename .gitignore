@@ -3,6 +3,8 @@
 /build/*
 !/build/.gitkeep
 
+/toolchain/build/packages
+
 # Ignore runtime session state (may contain credentials)
 .exocomp/
 

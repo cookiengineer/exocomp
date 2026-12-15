@@ -16,6 +16,7 @@ import "github.com/cookiengineer/gooey/components/interfaces"
 type Facts struct {
 	Main            *app.Main
 	View            interfaces.View
+	Config          *app_types.Config
 	Table           *app_components.FactTable
 	Sidebar         *app_components.FactsSidebar
 	Dialog          *detailDialog
@@ -32,7 +33,7 @@ type Facts struct {
 	selectListener *components.EventListener
 }
 
-func NewFacts(main *app.Main, view interfaces.View) *Facts {
+func NewFacts(main *app.Main, view interfaces.View, config *app_types.Config) *Facts {
 
 	var table *app_components.FactTable = nil
 	var sidebar *app_components.FactsSidebar = nil
@@ -51,6 +52,7 @@ func NewFacts(main *app.Main, view interfaces.View) *Facts {
 
 	return &Facts{
 		Main:       main,
+		Config:     config,
 		View:       view,
 		Table:      table,
 		Sidebar:    sidebar,
@@ -69,6 +71,8 @@ func (facts *Facts) Name() string {
 }
 
 func (facts *Facts) Enter() bool {
+
+	renderNavigationRole(facts.Main, facts.Config)
 
 	facts.Dialog.Attach()
 

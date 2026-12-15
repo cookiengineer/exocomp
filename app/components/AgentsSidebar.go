@@ -14,6 +14,7 @@ type AgentsSidebar struct {
 	Placeholder string                `json:"placeholder"`
 	Search      string                `json:"query"`
 	Status      string                `json:"status"`
+	Zoom        string                `json:"zoom"`
 	initialized bool                  `json:"-"`
 	events      *sidebarEvents        `json:"-"`
 }
@@ -27,6 +28,7 @@ func NewAgentsSidebar(placeholder string) *AgentsSidebar {
 		Component:   &component,
 		Placeholder: placeholder,
 		Status:      "all",
+		Zoom:        "fit",
 	}
 
 }
@@ -59,6 +61,7 @@ func (sidebar *AgentsSidebar) ensure() {
 	html := "<div class=\"filter-title\">Filter</div>"
 	html += renderSidebarSearch("Search", placeholder, sidebar.Search)
 	html += renderSidebarSelect("Status", "status", sidebar.Status, statuses)
+	html += renderSidebarSelect("Zoom", "zoom", sidebar.Zoom, [][2]string{{"fit", "Fit"}, {"2", "2×"}, {"4", "4×"}, {"8", "8×"}})
 
 	sidebar.Component.Element.SetInnerHTML(html)
 	sidebar.initialized = true

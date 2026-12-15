@@ -17,6 +17,7 @@ import "github.com/cookiengineer/gooey/components/interfaces"
 type Bugs struct {
 	Main            *app.Main
 	View            interfaces.View
+	Config          *app_types.Config
 	Table           *app_components.BugTable
 	Sidebar         *app_components.BugsSidebar
 	Dialog          *detailDialog
@@ -33,7 +34,7 @@ type Bugs struct {
 	selectListener   *components.EventListener
 }
 
-func NewBugs(main *app.Main, view interfaces.View) *Bugs {
+func NewBugs(main *app.Main, view interfaces.View, config *app_types.Config) *Bugs {
 
 	var table *app_components.BugTable = nil
 	var sidebar *app_components.BugsSidebar = nil
@@ -52,6 +53,7 @@ func NewBugs(main *app.Main, view interfaces.View) *Bugs {
 
 	return &Bugs{
 		Main:    main,
+		Config:  config,
 		View:    view,
 		Table:   table,
 		Sidebar: sidebar,
@@ -68,6 +70,8 @@ func (bugs *Bugs) Name() string {
 }
 
 func (bugs *Bugs) Enter() bool {
+
+	renderNavigationRole(bugs.Main, bugs.Config)
 
 	bugs.Dialog.Attach()
 

@@ -31,6 +31,10 @@ func newDetailDialog(view interfaces.View, name string) *detailDialog {
 
 			if ok == true && dialog != nil {
 
+				// NOTE: layout.Dialog removes the open attribute on close, which
+				// conflicts with native showModal/close top-layer handling.
+				dialog.Component.RemoveEventListener("click", nil)
+
 				result.dialog = dialog
 				result.element = dialog.Component.Element
 
@@ -117,7 +121,7 @@ func (dialog *detailDialog) Show(title string, body string) {
 
 func (dialog *detailDialog) Hide() {
 
-	if dialog.element != nil {
+	if dialog.element != nil && dialog.element.HasAttribute("open") == true {
 		dialog.element.Value.Call("close")
 	}
 
