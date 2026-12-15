@@ -215,9 +215,10 @@ func (footer *Footer) Render(buffer *utils_tty.Buffer, rect utils_tty.Rect, elap
 
 	}
 
-	status := sanitizeFooterStatus(footer.Status)
-	left, busy := footerActivity(status)
-	bindings := footerBindings(status)
+	model := interaction.Footer(footer.Status, ttyFooterKeys)
+	left := model.Status
+	busy := model.Busy
+	bindings := footerBindings(footer.Status)
 
 	if busy == true {
 		left = spinnerFrame(elapsed) + " " + left

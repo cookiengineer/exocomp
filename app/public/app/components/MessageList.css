@@ -1,18 +1,9 @@
-
-/*
- * MessageList component - scrollable chat history.
- */
-
+/* MessageList owns content spacing and scrolling behavior. Its grid placement
+ * and available height come from Layout.css. */
 message-list {
 	display: block;
-	position: absolute;
-	top: 0px;
-	right: 0px;
-	bottom: 0px;
-	right: var(--activity-sidebar-width, 0px);
-	left: var(--agent-sidebar-width, 0px);
-	margin: 0px;
 	padding: 16px;
 	overflow-x: hidden;
 	overflow-y: auto;
+	box-sizing: border-box;
 }

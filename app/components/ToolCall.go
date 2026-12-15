@@ -44,23 +44,23 @@ func (popover *ToolCall) IsVisible() bool {
 	if popover.Component.Element == nil || popover.Component.Element.Value == nil {
 		return false
 	} else {
-		return popover.Component.Element.Value.Call("matches", ":popover-open").Bool()
+		return popover.Component.Element.GetAttribute("data-visible") == "true"
 	}
 
 }
 
 func (popover *ToolCall) Show() {
 
-	if popover.Component.Element != nil && popover.Component.Element.Value != nil {
-		popover.Component.Element.Value.Call("showPopover")
+	if popover.Component.Element != nil {
+		popover.Component.Element.SetAttribute("data-visible", "true")
 	}
 
 }
 
 func (popover *ToolCall) Hide() {
 
-	if popover.Component.Element != nil && popover.Component.Element.Value != nil {
-		popover.Component.Element.Value.Call("hidePopover")
+	if popover.Component.Element != nil {
+		popover.Component.Element.RemoveAttribute("data-visible")
 	}
 
 }
@@ -85,7 +85,6 @@ func (popover *ToolCall) Mount() bool {
 
 	if popover.Component.Element != nil {
 
-		popover.Component.Element.SetAttribute("popover", "")
 		popover.Component.Element.SetAttribute("role", "listbox")
 		popover.list = popover.Component.Element.QuerySelector("ul[data-name=\"suggestions\"]")
 
@@ -117,8 +116,6 @@ func (popover *ToolCall) Render() *dom.Element {
 
 	if popover.Component.Element != nil {
 
-		popover.Component.Element.SetAttribute("popover", "")
-
 		if popover.list != nil {
 
 			rows := make([]string, 0, len(popover.Model.Items))
@@ -144,17 +141,9 @@ func (popover *ToolCall) Render() *dom.Element {
 		}
 
 		if popover.Model.Visible == true {
-
-			if popover.IsVisible() == false {
-				popover.Show()
-			}
-
+			popover.Show()
 		} else {
-
-			if popover.IsVisible() == true {
-				popover.Hide()
-			}
-
+			popover.Hide()
 		}
 
 	}

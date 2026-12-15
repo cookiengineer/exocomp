@@ -4,7 +4,7 @@ import "sort"
 
 // BuildProfile creates the activity model for the role profile. Changelog
 // entries are newest first, matching the terminal reference.
-func BuildProfile(title string, profile Profile, entries []ActivityEntry) Model {
+func BuildProfile(profile Profile, entries []ActivityEntry) Model {
 
 	changelog := make([]ActivityEntry, 0)
 	bugs := make([]ActivityEntry, 0)
@@ -164,10 +164,6 @@ func BuildProfile(title string, profile Profile, entries []ActivityEntry) Model 
 
 	}
 
-	if title == "" {
-		title = "Session"
-	}
-
 	empty := "No changelog or open bugs yet."
 
 	if profile == ProfilePentest {
@@ -175,7 +171,7 @@ func BuildProfile(title string, profile Profile, entries []ActivityEntry) Model 
 	}
 
 	return Model{
-		Title:    title,
+		Title:    "Activity",
 		Sections: sections,
 		Empty:    empty,
 	}

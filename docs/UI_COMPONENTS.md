@@ -116,7 +116,8 @@ succeed.
 ## Footer Model
 
 The shared footer model selects status, activity state and ordered hint
-actions. The Terminal and Web adapters supply physical keys only for actions
+actions. Idle status is `Waiting for your instructions`; LLM activity displays
+`Agent is working…`; errors use the same status position. The Terminal and Web adapters supply physical keys only for actions
 they support. An unsupported action is omitted rather than advertised.
 
 When status indicates activity:
@@ -135,12 +136,13 @@ Both sidebars are projections of the shared sidebar model. The model contains
 a title, optional empty message and sections of entries. An entry has a title,
 detail, status, selected state and tone.
 
-The Agents sidebar is built from an ordered agent list. The active agent is
+The Agents sidebar is built from an ordered agent list. Its panel title is the
+only collection label; unlike Activity it has no redundant section heading. The active agent is
 listed first, with remaining agents sorted by name. Active agents report
 `idle` or `thinking`; other agents use their reported status or `unknown`.
 Selection is explicit model state, not inferred by the renderer.
 
-The Activity sidebar is selected by the active agent's role:
+The Activity sidebar has the fixed title `Activity` in every session. Its sections are selected by the active agent's role:
 
 | Role profile | Sections |
 |:-------------|:---------|
@@ -185,11 +187,12 @@ platform.
 Toggling a sidebar changes its enabled state, but the layout class can still
 hide it on a narrower viewport.
 
-Sidebars and the composer pane reserve layout space. They never cover the
-transcript or each other. The Web layout exposes sidebar widths as CSS custom
-properties, and the transcript, footer and completion popover consume them.
-The composer publishes its rendered height as `--chat-footer-height` so the
-transcript and sidebars end above a growing composer.
+The Chat view uses a viewport grid: sidebars span the full content height
+alongside the transcript and composer, while the composer occupies only the
+middle column. The transcript and sidebars shrink and scroll internally.
+Completion rows live in the composer pane flow, so opening completion grows
+the footer upward without covering other panes. No measured footer height or
+fixed offsets are used.
 
 ## Visual Roles
 

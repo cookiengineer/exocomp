@@ -29,9 +29,11 @@ func Footer(status string, keys map[Action]string) FooterModel {
 
 	}
 
+	display, busy := Activity(status)
+
 	return FooterModel{
-		Status: status,
-		Busy:   status != "",
+		Status: display,
+		Busy:   busy,
 		Hints:  hints,
 	}
 

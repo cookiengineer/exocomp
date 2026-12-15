@@ -60,7 +60,7 @@ func BuildAgents(agents []Agent, selected string) Model {
 	}
 
 	if len(entries) > 0 {
-		model.Sections = []Section{{Heading: "AGENTS", Entries: entries}}
+		model.Sections = []Section{{Entries: entries}}
 	}
 
 	return model

@@ -30,15 +30,16 @@
 				<label data-name="title"></label>
 			</div>
 			<ul>
-				<li data-state="active"><a data-view="chat" href="/">Chat</a></li>
-				<li><a data-view="agents" href="/agents.html">Agents</a></li>
-				<li><a data-view="bugs" href="/bugs.html">Bugs</a></li>
-				<li><a data-view="changelog" href="/changelog.html">Changelog</a></li>
-				<li><a data-view="requirements" href="/requirements.html">Requirements</a></li>
+				<li data-state="active" data-role="both"><a data-view="chat" href="/">Chat</a></li>
+				<li data-role="both"><a data-view="agents" href="/agents.html">Agents</a></li>
+				<li data-role="software-lead"><a data-view="bugs" href="/bugs.html">Bugs</a></li>
+				<li data-role="software-lead"><a data-view="changelog" href="/changelog.html">Changelog</a></li>
+				<li data-role="software-lead"><a data-view="requirements" href="/requirements.html">Requirements</a></li>
+				<li data-role="pentest-lead" hidden><a data-view="assets" href="/assets.html">Assets</a></li>
+				<li data-role="pentest-lead" hidden><a data-view="facts" href="/facts.html">Facts</a></li>
+				<li data-role="pentest-lead" hidden><a data-view="findings" href="/findings.html">Findings</a></li>
 			</ul>
-			<div>
-				<button data-action="hire-agent">Hire Agent</button>
-			</div>
+			<div></div>
 		</header>
 		<main data-view="chat">
 			<section data-name="chat" data-label="Chat" data-path="/" data-state="active">
@@ -77,8 +78,10 @@
 					</article>
 				</dialog>
 				<chat-footer>
+							<tool-call id="tool-call">
+						<ul data-name="suggestions"></ul>
+					</tool-call>
 					<chat-prompt>
-						<label data-name="usage"></label>
 						<textarea rows="1" data-name="prompt" placeholder="Ask anything, / for commands and tools, @ for context…"></textarea>
 					</chat-prompt>
 					<div data-name="footer-bar">
@@ -102,35 +105,25 @@
 			<section data-name="requirements" data-label="Requirements" data-path="/requirements.html">
 				<requirement-grid data-name="grid" data-placeholder="Search requirements ..."></requirement-grid>
 			</section>
+			<section data-name="assets" data-label="Assets" data-path="/assets.html">
+				<article>
+					<h3 data-type="assets">Assets</h3>
+					<p data-name="empty">No assets recorded yet.</p>
+				</article>
+			</section>
+			<section data-name="facts" data-label="Facts" data-path="/facts.html">
+				<article>
+					<h3 data-type="facts">Facts</h3>
+					<p data-name="empty">No facts recorded yet.</p>
+				</article>
+			</section>
+			<section data-name="findings" data-label="Findings" data-path="/findings.html">
+				<article>
+					<h3 data-type="findings">Findings</h3>
+					<p data-name="empty">No findings recorded yet.</p>
+				</article>
+			</section>
 		</main>
-		<tool-call id="tool-call">
-			<ul data-name="suggestions"></ul>
-		</tool-call>
-		<dialog>
-			<article>
-				<button data-action="close"></button>
-				<h3>Hire Agent</h3>
-				<fieldset>
-					<div data-name="role">
-						<label data-type="role">Role</label>
-						<select data-name="role"></select>
-					</div>
-					<div data-name="sandbox">
-						<label data-type="sandbox">Sandbox</label>
-						<input type="text" value="./"/>
-					</div>
-					<div data-name="prompt">
-						<label data-type="prompt">Prompt</label>
-						<textarea placeholder="What should the agent do?"></textarea>
-					</div>
-				</fieldset>
-				<footer>
-					<div><button data-action="cancel">Cancel</button></div>
-					<div><label data-name="errors"></label></div>
-					<div><button data-action="confirm">Hire</button></div>
-				</footer>
-			</article>
-		</dialog>
 		<script src="wasm_exec.js"></script>
 		<script src="wasm_init.js"></script>
 	</body>

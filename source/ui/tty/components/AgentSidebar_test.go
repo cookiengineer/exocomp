@@ -103,8 +103,8 @@ func TestAgentSidebarListsLeadAndHiredAgents(t *testing.T) {
 
 	text := agentSidebarLineText(sidebar)
 
-	if strings.Contains(text, "AGENTS") == false {
-		t.Errorf("Expected an agents section, got %q", text)
+	if strings.Contains(text, "AGENTS") == true {
+		t.Errorf("Expected no redundant AGENTS heading, got %q", text)
 	}
 
 	lead_index := strings.Index(text, "Software Lead")

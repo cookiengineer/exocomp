@@ -78,7 +78,7 @@ func TestSidebarRenderPanelWithoutDivider(t *testing.T) {
 
 	}
 
-	if buffer.Get(2, 1).Text != "S" {
+	if buffer.Get(2, 1).Text != "A" {
 		t.Errorf("Expected the sidebar title, got %q", buffer.Get(2, 1).Text)
 	}
 

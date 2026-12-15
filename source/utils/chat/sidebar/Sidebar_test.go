@@ -34,12 +34,16 @@ func TestBuildAgents(t *testing.T) {
 func TestBuildActivity(t *testing.T) {
 
 	now := time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC)
-	model := BuildActivity("Lead", []ActivityEntry{
+	model := BuildActivity([]ActivityEntry{
 		{Kind: "changelog", Date: now.Add(-time.Hour), Type: "added", File: "a.go", Symbol: "A", Description: "older"},
 		{Kind: "bug", File: "b.go", Symbol: "B", Description: "broken"},
 		{Kind: "bug", File: "c.go", Symbol: "C", Description: "fixed", Fixed: true},
 		{Kind: "changelog", Date: now, Type: "fixed", File: "d.go", Description: "newer"},
 	})
+
+	if model.Title != "Activity" {
+		t.Fatalf("expected fixed Activity title, got %q", model.Title)
+	}
 
 	if len(model.Sections) != 2 || model.Sections[0].Heading != "CHANGELOG" || model.Sections[1].Heading != "OPEN BUGS" {
 		t.Fatalf("unexpected sections: %#v", model)
@@ -53,9 +57,9 @@ func TestBuildActivity(t *testing.T) {
 		t.Errorf("expected only the open bug: %#v", model.Sections[1].Entries)
 	}
 
-	empty := BuildActivity("", nil)
+	empty := BuildActivity(nil)
 
-	if empty.Title != "Session" || empty.Empty == "" || len(empty.Sections) != 0 {
+	if empty.Title != "Activity" || empty.Empty == "" || len(empty.Sections) != 0 {
 		t.Errorf("unexpected empty model: %#v", empty)
 	}
 
@@ -63,7 +67,7 @@ func TestBuildActivity(t *testing.T) {
 
 func TestBuildPentestActivity(t *testing.T) {
 
-	model := BuildProfile("Pentest Bot", ProfilePentest, []ActivityEntry{
+	model := BuildProfile(ProfilePentest, []ActivityEntry{
 		{ID: "A-1", Kind: "asset", Title: "https://example.test", AssetType: "url", Endpoint: "https://example.test", Status: "tested"},
 		{ID: "F-1", Kind: "finding", Title: "SQL injection", Severity: "high", Endpoint: "/login", Status: "verified"},
 		{Kind: "changelog", File: "ignored.go", Description: "not part of this profile"},
@@ -85,7 +89,7 @@ func TestBuildPentestActivity(t *testing.T) {
 		t.Error("unexpected role profiles")
 	}
 
-	empty := BuildProfile("Pentest Bot", ProfilePentest, nil)
+	empty := BuildProfile(ProfilePentest, nil)
 
 	if empty.Empty != "No assets or findings yet." {
 		t.Errorf("unexpected pentest empty state: %q", empty.Empty)

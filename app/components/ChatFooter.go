@@ -133,6 +133,9 @@ func (footer *ChatFooter) Mount() bool {
 			case "CHAT-PROMPT":
 				content = append(content, ToChatPrompt(element))
 
+			case "TOOL-CALL":
+				content = append(content, ToToolCall(element))
+
 			default:
 				tmp := components.NewComponent(element)
 				content = append(content, &tmp)

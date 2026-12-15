@@ -1,40 +1,14 @@
-/*
- * ChatFooter component - the bottom bar of the Chat view.
- *
- * Unlike the standard Gooey `layout.Footer` it grows with its `chat-prompt`
- * content. ChatPrompt publishes the rendered footer height as the
- * `--chat-footer-height` CSS variable so that the surrounding layout can stay
- * above it.
- */
-
-chat-footer {
-	display: block;
-	position: fixed;
-	top: auto;
-	right: 0px;
-	bottom: 0px;
-	right: var(--activity-sidebar-width, 0px);
-	left: var(--agent-sidebar-width, 0px);
-	height: auto;
-	margin: 0px;
-	padding: 0px;
-	color: var(--footer-color);
-	background: var(--footer-background);
-	box-sizing: border-box;
-	z-index: 20;
-}
-
-/* Keep the chat history and the agent sidebar above the growing footer. */
-message-list {
-	bottom: var(--chat-footer-height, 50px);
-}
+/* Footer bar and composer pane children. Placement and sizing belong to
+ * Layout.css; this file owns only the footer-bar content. */
 
 chat-footer > [data-name="footer-bar"] {
 	display: flex;
 	align-items: baseline;
 	justify-content: space-between;
 	column-gap: 16px;
+	min-width: 0px;
 	padding: 0px 16px 8px 16px;
+	box-sizing: border-box;
 	font-family: var(--font-mono);
 	font-size: 13px;
 	line-height: 18px;
@@ -43,6 +17,7 @@ chat-footer > [data-name="footer-bar"] {
 }
 
 chat-footer [data-name="status"] {
+	flex: 1 1 auto;
 	min-width: 0px;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -63,7 +38,11 @@ chat-footer [data-name="hints"] span {
 chat-footer [data-name="hints"] kbd {
 	margin-right: 4px;
 	font: inherit;
-	color: var(--main-color, #eeeeee);
+	color: var(--main-color);
+}
+
+chat-footer[data-busy="true"] [data-name="status"] {
+	color: var(--main-color);
 }
 
 chat-footer[data-busy="true"] [data-name="hints"] {

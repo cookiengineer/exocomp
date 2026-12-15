@@ -247,7 +247,11 @@ func TestFooterAndSidebarLayout(t *testing.T) {
 	t.Cleanup(mock.Close)
 	driver := startTerminalWithSize(t, mock, 160, 40)
 
-	if err := driver.WaitText("AGENTS", 5*time.Second); err != nil {
+	if err := driver.WaitText("Agents", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitText("Activity", 5*time.Second); err != nil {
 		t.Fatal(err)
 	}
 
@@ -267,7 +271,7 @@ func TestFooterAndSidebarLayout(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := driver.WaitNoText("AGENTS", 5*time.Second); err != nil {
+	if err := driver.WaitNoText("Agents", 5*time.Second); err != nil {
 		t.Fatal(err)
 	}
 
@@ -303,7 +307,7 @@ func TestSidebarsCollapseByLayoutClass(t *testing.T) {
 	t.Cleanup(mock.Close)
 	driver := startTerminalWithSize(t, mock, 160, 40)
 
-	if err := driver.WaitText("AGENTS", 5*time.Second); err != nil {
+	if err := driver.WaitText("Agents", 5*time.Second); err != nil {
 		t.Fatal(err)
 	}
 
@@ -323,7 +327,7 @@ func TestSidebarsCollapseByLayoutClass(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := driver.WaitNoText("AGENTS", 5*time.Second); err != nil {
+	if err := driver.WaitNoText("Agents", 5*time.Second); err != nil {
 		t.Fatal(err)
 	}
 

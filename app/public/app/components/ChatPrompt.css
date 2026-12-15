@@ -15,28 +15,12 @@ chat-prompt {
 	column-gap: 8px;
 }
 
-chat-prompt label[data-name="usage"] {
-	display: block;
-	flex: 0 0 auto;
-	padding: 9px 0px 0px 0px;
-	font-family: var(--font-mono);
-	font-size: 16px;
-	line-height: 20px;
-	text-align: left;
-	white-space: nowrap;
-	user-select: none;
-}
-
-chat-prompt label[data-name="usage"] abbr {
-	text-decoration: underline dotted;
-	text-underline-offset: 2px;
-	cursor: help;
-}
-
 chat-prompt textarea {
 	display: block;
-	flex: 0 0 auto;
-	width: 100%;
+	flex: 1 1 auto;
+	width: auto;
+	min-width: 0px;
+	max-width: 100%;
 	min-height: 20px;
 	max-height: 40vh;
 	margin: 0px;

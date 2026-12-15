@@ -232,7 +232,7 @@ func TestCompletionAndFooter(t *testing.T) {
 
 	}
 
-	if err := driver.WaitEval("document.querySelector('tool-call').matches(':popover-open') && document.querySelector('tool-call').innerText.includes('files.Read') && document.querySelector('tool-call').innerText.includes('files.Search')", 5*time.Second); err != nil {
+	if err := driver.WaitEval("document.querySelector('tool-call').getAttribute('data-visible') === 'true' && document.querySelector('tool-call').innerText.includes('files.Read') && document.querySelector('tool-call').innerText.includes('files.Search')", 5*time.Second); err != nil {
 
 		t.Fatal(err)
 
@@ -244,9 +244,13 @@ func TestCompletionAndFooter(t *testing.T) {
 		const footer = document.querySelector('chat-footer').getBoundingClientRect();
 		const agent = document.querySelector('aside[data-name="agents"]').getBoundingClientRect();
 		const activity = document.querySelector('aside[data-name="activity"]').getBoundingClientRect();
-		return popover.bottom <= footer.top + 1
+		const messages = document.querySelector('message-list').getBoundingClientRect();
+		return popover.bottom <= footer.bottom + 1
+			&& popover.top >= footer.top - 1
 			&& popover.left >= agent.right - 1
-			&& popover.right <= activity.left + 1;
+			&& popover.right <= activity.left + 1
+			&& footer.left >= agent.right - 1
+			&& messages.bottom <= footer.top + 1;
 
 	})()`
 
@@ -296,7 +300,7 @@ func TestCompletionAndFooter(t *testing.T) {
 
 	}
 
-	if err := driver.WaitEval("!document.querySelector('tool-call').matches(':popover-open')", 5*time.Second); err != nil {
+	if err := driver.WaitEval("document.querySelector('tool-call').getAttribute('data-visible') !== 'true'", 5*time.Second); err != nil {
 
 		t.Fatal(err)
 
@@ -321,7 +325,7 @@ func TestSendMessageThroughMockLLM(t *testing.T) {
 
 	}
 
-	if err := driver.WaitEval("document.querySelector('[data-name=\"status\"]').innerText.includes('Waiting for the LLM response...')", 5*time.Second); err != nil {
+	if err := driver.WaitEval("document.querySelector('[data-name=\"status\"]').innerText.includes('Agent is working…')", 5*time.Second); err != nil {
 
 		t.Fatal(err)
 
@@ -345,7 +349,7 @@ func TestSendMessageThroughMockLLM(t *testing.T) {
 
 	}
 
-	if err := driver.WaitEval("document.querySelector('[data-name=\"status\"]').innerText === '' && document.querySelector('[data-name=\"hints\"]').innerText.includes('Ctrl+S') && document.querySelector('[data-name=\"hints\"]').innerText.includes('/tools')", 5*time.Second); err != nil {
+	if err := driver.WaitEval("document.querySelector('[data-name=\"status\"]').innerText === 'Waiting for your instructions' && document.querySelector('[data-name=\"hints\"]').innerText.includes('Ctrl+S') && document.querySelector('[data-name=\"hints\"]').innerText.includes('/tools')", 5*time.Second); err != nil {
 
 		t.Fatal(err)
 
@@ -374,6 +378,67 @@ func TestFooterAndSidebarLayout(t *testing.T) {
 
 	if err := driver.WaitEval("document.querySelector('aside[data-name=\"agents\"] [data-selected=\"true\"]').innerText.includes('Peanut Hamper')", 5*time.Second); err != nil {
 		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("document.querySelector('[data-name=\"status\"]').innerText === 'Waiting for your instructions' && document.querySelector('[data-name=\"hints\"]').getBoundingClientRect().left > document.querySelector('[data-name=\"status\"]').getBoundingClientRect().left", 5*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
+	if err := driver.WaitEval("!document.querySelector('aside[data-name=\"agents\"]').innerText.includes('AGENTS') && document.querySelector('aside[data-name=\"agents\"]').innerText.includes('Agents')", 5*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
+	sidebar_rows := `(() => {
+
+		const aside = document.querySelector('aside[data-name="agents"]');
+		const item = aside.querySelector('[data-role="sidebar-item"]');
+		const ar = aside.getBoundingClientRect();
+		const ir = item.getBoundingClientRect();
+		return ir.width > 100
+			&& ir.height > 0
+			&& ir.left >= ar.left
+			&& ir.right <= ar.right
+			&& ir.top >= ar.top
+			&& ir.bottom <= ar.bottom
+			&& getComputedStyle(item).opacity === '1'
+			&& getComputedStyle(item).position === 'static';
+
+	})()`
+
+	if err := driver.WaitEval(sidebar_rows, 5*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
+	if err := driver.WaitEval("document.querySelector('chat-prompt label[data-name=\"usage\"]') === null", 5*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
+	textarea_width := `(() => {
+
+		const textarea = document.querySelector('textarea[data-name="prompt"]');
+		const prompt = document.querySelector('chat-prompt');
+		const tr = textarea.getBoundingClientRect();
+		const pr = prompt.getBoundingClientRect();
+		const style = getComputedStyle(prompt);
+		const right_inset = parseFloat(style.paddingRight || '0');
+		return Math.abs(tr.right - (pr.right - right_inset)) < 1
+			&& tr.width > 100
+			&& prompt.scrollWidth <= prompt.clientWidth;
+
+	})()`
+
+	if err := driver.WaitEval(textarea_width, 5*time.Second); err != nil {
+
+		t.Fatal(err)
+
 	}
 
 	styles := `(() => {
@@ -413,8 +478,8 @@ func TestFooterAndSidebarLayout(t *testing.T) {
 			&& Math.abs(messages.right - (innerWidth - 300)) < 1
 			&& Math.abs(footer.left - 240) < 1
 			&& Math.abs(footer.right - (innerWidth - 300)) < 1
-			&& agent.bottom <= footer.top + 1
-			&& activity.bottom <= footer.top + 1
+			&& Math.abs(agent.bottom - innerHeight) < 1
+			&& Math.abs(activity.bottom - innerHeight) < 1
 			&& messages.bottom <= footer.top + 1;
 
 	})()`
@@ -541,6 +606,52 @@ func TestActivitySidebarFollowsAgentRole(t *testing.T) {
 	}
 
 	if err := driver.WaitEval("document.querySelector('aside[data-name=\"activity\"]').innerText.includes('No assets or findings yet.') && !document.querySelector('aside[data-name=\"activity\"]').innerText.includes('No changelog or open bugs yet.')", 5*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
+	if err := driver.WaitEval("Array.from(document.querySelectorAll('body > header > ul li:not([hidden])')).map(li => li.innerText).join(',') === 'Chat,Agents,Assets,Facts,Findings'", 5*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
+	if err := driver.WaitEval("Array.from(document.querySelectorAll('body > header > ul li:not([hidden])')).map(li => li.innerText).join(',') === 'Chat,Agents,Assets,Facts,Findings'", 5*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
+}
+
+func TestHeaderNavigationAndNoHireDialog(t *testing.T) {
+
+	process := startServer(t, newScenario())
+	driver := openPage(t, process)
+
+	header := `(() => {
+
+		const title = document.querySelector('body > header label[data-name="title"]').innerText;
+		const labels = Array.from(document.querySelectorAll('body > header > ul li:not([hidden])')).map(li => li.innerText);
+		const hire = document.querySelector('[data-action="hire-agent"]');
+		const dialogs = Array.from(document.querySelectorAll('dialog')).map(d => d.innerText);
+		const children = Array.from(document.querySelector('body > header').children).map(el => el.tagName);
+		const header = document.querySelector('body > header').getBoundingClientRect();
+		const nav = document.querySelector('body > header > ul').getBoundingClientRect();
+		const centered = Math.abs(((nav.top + nav.bottom) / 2) - ((header.top + header.bottom) / 2)) < 2;
+		return title.startsWith('Agent:')
+			&& title.includes('Model:')
+			&& title.includes('Sandbox:')
+			&& labels.join(',') === 'Chat,Agents,Bugs,Changelog,Requirements'
+			&& children.join(',') === 'DIV,UL,DIV'
+			&& centered
+			&& hire === null
+			&& dialogs.some(text => text.includes('Hire Agent')) === false;
+
+	})()`
+
+	if err := driver.WaitEval(header, 5*time.Second); err != nil {
 
 		t.Fatal(err)
 

@@ -17,7 +17,6 @@ import app_cli "exocomp-app/utils/cli"
 import app_fmt "exocomp-app/utils/fmt"
 import "exocomp-app/views"
 import "fmt"
-import "slices"
 import "sort"
 import "strconv"
 import "strings"
@@ -27,7 +26,6 @@ import "time"
 import "github.com/cookiengineer/gooey/bindings/dom"
 import "github.com/cookiengineer/gooey/components"
 import "github.com/cookiengineer/gooey/components/app"
-import "github.com/cookiengineer/gooey/components/content"
 import "github.com/cookiengineer/gooey/components/interfaces"
 import "github.com/cookiengineer/gooey/components/layout"
 import "github.com/cookiengineer/gooey/components/ui"
@@ -57,9 +55,6 @@ type Chat struct {
 	resizeFunc      js.Func
 	resizeAttached  bool
 
-	headerActionListener     *components.EventListener
-	dialogActionListener     *components.EventListener
-	dialogCancelListener     *dom.EventListener
 	answerClickListener      *dom.EventListener
 	answerCancelListener     *dom.EventListener
 	answerDialog             *dom.Element
@@ -104,7 +99,6 @@ func (chat *Chat) Name() string {
 func (chat *Chat) Enter() bool {
 
 	chat.attachHeader()
-	chat.attachDialog()
 	chat.attachAnswerQuestions()
 	chat.attachAnswerPermissions()
 	chat.attachNavigation()
@@ -119,31 +113,6 @@ func (chat *Chat) Enter() bool {
 }
 
 func (chat *Chat) Leave() bool {
-
-	if chat.Main.Header != nil && chat.headerActionListener != nil {
-
-		chat.Main.Header.Component.RemoveEventListener("action", chat.headerActionListener)
-		chat.headerActionListener = nil
-
-	}
-
-	if chat.Main.Dialog != nil {
-
-		if chat.dialogActionListener != nil {
-
-			chat.Main.Dialog.Component.RemoveEventListener("action", chat.dialogActionListener)
-			chat.dialogActionListener = nil
-
-		}
-
-		if chat.Main.Dialog.Component.Element != nil && chat.dialogCancelListener != nil {
-
-			chat.Main.Dialog.Component.Element.RemoveEventListener("cancel", chat.dialogCancelListener)
-			chat.dialogCancelListener = nil
-
-		}
-
-	}
 
 	if chat.answerDialog != nil {
 
@@ -294,6 +263,7 @@ func (chat *Chat) RenderAll() {
 	}
 
 	chat.renderSidebars()
+	chat.renderNavigation()
 
 	if message_list := chat.View.GetMessageList(); message_list != nil {
 
@@ -324,41 +294,7 @@ func (chat *Chat) SetRole(role string) {
 
 func (chat *Chat) UpdateLabel() {
 
-	tokens := 0
-	length := 0
-	cost := 0.0
-
 	agent := chat.Session.GetAgent("")
-
-	if agent != nil {
-
-		tokens = agent.ContextUsage.Tokens
-		length = agent.ContextUsage.Length
-		cost = agent.ContextUsage.Cost
-
-	}
-
-	value := "0%"
-	title := "Context Usage: " + formatTokens(tokens) + " of " + formatTokens(length)
-
-	if length > 0 {
-		value = strconv.Itoa(int((float64(tokens)/float64(length))*100)) + "%"
-	}
-
-	if cost > 0 {
-		title = title + " | Cost: $" + formatCost(cost)
-	}
-
-	if chat.Session.Waiting == true {
-
-		value = "\u2026"
-		title = "Thinking ..."
-
-	}
-
-	if prompt := chat.prompt(); prompt != nil {
-		prompt.SetUsage(value, title)
-	}
 
 	if agent != nil {
 		chat.renderAgentHeader(agent)
@@ -475,63 +411,14 @@ func (chat *Chat) renderTitle(text string) {
 
 func (chat *Chat) attachHeader() {
 
-	if chat.Main.Header == nil {
+	if chat.Main == nil || chat.Main.Header == nil || chat.Main.Header.Component == nil {
 		return
 	}
 
-	chat.headerActionListener = components.ToEventListener(func(event string, attributes map[string]any) {
-
-		action, ok := attributes["action"].(string)
-
-		if ok == true && action == "hire-agent" {
-			chat.ShowHireDialog()
-		}
-
-	}, false)
-
-	chat.Main.Header.Component.AddEventListener("action", chat.headerActionListener)
-
-}
-
-func (chat *Chat) attachDialog() {
-
-	if chat.Main.Dialog == nil {
-		return
-	}
-
-	chat.dialogActionListener = components.ToEventListener(func(event string, attributes map[string]any) {
-
-		action, ok := attributes["action"].(string)
-
-		if ok == false {
-			return
-		}
-
-		if action == "confirm" {
-			chat.ConfirmHireDialog()
-		} else if action == "cancel" || action == "close" {
-
-			chat.resetHireDialog()
-			chat.Main.Dialog.Hide()
-
-		}
-
-	}, false)
-
-	chat.Main.Dialog.Component.AddEventListener("action", chat.dialogActionListener)
-
-	if chat.Main.Dialog.Component.Element != nil {
-
-		chat.dialogCancelListener = dom.ToEventListener(func(event *dom.Event) {
-
-			chat.resetHireDialog()
-			chat.Main.Dialog.Hide()
-
-		})
-
-		chat.Main.Dialog.Component.Element.AddEventListener("cancel", chat.dialogCancelListener)
-
-	}
+	label := ui.NewLabel("", "title")
+	label.Component.Element.SetAttribute("data-name", "title")
+	chat.Main.Header.SetContentLeft([]interfaces.Component{&label})
+	chat.Main.Header.Render()
 
 }
 
@@ -884,7 +771,7 @@ func (chat *Chat) cycleAgent(delta int) {
 func (chat *Chat) attachPopover() {
 
 	component, ok := components.UnwrapComponent[*app_components.ToolCall](
-		chat.Main.Document.QueryComponent("body > tool-call"),
+		chat.View.Query("section > chat-footer > tool-call"),
 	)
 
 	if ok == false || component == nil {
@@ -991,42 +878,6 @@ func (chat *Chat) ViewAgent(name string) {
 
 }
 
-func (chat *Chat) HireAgent(data map[string]string) (bool, []string) {
-
-	role := strings.TrimSpace(data["role"])
-	sandbox := strings.TrimSpace(data["sandbox"])
-	prompt := strings.TrimSpace(data["prompt"])
-
-	errors := make([]string, 0)
-
-	if role == "" {
-		errors = append(errors, "Invalid Agent Role.")
-	}
-
-	if strings.HasPrefix(sandbox, "./") == false {
-		errors = append(errors, "Invalid Agent Sandbox, must start with \"./path/to/sandbox\"")
-	}
-
-	if prompt == "" {
-		errors = append(errors, "Invalid Agent Prompt, must not be empty.")
-	}
-
-	if len(errors) > 0 {
-		return false, errors
-	} else {
-
-		go chat.Session.CallTool("agents.Hire", "Hire", map[string]any{
-			"role":    role,
-			"sandbox": sandbox,
-			"prompt":  prompt,
-		})
-
-		return true, errors
-
-	}
-
-}
-
 func (chat *Chat) AnswerQuestion(id string, answer string) (bool, []string) {
 
 	id = strings.TrimSpace(id)
@@ -1048,137 +899,6 @@ func (chat *Chat) AnswerQuestion(id string, answer string) (bool, []string) {
 
 }
 
-func (chat *Chat) ShowHireDialog() {
-
-	chat.populateRoles()
-	chat.clearHireErrors()
-
-	if chat.Main.Dialog != nil {
-		chat.Main.Dialog.Show()
-	}
-
-}
-
-func (chat *Chat) populateRoles() {
-
-	if chat.Main.Dialog == nil || chat.Main.Dialog.Component.Element == nil {
-		return
-	}
-
-	go func() {
-
-		roles := []string{"architect", "coder", "tester"}
-
-		response, err := chat.Main.Client.Read("/api/parameters/roles")
-
-		if err == nil && response != nil {
-
-			fetched := make([]string, 0)
-
-			if json.Unmarshal(response.Body, &fetched) == nil {
-
-				for _, role := range fetched {
-
-					if role == "software-lead" {
-						continue
-					}
-
-					if slices.Contains(roles, role) == false {
-						roles = append(roles, role)
-					}
-
-				}
-
-			}
-
-		}
-
-		sort.Strings(roles)
-
-		select_component, ok := components.UnwrapComponent[*ui.Select](
-			chat.Main.Dialog.Query("dialog > fieldset > select"),
-		)
-
-		if ok == true && select_component != nil {
-
-			select_component.SetValues(roles)
-			select_component.Render()
-
-		}
-
-	}()
-
-}
-
-func (chat *Chat) ConfirmHireDialog() {
-
-	fieldset, ok := components.UnwrapComponent[*content.Fieldset](
-		chat.Main.Dialog.Query("dialog > fieldset"),
-	)
-
-	if ok == false || fieldset == nil {
-		return
-	}
-
-	role := fieldValue(fieldset, "role")
-	sandbox := fieldValue(fieldset, "sandbox")
-	prompt := fieldValue(fieldset, "prompt")
-
-	result, errors := chat.HireAgent(map[string]string{
-		"role":    role,
-		"sandbox": sandbox,
-		"prompt":  prompt,
-	})
-
-	if result == true {
-
-		fieldset.Reset()
-		chat.clearHireErrors()
-		chat.Main.Dialog.Hide()
-		chat.Session.Update()
-		chat.RenderAll()
-
-	} else {
-		chat.showHireErrors(errors)
-	}
-
-}
-
-func (chat *Chat) resetHireDialog() {
-
-	fieldset, ok := components.UnwrapComponent[*content.Fieldset](
-		chat.Main.Dialog.Query("dialog > fieldset"),
-	)
-
-	if ok == true && fieldset != nil {
-		fieldset.Reset()
-	}
-
-	chat.clearHireErrors()
-
-}
-
-func (chat *Chat) clearHireErrors() {
-
-	if chat.Main.Dialog == nil {
-		return
-	}
-
-	clearFooterErrors(chat.Main.Dialog.Footer)
-
-}
-
-func (chat *Chat) showHireErrors(errors []string) {
-
-	if chat.Main.Dialog == nil {
-		return
-	}
-
-	setFooterErrors(chat.Main.Dialog.Footer, errors)
-
-}
-
-// questionDialog returns the answer-questions dialog of the Chat view.
 func (chat *Chat) questionDialog() *layout.Dialog {
 
 	dialog, ok := components.UnwrapComponent[*layout.Dialog](
@@ -1717,7 +1437,7 @@ func (chat *Chat) renderSidebars() {
 			role = agent.Role
 		}
 
-		activity_sidebar.SetModel(sidebar_model.BuildProfile(active, sidebar_model.ProfileForRole(role), chat.activityEntries))
+		activity_sidebar.SetModel(sidebar_model.BuildProfile(sidebar_model.ProfileForRole(role), chat.activityEntries))
 
 	}
 
@@ -1870,5 +1590,54 @@ func (chat *Chat) refreshActivity() {
 
 	chat.activityEntries = entries
 	chat.renderSidebars()
+
+}
+
+func (chat *Chat) renderNavigation() {
+
+	role := ""
+
+	if chat.Session != nil {
+		if agent := chat.Session.GetAgent(chat.Session.Agent); agent != nil {
+			role = agent.Role
+		}
+	}
+
+	if role == "" && chat.Config != nil {
+		role = chat.Config.Role
+	}
+
+	if role != "pentest-lead" {
+		role = "software-lead"
+	}
+
+	if chat.Main == nil || chat.Main.Header == nil || chat.Main.Header.Component == nil || chat.Main.Header.Component.Element == nil {
+		return
+	}
+
+	pathname := js.Global().Get("location").Get("pathname").String()
+	items := chat.Main.Header.Component.Element.QuerySelectorAll("ul li")
+
+	for _, item := range items {
+
+		item_role := item.GetAttribute("data-role")
+
+		if item_role == "both" || item_role == role {
+			item.RemoveAttribute("hidden")
+		} else {
+			item.SetAttribute("hidden", "")
+		}
+
+		view := item.GetAttribute("data-view")
+		path := "/" + view + ".html"
+		active := (view == "chat" && (pathname == "/" || pathname == "/index.html" || pathname == "")) || pathname == path
+
+		if active == true {
+			item.SetAttribute("data-state", "active")
+		} else {
+			item.RemoveAttribute("data-state")
+		}
+
+	}
 
 }

@@ -1,8 +1,8 @@
 package sidebar
 
 // BuildActivity creates the development activity model used by default.
-func BuildActivity(title string, entries []ActivityEntry) Model {
+func BuildActivity(entries []ActivityEntry) Model {
 
-	return BuildProfile(title, ProfileDevelopment, entries)
+	return BuildProfile(ProfileDevelopment, entries)
 
 }

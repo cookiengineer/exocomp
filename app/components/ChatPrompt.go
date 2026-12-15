@@ -3,8 +3,6 @@
 package components
 
 import "exocomp/utils/chat/interaction"
-import "fmt"
-import std_html "html"
 import "strconv"
 import "strings"
 import "syscall/js"
@@ -21,7 +19,6 @@ type ChatPrompt struct {
 	Component *components.Component  `json:"component"`
 	Content   []interfaces.Component `json:"content"`
 	Value     string                 `json:"value"`
-	Usage     string                 `json:"usage"`
 	Command   bool                   `json:"command"`
 	Disabled  bool                   `json:"disabled"`
 
@@ -170,10 +167,6 @@ func (prompt *ChatPrompt) Mount() bool {
 			})
 			prompt.textarea.AddEventListener("compositionend", prompt.on_composition_end)
 
-		}
-
-		if prompt.label != nil {
-			prompt.Usage = strings.TrimSpace(prompt.label.TextContent)
 		}
 
 		prompt.Resize()
@@ -450,52 +443,6 @@ func (prompt *ChatPrompt) Resize() {
 	}
 
 	style.Set("height", strconv.Itoa(scroll_height+border)+"px")
-	prompt.publishHeight()
-
-}
-
-func (prompt *ChatPrompt) publishHeight() {
-
-	if prompt.Component == nil || prompt.Component.Element == nil {
-		return
-	}
-
-	parent := prompt.Component.Element.ParentNode()
-
-	if parent == nil || parent.Value == nil {
-		return
-	}
-
-	height := parent.Value.Get("offsetHeight").Int()
-
-	if height < 1 {
-		return
-	}
-
-	js.Global().Get("document").Get("documentElement").Get("style").Call(
-		"setProperty",
-		"--chat-footer-height",
-		strconv.Itoa(height)+"px",
-	)
-
-}
-
-func (prompt *ChatPrompt) SetUsage(value string, title string) {
-
-	prompt.Usage = value
-
-	if prompt.label != nil {
-
-		if title != "" {
-			prompt.label.SetInnerHTML(fmt.Sprintf("<abbr title=\"%s\">%s</abbr>", std_html.EscapeString(title), std_html.EscapeString(value)))
-		} else {
-			prompt.label.SetInnerHTML(std_html.EscapeString(value))
-		}
-
-	}
-
-	prompt.Resize()
-	prompt.Invalidate()
 
 }
 

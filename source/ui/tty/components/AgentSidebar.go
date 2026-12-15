@@ -104,7 +104,9 @@ func (sidebar *AgentSidebar) Refresh(now time.Time, is_force bool) {
 
 	for _, section := range model.Sections {
 
-		lines = append(lines, sidebarLine{Text: section.Heading, Style: styles.SidebarSection})
+		if section.Heading != "" {
+			lines = append(lines, sidebarLine{Text: section.Heading, Style: styles.SidebarSection})
+		}
 
 		for _, entry := range section.Entries {
 

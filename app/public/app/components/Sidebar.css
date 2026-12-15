@@ -4,49 +4,6 @@
  * sidebar styles.
  */
 
-section[data-name="chat"] {
-	--agent-sidebar-width: 0px;
-	--activity-sidebar-width: 0px;
-}
-
-aside[data-name="agents"],
-aside[data-name="activity"] {
-	display: none;
-	position: absolute;
-	top: 0px;
-	bottom: var(--chat-footer-height, 50px);
-	margin: 0px;
-	padding: 8px 8px;
-	overflow-x: hidden;
-	overflow-y: auto;
-	box-sizing: border-box;
-	color: var(--aside-color);
-	background: var(--aside-background);
-	font-family: var(--font-mono);
-	font-size: 14px;
-	line-height: 20px;
-	text-align: left;
-	scrollbar-color: var(--scrollbar-thumb) var(--aside-background);
-}
-
-section[data-name="chat"][data-agent-visible="true"] aside[data-name="agents"] {
-	display: block;
-	top: 0px;
-	right: auto;
-	left: 0px;
-	width: var(--agent-sidebar-width);
-	height: auto;
-}
-
-section[data-name="chat"][data-activity-visible="true"] aside[data-name="activity"] {
-	display: block;
-	top: 0px;
-	right: 0px;
-	left: auto;
-	width: var(--activity-sidebar-width);
-	height: auto;
-}
-
 aside[data-name="agents"] nav,
 aside[data-name="activity"] nav {
 	display: block;

@@ -11,7 +11,6 @@ import "exocomp/ui/tty/styles"
 import "exocomp/utils/chat/layout"
 import sidebar_model "exocomp/utils/chat/sidebar"
 import utils_tty "exocomp/utils/tty"
-import "strings"
 import "time"
 
 const sidebarBreakpointColumns = 124
@@ -245,13 +244,7 @@ func (sidebar *Sidebar) Refresh(now time.Time, is_force bool) {
 
 	}
 
-	title := "Session"
-
-	if sidebar.Session != nil && sidebar.Session.Agent != nil && strings.TrimSpace(sidebar.Session.Agent.Name) != "" {
-		title = sidebar.Session.Agent.Name
-	}
-
-	model := sidebar_model.BuildProfile(title, profile, entries)
+	model := sidebar_model.BuildProfile(profile, entries)
 	sidebar.title = model.Title
 	sidebar.empty = model.Empty
 	lines := make([]sidebarLine, 0)
@@ -304,7 +297,7 @@ func (sidebar *Sidebar) Render(buffer *utils_tty.Buffer, rect utils_tty.Rect, el
 	title := sidebar.title
 
 	if title == "" {
-		title = "Session"
+		title = "Activity"
 	}
 
 	if rect.Height >= 5 {

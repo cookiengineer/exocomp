@@ -24,8 +24,11 @@ func renderSidebarModel(kind string, model sidebar_model.Model) string {
 
 		for _, section := range model.Sections {
 
-			html += "<section data-role=\"sidebar-section\">"
-			html += "<h4 data-role=\"sidebar-heading\">" + std_html.EscapeString(section.Heading) + "</h4>"
+			html += "<sidebar-section data-role=\"sidebar-section\">"
+
+			if section.Heading != "" {
+				html += "<h4 data-role=\"sidebar-heading\">" + std_html.EscapeString(section.Heading) + "</h4>"
+			}
 
 			for _, entry := range section.Entries {
 
@@ -51,7 +54,7 @@ func renderSidebarModel(kind string, model sidebar_model.Model) string {
 
 			}
 
-			html += "</section>"
+			html += "</sidebar-section>"
 
 		}
 

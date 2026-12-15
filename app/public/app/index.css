@@ -16,6 +16,7 @@
 @import url("./components/BugGrid.css");
 @import url("./components/RequirementGrid.css");
 @import url("./components/ChangelogGrid.css");
+@import url("./components/Layout.css");
 
 /* The custom ChatFooter replaces the standard Gooey footer, so the content
  * area can fill the viewport on the non-chat views. ChatFooter.css reserves
