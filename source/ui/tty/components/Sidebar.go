@@ -1,12 +1,16 @@
 package components
 
+import "encoding/json"
 import "exocomp/engine"
+import "exocomp/tools/assets"
 import "exocomp/tools/bugs"
 import "exocomp/tools/changelog"
+import "exocomp/tools/findings"
 import "exocomp/types"
 import "exocomp/ui/tty/styles"
+import "exocomp/utils/chat/layout"
+import sidebar_model "exocomp/utils/chat/sidebar"
 import utils_tty "exocomp/utils/tty"
-import "fmt"
 import "strings"
 import "time"
 
@@ -21,6 +25,8 @@ type Sidebar struct {
 	Session      *engine.Session
 	Scroll       int
 	forceVisible bool
+	title        string
+	empty        string
 	lastRefresh  time.Time
 	lines        []sidebarLine
 }
@@ -42,20 +48,16 @@ func (sidebar *Sidebar) Toggle() {
 
 func (sidebar *Sidebar) IsVisible(width int) bool {
 
-	if width > sidebarBreakpointColumns {
-		return sidebar.forceVisible
-	} else {
-		return false
-	}
+	model := layout.Compute(width, layout.TerminalMetrics(), true, sidebar.forceVisible)
+	return model.ActivityVisible
+
 }
 
 func (sidebar *Sidebar) Width(available int) int {
 
-	if available <= sidebarBreakpointColumns {
-		return 0
-	} else {
-		return min(40, max(28, available/4))
-	}
+	model := layout.Compute(available, layout.TerminalMetrics(), true, sidebar.forceVisible)
+	return model.ActivityWidth
+
 }
 
 func (sidebar *Sidebar) Height(width int) int {
@@ -80,92 +82,204 @@ func (sidebar *Sidebar) Refresh(now time.Time, is_force bool) {
 
 	sidebar.lastRefresh = now
 
-	changelog_entries := make([]types.ChangelogEntry, 0)
-	bug_entries := make([]types.Bug, 0)
+	role := ""
 
-	tool := sidebar.Session.GetTool("changelog")
+	if sidebar.Session != nil && sidebar.Session.Agent != nil {
+		role = sidebar.Session.Agent.Role
+	}
 
-	if tool != nil {
+	if sidebar.Session != nil && sidebar.Session.Config != nil && sidebar.Session.Config.Role != "" {
+		role = sidebar.Session.Config.Role
+	}
 
-		changelog_tool, ok := tool.(*changelog.Changelog)
+	profile := sidebar_model.ProfileForRole(role)
+	entries := make([]sidebar_model.ActivityEntry, 0)
 
-		if ok == true {
+	if profile == sidebar_model.ProfilePentest {
 
-			entries, err := changelog_tool.Snapshot()
+		if tool := sidebar.Session.GetTool("assets"); tool != nil {
 
-			if err == nil {
-				changelog_entries = entries
+			if assets_tool, ok := tool.(*assets.Assets); ok == true {
+
+				payload, err := json.Marshal(assets_tool)
+
+				if err == nil {
+
+					items := make([]types.Asset, 0)
+
+					if json.Unmarshal(payload, &items) == nil {
+
+						for _, asset := range items {
+
+							title := asset.Value
+
+							if title == "" {
+								title = asset.URL
+							}
+
+							if title == "" {
+								title = asset.Endpoint
+							}
+
+							endpoint := asset.Endpoint
+
+							if endpoint == "" {
+								endpoint = asset.URL
+							}
+
+							status := "untested"
+
+							if asset.Tested == true {
+								status = "tested"
+							}
+
+							entries = append(entries, sidebar_model.ActivityEntry{
+								Kind:        "asset",
+								AssetType:   string(asset.Type),
+								Description: title,
+								Title:       title,
+								Endpoint:    endpoint,
+								Status:      status,
+							})
+
+						}
+
+					}
+
+				}
+
+			}
+
+		}
+
+		if tool := sidebar.Session.GetTool("findings"); tool != nil {
+
+			if findings_tool, ok := tool.(*findings.Findings); ok == true {
+
+				payload, err := json.Marshal(findings_tool)
+
+				if err == nil {
+
+					items := make([]types.FindingSummary, 0)
+
+					if json.Unmarshal(payload, &items) == nil {
+
+						for _, finding := range items {
+
+							endpoint := finding.Endpoint
+
+							if finding.Parameter != "" {
+								endpoint += " ?" + finding.Parameter
+							}
+
+							entries = append(entries, sidebar_model.ActivityEntry{
+								ID:          finding.ID,
+								Kind:        "finding",
+								Severity:    string(finding.Severity),
+								Title:       finding.Title,
+								Description: finding.Title,
+								Endpoint:    endpoint,
+								Status:      string(finding.Status),
+							})
+
+						}
+
+					}
+
+				}
+
+			}
+
+		}
+
+	} else {
+
+		if tool := sidebar.Session.GetTool("changelog"); tool != nil {
+
+			if changelog_tool, ok := tool.(*changelog.Changelog); ok == true {
+
+				items, err := changelog_tool.Snapshot()
+
+				if err == nil {
+
+					for _, entry := range items {
+						entries = append(entries, sidebar_model.ActivityEntry{
+							Kind:        "changelog",
+							Date:        entry.Date,
+							Type:        entry.Type,
+							File:        entry.File,
+							Symbol:      entry.Symbol,
+							Description: entry.Description,
+						})
+					}
+
+				}
+
+			}
+
+		}
+
+		if tool := sidebar.Session.GetTool("bugs"); tool != nil {
+
+			if bugs_tool, ok := tool.(*bugs.Bugs); ok == true {
+
+				items, err := bugs_tool.Snapshot()
+
+				if err == nil {
+
+					for _, bug := range items {
+						entries = append(entries, sidebar_model.ActivityEntry{
+							Kind:        "bug",
+							File:        bug.File,
+							Symbol:      bug.Symbol,
+							Description: bug.Description,
+							Fixed:       bug.IsFixed,
+						})
+					}
+
+				}
+
 			}
 
 		}
 
 	}
 
-	tool = sidebar.Session.GetTool("bugs")
+	title := "Session"
 
-	if tool != nil {
-
-		bugs_tool, ok := tool.(*bugs.Bugs)
-
-		if ok == true {
-
-			open_bugs, err := bugs_tool.Snapshot()
-
-			if err == nil {
-				bug_entries = open_bugs
-			}
-
-		}
-
+	if sidebar.Session != nil && sidebar.Session.Agent != nil && strings.TrimSpace(sidebar.Session.Agent.Name) != "" {
+		title = sidebar.Session.Agent.Name
 	}
 
+	model := sidebar_model.BuildProfile(title, profile, entries)
+	sidebar.title = model.Title
+	sidebar.empty = model.Empty
 	lines := make([]sidebarLine, 0)
 	width := max(20, sidebar.Width(120)-2)
 
-	if len(changelog_entries) > 0 {
+	for _, section := range model.Sections {
 
-		lines = append(lines, sidebarLine{Text: "CHANGELOG", Style: styles.SidebarSection})
+		lines = append(lines, sidebarLine{Text: section.Heading, Style: styles.SidebarSection})
 
-		for index := len(changelog_entries) - 1; index >= 0; index-- {
+		for _, entry := range section.Entries {
 
-			entry := changelog_entries[index]
-			title := fmt.Sprintf("%s %s %s", entry.Date.Format("2006-01-02"), entry.Type, entry.File)
+			style := styles.SidebarText
 
-			if entry.Symbol != "" {
-				title += ":" + entry.Symbol
+			if entry.Tone == sidebar_model.ToneError {
+				style = styles.SidebarPanelError
 			}
 
-			for _, line := range utils_tty.Wrap(title, width) {
-				lines = append(lines, sidebarLine{Text: line, Style: styles.SidebarText})
+			for _, line := range utils_tty.Wrap(entry.Title, width) {
+				lines = append(lines, sidebarLine{Text: line, Style: style})
 			}
 
-			for _, line := range utils_tty.Wrap(entry.Description, width) {
+			for _, line := range utils_tty.Wrap(entry.Detail, width) {
 				lines = append(lines, sidebarLine{Text: "  " + line, Style: styles.SidebarMuted})
 			}
 
-			lines = append(lines, sidebarLine{Text: "", Style: styles.SidebarPanel})
-
-		}
-
-	}
-
-	if len(bug_entries) > 0 {
-
-		lines = append(lines, sidebarLine{Text: "OPEN BUGS", Style: styles.SidebarSection})
-
-		for _, bug := range bug_entries {
-
-			title := fmt.Sprintf("%s:%s", bug.File, bug.Symbol)
-
-			for _, line := range utils_tty.Wrap(title, width) {
-				lines = append(lines, sidebarLine{Text: line, Style: styles.SidebarPanelError})
+			if section.Spaced == true {
+				lines = append(lines, sidebarLine{Text: "", Style: styles.SidebarPanel})
 			}
-
-			for _, line := range utils_tty.Wrap(bug.Description, width) {
-				lines = append(lines, sidebarLine{Text: "  " + line, Style: styles.SidebarMuted})
-			}
-
-			lines = append(lines, sidebarLine{Text: "", Style: styles.SidebarPanel})
 
 		}
 
@@ -187,14 +301,10 @@ func (sidebar *Sidebar) Render(buffer *utils_tty.Buffer, rect utils_tty.Rect, el
 	content_width := max(1, rect.Width-5)
 	content_y := rect.Y + 1
 
-	title := "Session"
+	title := sidebar.title
 
-	if sidebar.Session != nil && sidebar.Session.Agent != nil {
-
-		if strings.TrimSpace(sidebar.Session.Agent.Name) != "" {
-			title = sidebar.Session.Agent.Name
-		}
-
+	if title == "" {
+		title = "Session"
 	}
 
 	if rect.Height >= 5 {
@@ -210,7 +320,12 @@ func (sidebar *Sidebar) Render(buffer *utils_tty.Buffer, rect utils_tty.Rect, el
 
 		if content_height > 0 {
 
-			message := "No changelog or open bugs yet."
+			message := sidebar.empty
+
+			if message == "" {
+				message = "No changelog or open bugs yet."
+			}
+
 			buffer.WriteString(content_x, content_y, utils_tty.Truncate(message, content_width), styles.SidebarMuted)
 
 		}

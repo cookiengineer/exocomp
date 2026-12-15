@@ -70,9 +70,9 @@ func Config(agent *types.Agent, config *types.Config) {
 	for model, provider := range config.Providers {
 
 		if provider.Alias != "" {
-			fmt.Fprintf(os.Stderr, "|> \"%s\" as \"%s\": \"%s\", \"%s\"\n", model, provider.Alias, provider.URL.String(), provider.Token)
+			fmt.Fprintf(os.Stderr, "|> \"%s\" via \"%s\" as \"%s\": \"%s\"\n", model, provider.URL.String(), provider.Alias, provider.Token)
 		} else {
-			fmt.Fprintf(os.Stderr, "|> \"%s\": \"%s\", \"%s\"\n", model, provider.URL.String(), provider.Token)
+			fmt.Fprintf(os.Stderr, "|> \"%s\" via \"%s\": \"%s\"\n", model, provider.URL.String(), provider.Token)
 		}
 
 	}

@@ -9,7 +9,8 @@ message-list {
 	top: 0px;
 	right: 0px;
 	bottom: 0px;
-	left: 200px;
+	right: var(--activity-sidebar-width, 0px);
+	left: var(--agent-sidebar-width, 0px);
 	margin: 0px;
 	padding: 16px;
 	overflow-x: hidden;

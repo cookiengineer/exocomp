@@ -82,6 +82,19 @@ func (page *Page) Eval(expression string) (string, error) {
 
 }
 
+func (page *Page) SetViewport(width int, height int) error {
+
+	_, err := page.Send("Emulation.setDeviceMetricsOverride", map[string]any{
+
+		"width":             width,
+		"height":            height,
+		"deviceScaleFactor": 1,
+		"mobile":            false,
+	})
+	return err
+
+}
+
 func (page *Page) InsertText(text string) error {
 
 	_, err := page.Send("Input.insertText", map[string]any{"text": text})

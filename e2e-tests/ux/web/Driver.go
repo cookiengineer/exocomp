@@ -35,7 +35,8 @@ func (driver *Driver) WaitEval(expression string, timeout time.Duration) error {
 	}
 
 	value, _ := driver.Page.Eval(expression)
-	return fmt.Errorf("webux.WaitEval: Timed out waiting for %s (last value %q)", expression, value)
+	body, _ := driver.Page.Eval("document.body.innerText.slice(0, 500)")
+	return fmt.Errorf("webux.WaitEval: Timed out waiting for %s (last value %q, body %q)", expression, value, body)
 
 }
 

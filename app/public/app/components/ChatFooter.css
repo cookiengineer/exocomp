@@ -13,7 +13,8 @@ chat-footer {
 	top: auto;
 	right: 0px;
 	bottom: 0px;
-	left: 200px;
+	right: var(--activity-sidebar-width, 0px);
+	left: var(--agent-sidebar-width, 0px);
 	height: auto;
 	margin: 0px;
 	padding: 0px;
@@ -28,21 +29,16 @@ message-list {
 	bottom: var(--chat-footer-height, 50px);
 }
 
-aside[data-name="agents"] {
-	bottom: var(--chat-footer-height, 50px);
-}
-
-
 chat-footer > [data-name="footer-bar"] {
 	display: flex;
 	align-items: baseline;
 	justify-content: space-between;
 	column-gap: 16px;
 	padding: 0px 16px 8px 16px;
-	font-family: "vera-mono";
+	font-family: var(--font-mono);
 	font-size: 13px;
 	line-height: 18px;
-	color: var(--main-color-muted, #9a9a9a);
+	color: var(--text-muted);
 	user-select: none;
 }
 

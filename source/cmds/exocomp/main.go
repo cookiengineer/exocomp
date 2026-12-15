@@ -2,6 +2,7 @@ package main
 
 import "exocomp/actions"
 import "exocomp/blueprints"
+import "exocomp/engine"
 import "exocomp/types"
 import ui_tty "exocomp/ui/tty"
 import utils_cli "exocomp/utils/cli"
@@ -72,6 +73,12 @@ func main() {
 				actions.Config(agent, config)
 
 			case "terminal":
+				if err1 := engine.ValidateRecovery(config.Playground, config.Role, config.Name, utils_cli.HasOption(os.Args[1:], "name")); err1 != nil {
+
+					fmt.Fprintf(os.Stderr, "Error: %s\n", err1.Error())
+					os.Exit(1)
+
+				}
 				ui_tty.Run(agent, config, "user")
 
 			default:

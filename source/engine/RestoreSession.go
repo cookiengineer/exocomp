@@ -15,7 +15,7 @@ func RestoreSession(playground string, backup Session, config *types.Config) *Se
 
 	session := &Session{
 		Agent:    backup.Agent,
-		Config:   backup.Config,
+		Config:   config,
 		Console:  types.NewConsole(nil, nil, 0),
 		Recovery: NewRecovery(playground),
 		Waiting:  false,
@@ -30,18 +30,23 @@ func RestoreSession(playground string, backup Session, config *types.Config) *Se
 		session.Console.Messages = backup.Console.Messages
 	}
 
-	if backup.Config != nil {
+	if session.Config == nil && backup.Config != nil {
+		session.Config = backup.Config
+	}
 
-		// NOTE: Provider credentials and URLs always come from the current
-		// runtime config, not from the restored session backup.
-		session.Config.MergeProviders(config)
+	if session.Config != nil && backup.Config != nil {
 
-		if backup.Config.Playground == backup.Config.Sandbox {
+		// NOTE: Current runtime configuration is authoritative. The backup
+		// contributes history and agents, never stale URLs, providers or
+		// coordinator settings. If no current config was supplied, keep the
+		// legacy fallback above and re-anchor its paths below.
+
+		if session.Config == backup.Config && backup.Config.Playground == backup.Config.Sandbox {
 
 			session.Config.Playground = playground
 			session.Config.Sandbox = playground
 
-		} else {
+		} else if session.Config == backup.Config {
 
 			relative_sandbox, err3 := filepath.Rel(backup.Config.Playground, backup.Config.Sandbox)
 

@@ -9,7 +9,8 @@ tool-call {
 	top: auto;
 	right: 0px;
 	bottom: var(--chat-footer-height, 50px);
-	left: 200px;
+	right: var(--activity-sidebar-width, 0px);
+	left: var(--agent-sidebar-width, 0px);
 	margin: 0px;
 	padding: 0px;
 	font-family: "vera-mono";

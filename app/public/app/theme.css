@@ -33,6 +33,7 @@ html {
 body {
 
 	/* Shared palette. */
+	--font-mono: "noto-sans-mono", monospace;
 	--main-color: #eeeeee;
 	--main-background: #0a0a0a;
 

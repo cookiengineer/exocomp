@@ -19,7 +19,7 @@ func ParseConfig(arguments []string) *types.Config {
 	prompt := ""
 	sandbox, _ := os.Getwd()
 	temperature := float64(0.0)
-	url, _ := net_url.Parse("http://localhost:11434/v1")
+	var url *net_url.URL = nil
 
 	for _, argument := range arguments {
 

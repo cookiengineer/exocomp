@@ -105,3 +105,30 @@ var keySequences = map[string]string{
 	"ctrl+s": "\x13",
 	"ctrl+q": "\x11",
 }
+
+func (driver *Driver) WaitNoText(fragment string, timeout time.Duration) error {
+
+	deadline := time.Now().Add(timeout)
+
+	for time.Now().Before(deadline) == true {
+
+		if strings.Contains(driver.Screen.Text(), fragment) == false {
+			return nil
+		} else {
+
+			select {
+
+			case <-driver.done:
+				return fmt.Errorf("ttyux.WaitNoText: Process exited while %q was still present.\n%s", fragment, driver.Screen.Text())
+
+			case <-time.After(20 * time.Millisecond):
+
+			}
+
+		}
+
+	}
+
+	return fmt.Errorf("ttyux.WaitNoText: Timed out waiting for %q to disappear.\n%s", fragment, driver.Screen.Text())
+
+}

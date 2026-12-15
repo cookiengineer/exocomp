@@ -63,6 +63,20 @@ func newScenario() *harness.Scenario {
 func startTerminal(t *testing.T, mock *harness.MockLLM) *Driver {
 
 	t.Helper()
+	return startTerminalWithSize(t, mock, 120, 32)
+
+}
+
+func startTerminalWithSize(t *testing.T, mock *harness.MockLLM, width int, height int) *Driver {
+
+	t.Helper()
+	return startTerminalRole(t, mock, "software-lead", width, height)
+
+}
+
+func startTerminalRole(t *testing.T, mock *harness.MockLLM, role string, width int, height int) *Driver {
+
+	t.Helper()
 
 	workspace := t.TempDir()
 	home := t.TempDir()
@@ -73,7 +87,7 @@ func startTerminal(t *testing.T, mock *harness.MockLLM) *Driver {
 		[]string{
 
 			"terminal",
-			"--role=software-lead",
+			"--role=" + role,
 			"--model=mock-model",
 			"--url=" + mock.URL(),
 			"--playground=" + workspace,
@@ -87,8 +101,8 @@ func startTerminal(t *testing.T, mock *harness.MockLLM) *Driver {
 			"TERM=xterm-256color",
 			"LANG=C.UTF-8",
 		},
-		120,
-		32,
+		width,
+		height,
 	)
 
 	if err != nil {
@@ -222,6 +236,118 @@ func TestSendMessageThroughMockLLM(t *testing.T) {
 	if len(requests) != 1 {
 
 		t.Fatalf("expected one model request, got %d", len(requests))
+
+	}
+
+}
+
+func TestFooterAndSidebarLayout(t *testing.T) {
+
+	mock := harness.NewMockLLM(newScenario())
+	t.Cleanup(mock.Close)
+	driver := startTerminalWithSize(t, mock, 160, 40)
+
+	if err := driver.WaitText("AGENTS", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitText("No changelog or open bugs yet.", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitText("Ctrl+S", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Type("/agents"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Press("ctrl+s"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitNoText("AGENTS", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitText("No changelog or open bugs yet.", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Type("/sidebar"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Press("ctrl+s"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitNoText("No changelog or open bugs yet.", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Resize(90, 40); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitText("Ctrl+S", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+}
+
+func TestSidebarsCollapseByLayoutClass(t *testing.T) {
+
+	mock := harness.NewMockLLM(newScenario())
+	t.Cleanup(mock.Close)
+	driver := startTerminalWithSize(t, mock, 160, 40)
+
+	if err := driver.WaitText("AGENTS", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitText("No changelog or open bugs yet.", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Resize(110, 40); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitNoText("No changelog or open bugs yet.", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Resize(90, 40); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitNoText("AGENTS", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitText("Ctrl+S", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+}
+
+func TestPentestActivitySidebar(t *testing.T) {
+
+	mock := harness.NewMockLLM(newScenario())
+	t.Cleanup(mock.Close)
+	driver := startTerminalRole(t, mock, "pentest-lead", 160, 40)
+
+	if err := driver.WaitText("No assets or findings yet.", 5*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
+	if err := driver.WaitNoText("No changelog or open bugs yet.", 2*time.Second); err != nil {
+
+		t.Fatal(err)
 
 	}
 

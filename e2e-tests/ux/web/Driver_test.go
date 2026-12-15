@@ -80,7 +80,7 @@ func newScenario() *harness.Scenario {
 
 			"software-lead": {
 
-				{Content: "Mock reply from the web harness.", DelayMS: 300},
+				{Content: "Mock reply from the web harness.", DelayMS: 1500},
 			},
 		},
 	}
@@ -112,6 +112,13 @@ type serverProcess struct {
 func startServer(t *testing.T, scenario *harness.Scenario) *serverProcess {
 
 	t.Helper()
+	return startServerRole(t, scenario, "software-lead")
+
+}
+
+func startServerRole(t *testing.T, scenario *harness.Scenario, role string) *serverProcess {
+
+	t.Helper()
 	workspace := t.TempDir()
 	home := t.TempDir()
 	mock := harness.NewMockLLM(scenario)
@@ -119,7 +126,7 @@ func startServer(t *testing.T, scenario *harness.Scenario) *serverProcess {
 	cmd := exec.Command(
 		webBinary,
 		"web",
-		"--role=software-lead",
+		"--role="+role,
 		"--model=mock-model",
 		"--url="+mock.URL(),
 		"--playground="+workspace,
@@ -231,6 +238,24 @@ func TestCompletionAndFooter(t *testing.T) {
 
 	}
 
+	popover_geometry := `(() => {
+
+		const popover = document.querySelector('tool-call').getBoundingClientRect();
+		const footer = document.querySelector('chat-footer').getBoundingClientRect();
+		const agent = document.querySelector('aside[data-name="agents"]').getBoundingClientRect();
+		const activity = document.querySelector('aside[data-name="activity"]').getBoundingClientRect();
+		return popover.bottom <= footer.top + 1
+			&& popover.left >= agent.right - 1
+			&& popover.right <= activity.left + 1;
+
+	})()`
+
+	if err := driver.WaitEval(popover_geometry, 5*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
 	for step := 0; step < 3; step++ {
 
 		if err := driver.Page.Press(cdp.Key{Key: "ArrowDown", Code: "ArrowDown", KeyCode: 40}); err != nil {
@@ -296,6 +321,18 @@ func TestSendMessageThroughMockLLM(t *testing.T) {
 
 	}
 
+	if err := driver.WaitEval("document.querySelector('[data-name=\"status\"]').innerText.includes('Waiting for the LLM response...')", 5*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
+	if err := driver.WaitEval("!document.querySelector('[data-name=\"hints\"]').innerText.includes('Ctrl+S') && document.querySelector('[data-name=\"hints\"]').innerText.includes('Ctrl+↑↓')", 2*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
 	if err := process.mock.WaitForRequests(1, 10*time.Second); err != nil {
 
 		t.Fatal(err)
@@ -308,9 +345,204 @@ func TestSendMessageThroughMockLLM(t *testing.T) {
 
 	}
 
+	if err := driver.WaitEval("document.querySelector('[data-name=\"status\"]').innerText === '' && document.querySelector('[data-name=\"hints\"]').innerText.includes('Ctrl+S') && document.querySelector('[data-name=\"hints\"]').innerText.includes('/tools')", 5*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
 	if len(process.mock.Requests()) != 1 {
 
 		t.Fatalf("expected one model request, got %d", len(process.mock.Requests()))
+
+	}
+
+}
+
+func TestFooterAndSidebarLayout(t *testing.T) {
+
+	process := startServer(t, newScenario())
+	driver := openPage(t, process)
+
+	if err := driver.WaitEval("document.querySelector('section[data-name=\"chat\"]').dataset.layout === 'wide'", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("document.querySelector('aside[data-name=\"activity\"]').innerText.includes('No changelog or open bugs yet.')", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("document.querySelector('aside[data-name=\"agents\"] [data-selected=\"true\"]').innerText.includes('Peanut Hamper')", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	styles := `(() => {
+
+		const footer = document.querySelector('chat-footer');
+		const agent = document.querySelector('aside[data-name="agents"]');
+		const selected = agent.querySelector('[data-selected="true"]');
+		const prompt = document.querySelector('textarea[data-name="prompt"]');
+		const footer_style = getComputedStyle(footer);
+		const agent_style = getComputedStyle(agent);
+		const selected_style = getComputedStyle(selected);
+		const prompt_style = getComputedStyle(prompt);
+		return footer_style.backgroundColor === 'rgb(15, 15, 15)'
+			&& footer_style.color === 'rgb(238, 238, 238)'
+			&& agent_style.backgroundColor === 'rgb(20, 20, 20)'
+			&& selected_style.color === 'rgb(250, 178, 131)'
+			&& Number(selected_style.fontWeight) >= 700
+			&& prompt_style.borderLeftColor === 'rgb(127, 216, 143)';
+
+	})()`
+
+	if err := driver.WaitEval(styles, 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	geometry := `(() => {
+
+		const footer = document.querySelector('chat-footer').getBoundingClientRect();
+		const messages = document.querySelector('message-list').getBoundingClientRect();
+		const agent = document.querySelector('aside[data-name="agents"]').getBoundingClientRect();
+		const activity = document.querySelector('aside[data-name="activity"]').getBoundingClientRect();
+		return agent.left === 0
+			&& Math.abs(agent.width - 240) < 1
+			&& Math.abs(activity.width - 300) < 1
+			&& Math.abs(activity.right - innerWidth) < 1
+			&& Math.abs(messages.left - 240) < 1
+			&& Math.abs(messages.right - (innerWidth - 300)) < 1
+			&& Math.abs(footer.left - 240) < 1
+			&& Math.abs(footer.right - (innerWidth - 300)) < 1
+			&& agent.bottom <= footer.top + 1
+			&& activity.bottom <= footer.top + 1
+			&& messages.bottom <= footer.top + 1;
+
+	})()`
+
+	if err := driver.WaitEval(geometry, 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Page.SetViewport(900, 800); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("document.querySelector('section[data-name=\"chat\"]').dataset.layout === 'standard'", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("getComputedStyle(document.querySelector('aside[data-name=\"activity\"]')).display === 'none' && getComputedStyle(document.querySelector('aside[data-name=\"agents\"]')).display === 'block' && Math.abs(document.querySelector('chat-footer').getBoundingClientRect().left - 180) < 1", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Page.SetViewport(700, 800); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("document.querySelector('section[data-name=\"chat\"]').dataset.layout === 'compact'", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("getComputedStyle(document.querySelector('aside[data-name=\"activity\"]')).display === 'none' && getComputedStyle(document.querySelector('aside[data-name=\"agents\"]')).display === 'none' && document.querySelector('chat-footer').getBoundingClientRect().left === 0", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+}
+
+func TestSidebarToggles(t *testing.T) {
+
+	process := startServer(t, newScenario())
+	driver := openPage(t, process)
+
+	if err := driver.WaitEval("document.querySelector('section[data-name=\"chat\"]').dataset.layout === 'wide'", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Page.InsertText("/agents"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Page.Press(cdp.Key{Key: "s", Code: "KeyS", KeyCode: 83, Ctrl: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("document.querySelector('section[data-name=\"chat\"]').dataset.agentVisible === undefined && getComputedStyle(document.querySelector('aside[data-name=\"agents\"]')).display === 'none' && document.querySelector('chat-footer').getBoundingClientRect().left === 0", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Page.InsertText("/sidebar"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Page.Press(cdp.Key{Key: "s", Code: "KeyS", KeyCode: 83, Ctrl: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("getComputedStyle(document.querySelector('aside[data-name=\"activity\"]')).display === 'none' && document.querySelector('chat-footer').getBoundingClientRect().right === innerWidth", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Page.InsertText("/agents"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.Page.Press(cdp.Key{Key: "s", Code: "KeyS", KeyCode: 83, Ctrl: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("getComputedStyle(document.querySelector('aside[data-name=\"agents\"]')).display === 'block' && document.querySelector('chat-footer').getBoundingClientRect().left === 240", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+}
+
+func TestActivitySidebarRefreshesAfterTool(t *testing.T) {
+
+	process := startServerRole(t, newScenario(), "coder")
+	driver := openPage(t, process)
+
+	if err := driver.WaitEval("document.querySelector('section[data-name=\"chat\"]').dataset.layout === 'wide'", 5*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
+	command := `/changelog.Add path="README.md" symbol="ParityCheck" description="Sidebar refresh parity"`
+
+	if err := driver.Page.InsertText(command); err != nil {
+
+		t.Fatal(err)
+
+	}
+
+	if err := driver.Page.Press(cdp.Key{Key: "s", Code: "KeyS", KeyCode: 83, Ctrl: true}); err != nil {
+
+		t.Fatal(err)
+
+	}
+
+	if err := driver.WaitEval("document.querySelector('aside[data-name=\"activity\"]').innerText.includes('CHANGELOG') && document.querySelector('aside[data-name=\"activity\"]').innerText.includes('README.md:ParityCheck') && document.querySelector('aside[data-name=\"activity\"]').innerText.includes('Sidebar refresh parity')", 10*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
+}
+
+func TestActivitySidebarFollowsAgentRole(t *testing.T) {
+
+	process := startServerRole(t, newScenario(), "pentest-lead")
+	driver := openPage(t, process)
+
+	if err := driver.WaitEval("document.querySelector('section[data-name=\"chat\"]').dataset.layout === 'wide'", 5*time.Second); err != nil {
+
+		t.Fatal(err)
+
+	}
+
+	if err := driver.WaitEval("document.querySelector('aside[data-name=\"activity\"]').innerText.includes('No assets or findings yet.') && !document.querySelector('aside[data-name=\"activity\"]').innerText.includes('No changelog or open bugs yet.')", 5*time.Second); err != nil {
+
+		t.Fatal(err)
 
 	}
 

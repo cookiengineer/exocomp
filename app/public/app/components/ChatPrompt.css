@@ -19,7 +19,7 @@ chat-prompt label[data-name="usage"] {
 	display: block;
 	flex: 0 0 auto;
 	padding: 9px 0px 0px 0px;
-	font-family: "cantarell";
+	font-family: var(--font-mono);
 	font-size: 16px;
 	line-height: 20px;
 	text-align: left;
@@ -43,7 +43,7 @@ chat-prompt textarea {
 	padding: 8px 8px 8px 12px;
 	color: var(--input-default-color);
 	background: var(--footer-background);
-	font-family: "vera-mono";
+	font-family: var(--font-mono);
 	font-size: 16px;
 	line-height: 20px;
 	resize: none;

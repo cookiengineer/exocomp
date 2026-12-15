@@ -81,28 +81,42 @@ func (recovery *Recovery) BackupSession(session *Session) error {
 
 			if err3 == nil {
 
-				err4 := recovery.BackupAgent(session.Agent)
+				// The coordinator is already stored in session.json. Remove
+				// legacy coordinator copies from the hired-agent directory so
+				// restoring a session cannot expose the same agent twice.
+				if session.Agent != nil {
 
-				if err4 == nil {
+					sanitized_name := utils_fmt.FormatAgentName(session.Agent.Name)
+					_ = os.Remove(filepath.Join(recovery.Playground, ".exocomp", "agents", fmt.Sprintf("%s.json", sanitized_name)))
 
-					tool := session.GetTool("agents.List")
+				}
 
-					if tool != nil {
+				tool := session.GetTool("agents.List")
 
-						identifiers := tool.GetContentIdentifiers()
+				if tool != nil {
 
-						if len(identifiers) > 0 {
+					identifiers := tool.GetContentIdentifiers()
 
-							for _, id := range identifiers {
+					if len(identifiers) > 0 {
 
-								wrapped, err := tool.GetContent(id)
+						for _, id := range identifiers {
 
-								if wrapped != nil && err == nil {
+							wrapped, err := tool.GetContent(id)
 
-									agent, ok := wrapped.(*types.Agent)
+							if wrapped != nil && err == nil {
 
-									if ok == true {
-										recovery.BackupAgent(agent)
+								agent, ok := wrapped.(*types.Agent)
+
+								if ok == true {
+
+									if session.Agent != nil && agent.Name == session.Agent.Name {
+										continue
+									}
+
+									err4 := recovery.BackupAgent(agent)
+
+									if err4 != nil {
+										return err4
 									}
 
 								}
@@ -113,11 +127,9 @@ func (recovery *Recovery) BackupSession(session *Session) error {
 
 					}
 
-					return nil
-
-				} else {
-					return err4
 				}
+
+				return nil
 
 			} else {
 				return err3

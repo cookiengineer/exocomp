@@ -6,6 +6,8 @@
 package controllers
 
 import "exocomp/utils/chat/interaction"
+import chat_layout "exocomp/utils/chat/layout"
+import sidebar_model "exocomp/utils/chat/sidebar"
 import "encoding/json"
 import app_components "exocomp-app/components"
 import engine "exocomp-app/engine"
@@ -49,6 +51,12 @@ type Chat struct {
 	interaction  *interaction.Session
 	footerStatus string
 
+	sidebarAgents   bool
+	sidebarActivity bool
+	activityEntries []sidebar_model.ActivityEntry
+	resizeFunc      js.Func
+	resizeAttached  bool
+
 	headerActionListener     *components.EventListener
 	dialogActionListener     *components.EventListener
 	dialogCancelListener     *dom.EventListener
@@ -73,12 +81,14 @@ func NewChat(main *app.Main, view interfaces.View, config *app_types.Config) *Ch
 		session := engine.NewSession(config, main.Client)
 
 		chat := Chat{
-			Main:        main,
-			Session:     session,
-			Config:      config,
-			View:        app_view,
-			Role:        "user",
-			interaction: interaction.NewSession([]interaction.Tool{}),
+			Main:            main,
+			Session:         session,
+			Config:          config,
+			View:            app_view,
+			Role:            "user",
+			interaction:     interaction.NewSession([]interaction.Tool{}),
+			sidebarAgents:   true,
+			sidebarActivity: true,
 		}
 
 		return &chat
@@ -100,6 +110,7 @@ func (chat *Chat) Enter() bool {
 	chat.attachNavigation()
 	chat.attachPopover()
 	chat.attachPrompt()
+	chat.attachLayout()
 
 	go chat.Init()
 
@@ -192,6 +203,14 @@ func (chat *Chat) Leave() bool {
 
 	}
 
+	if chat.resizeAttached == true {
+
+		js.Global().Get("window").Call("removeEventListener", "resize", chat.resizeFunc)
+		chat.resizeFunc = js.Func{}
+		chat.resizeAttached = false
+
+	}
+
 	return true
 
 }
@@ -216,7 +235,7 @@ func (chat *Chat) Init() {
 	chat.updateInteractionTools()
 	chat.renderInteraction()
 	chat.renderFooter()
-
+	go chat.refreshActivity()
 	chat.RenderAll()
 
 	go chat.loop()
@@ -274,9 +293,7 @@ func (chat *Chat) RenderAll() {
 
 	}
 
-	if agent_list := chat.View.GetAgentList(); agent_list != nil {
-		agent_list.SetAgents(chat.Session.Agent, chat.Session.GetAgents())
-	}
+	chat.renderSidebars()
 
 	if message_list := chat.View.GetMessageList(); message_list != nil {
 
@@ -752,7 +769,13 @@ func (chat *Chat) submitPrompt(value string) {
 
 		chat.footerStatus = ""
 		chat.renderFooter()
-		go chat.runToolCommand(trimmed)
+
+		go func() {
+
+			chat.runToolCommand(trimmed)
+			chat.refreshActivity()
+
+		}()
 
 	} else {
 
@@ -799,10 +822,16 @@ func (chat *Chat) handleBuiltin(text string) bool {
 			return true
 
 		case "/agents":
-			chat.cycleAgent(1)
+			chat.sidebarAgents = chat.sidebarAgents == false
+			chat.applyLayout()
 			return true
 
-		case "/copy", "/sidebar", "/quit":
+		case "/sidebar":
+			chat.sidebarActivity = chat.sidebarActivity == false
+			chat.applyLayout()
+			return true
+
+		case "/copy", "/quit":
 			chat.footerStatus = parts[0] + " is not available in the browser."
 			chat.renderFooter()
 			return true
@@ -948,9 +977,7 @@ func (chat *Chat) ViewAgent(name string) {
 
 	chat.renderAgentHeader(agent)
 
-	if agent_list := chat.View.GetAgentList(); agent_list != nil {
-		agent_list.SetAgents(chat.Session.Agent, chat.Session.GetAgents())
-	}
+	chat.renderSidebars()
 
 	if message_list := chat.View.GetMessageList(); message_list != nil {
 		message_list.SetMessages(chat.Session.GetMessages(0), chat.Config.Debug)
@@ -1601,5 +1628,247 @@ func (chat *Chat) disablePrompt() {
 	if prompt := chat.prompt(); prompt != nil {
 		prompt.Disable()
 	}
+
+}
+
+func (chat *Chat) attachLayout() {
+
+	chat.applyLayout()
+	chat.resizeFunc = js.FuncOf(func(this js.Value, arguments []js.Value) any {
+
+		chat.applyLayout()
+		return nil
+
+	})
+	js.Global().Get("window").Call("addEventListener", "resize", chat.resizeFunc)
+	chat.resizeAttached = true
+
+}
+
+func (chat *Chat) applyLayout() {
+
+	if chat.View == nil || chat.View.Element == nil || chat.View.Element.Value == nil {
+		return
+	}
+
+	width := js.Global().Get("window").Get("innerWidth").Int()
+	model := chat_layout.Compute(width, chat_layout.WebMetrics(), chat.sidebarAgents, chat.sidebarActivity)
+	element := chat.View.Element
+
+	element.SetAttribute("data-layout", string(model.Class))
+
+	if model.AgentVisible == true {
+		element.SetAttribute("data-agent-visible", "true")
+	} else {
+		element.RemoveAttribute("data-agent-visible")
+	}
+
+	if model.ActivityVisible == true {
+		element.SetAttribute("data-activity-visible", "true")
+	} else {
+		element.RemoveAttribute("data-activity-visible")
+	}
+
+	agent_width := fmt.Sprintf("%dpx", model.AgentWidth)
+	activity_width := fmt.Sprintf("%dpx", model.ActivityWidth)
+
+	element.Value.Get("style").Call("setProperty", "--agent-sidebar-width", agent_width)
+	element.Value.Get("style").Call("setProperty", "--activity-sidebar-width", activity_width)
+	document_style := js.Global().Get("document").Get("documentElement").Get("style")
+	document_style.Call("setProperty", "--agent-sidebar-width", agent_width)
+	document_style.Call("setProperty", "--activity-sidebar-width", activity_width)
+
+}
+
+func (chat *Chat) renderSidebars() {
+
+	if chat.Session == nil {
+		return
+	}
+
+	active := chat.Session.Agent
+	items := make([]sidebar_model.Agent, 0, len(chat.Session.GetAgents()))
+
+	for name, agent := range chat.Session.GetAgents() {
+
+		if agent == nil {
+			continue
+		}
+
+		items = append(items, sidebar_model.Agent{
+			Name:    name,
+			Role:    agent.Role,
+			Status:  agent.Status,
+			Active:  name == active,
+			Waiting: name == active && chat.Session.Waiting,
+		})
+
+	}
+
+	if agent_sidebar := chat.View.GetAgentList(); agent_sidebar != nil {
+		agent_sidebar.SetModel(sidebar_model.BuildAgents(items, active))
+	}
+
+	if activity_sidebar := chat.View.GetActivitySidebar(); activity_sidebar != nil {
+
+		role := ""
+
+		if agent := chat.Session.GetAgent(active); agent != nil {
+			role = agent.Role
+		}
+
+		activity_sidebar.SetModel(sidebar_model.BuildProfile(active, sidebar_model.ProfileForRole(role), chat.activityEntries))
+
+	}
+
+}
+
+func (chat *Chat) refreshActivity() {
+
+	role := ""
+
+	if chat.Session != nil {
+		if agent := chat.Session.GetAgent(chat.Session.Agent); agent != nil {
+			role = agent.Role
+		}
+	}
+
+	profile := sidebar_model.ProfileForRole(role)
+	entries := make([]sidebar_model.ActivityEntry, 0)
+
+	if profile == sidebar_model.ProfilePentest {
+
+		if response, err := chat.Main.Client.Read("/api/session/assets"); err == nil && response != nil {
+
+			items := make([]activityAsset, 0)
+
+			if json.Unmarshal(response.Body, &items) == nil {
+
+				for _, asset := range items {
+
+					title := asset.Value
+
+					if title == "" {
+						title = asset.URL
+					}
+
+					if title == "" {
+						title = asset.Endpoint
+					}
+
+					endpoint := asset.Endpoint
+
+					if endpoint == "" {
+						endpoint = asset.URL
+					}
+
+					status := "untested"
+
+					if asset.Tested == true {
+						status = "tested"
+					}
+
+					entries = append(entries, sidebar_model.ActivityEntry{
+						Kind:      "asset",
+						AssetType: asset.Type,
+						Title:     title,
+						Endpoint:  endpoint,
+						Status:    status,
+					})
+
+				}
+
+			}
+
+		}
+
+		if response, err := chat.Main.Client.Read("/api/session/findings"); err == nil && response != nil {
+
+			items := make([]activityFinding, 0)
+
+			if json.Unmarshal(response.Body, &items) == nil {
+
+				for _, finding := range items {
+
+					endpoint := finding.Endpoint
+
+					if finding.Parameter != "" {
+						endpoint += " ?" + finding.Parameter
+					}
+
+					entries = append(entries, sidebar_model.ActivityEntry{
+						ID:       finding.ID,
+						Kind:     "finding",
+						Title:    finding.Title,
+						Severity: finding.Severity,
+						Endpoint: endpoint,
+						Status:   finding.Status,
+					})
+
+				}
+
+			}
+
+		}
+
+	} else {
+
+		if response, err := chat.Main.Client.Read("/api/session/changelog"); err == nil && response != nil {
+
+			raw := make(map[string]map[string][]app_types.ChangelogEntry)
+
+			if json.Unmarshal(response.Body, &raw) == nil {
+
+				for _, symbols := range raw {
+
+					for _, values := range symbols {
+
+						for _, entry := range values {
+							entries = append(entries, sidebar_model.ActivityEntry{
+								Kind:        "changelog",
+								Date:        entry.Date,
+								Type:        entry.Type,
+								File:        entry.File,
+								Symbol:      entry.Symbol,
+								Description: entry.Description,
+							})
+						}
+
+					}
+
+				}
+
+			}
+
+		}
+
+		if response, err := chat.Main.Client.Read("/api/session/bugs"); err == nil && response != nil {
+
+			raw := make(map[string]map[string]app_types.Bug)
+
+			if json.Unmarshal(response.Body, &raw) == nil {
+
+				for _, values := range raw {
+
+					for _, bug := range values {
+						entries = append(entries, sidebar_model.ActivityEntry{
+							Kind:        "bug",
+							File:        bug.File,
+							Symbol:      bug.Symbol,
+							Description: bug.Description,
+							Fixed:       bug.IsFixed,
+						})
+					}
+
+				}
+
+			}
+
+		}
+
+	}
+
+	chat.activityEntries = entries
+	chat.renderSidebars()
 
 }

@@ -2,9 +2,9 @@ package components
 
 import "exocomp/engine"
 import "exocomp/ui/tty/styles"
+import "exocomp/utils/chat/layout"
+import sidebar_model "exocomp/utils/chat/sidebar"
 import utils_tty "exocomp/utils/tty"
-import "fmt"
-import "strings"
 import "time"
 
 const agentSidebarBreakpointColumns = 100
@@ -14,6 +14,7 @@ type AgentSidebar struct {
 	Selected     string
 	Scroll       int
 	forceVisible bool
+	title        string
 	lastRefresh  time.Time
 	lines        []sidebarLine
 }
@@ -35,20 +36,16 @@ func (sidebar *AgentSidebar) Toggle() {
 
 func (sidebar *AgentSidebar) IsVisible(width int) bool {
 
-	if width > agentSidebarBreakpointColumns {
-		return sidebar.forceVisible
-	} else {
-		return false
-	}
+	model := layout.Compute(width, layout.TerminalMetrics(), sidebar.forceVisible, true)
+	return model.AgentVisible
+
 }
 
 func (sidebar *AgentSidebar) Width(available int) int {
 
-	if available <= agentSidebarBreakpointColumns {
-		return 0
-	} else {
-		return min(32, max(20, available/5))
-	}
+	model := layout.Compute(available, layout.TerminalMetrics(), sidebar.forceVisible, true)
+	return model.AgentWidth
+
 }
 
 func (sidebar *AgentSidebar) Height(width int) int {
@@ -73,65 +70,66 @@ func (sidebar *AgentSidebar) Refresh(now time.Time, is_force bool) {
 
 	sidebar.lastRefresh = now
 
-	agents := make([]string, 0)
-	roles := make([]string, 0)
-	statuses := make([]string, 0)
+	agents := make([]sidebar_model.Agent, 0)
 
 	if sidebar.Session != nil {
 
 		for _, agent := range sidebar.Session.GetAgents() {
 
-			status := agent.Status
+			active := false
+			waiting := false
 
 			if sidebar.Session.Agent != nil && agent.Name == sidebar.Session.Agent.Name {
 
-				status = "idle"
+				active = true
+				waiting = sidebar.Session.IsWaiting()
 
-				if sidebar.Session.IsWaiting() == true {
-					status = "thinking"
-				}
-
-			} else if strings.TrimSpace(status) == "" {
-				status = "unknown"
 			}
 
-			agents = append(agents, agent.Name)
-			roles = append(roles, agent.Role)
-			statuses = append(statuses, status)
+			agents = append(agents, sidebar_model.Agent{
+				Name:    agent.Name,
+				Role:    agent.Role,
+				Status:  agent.Status,
+				Active:  active,
+				Waiting: waiting,
+			})
 
 		}
 
 	}
 
+	model := sidebar_model.BuildAgents(agents, sidebar.Selected)
+	sidebar.title = model.Title
 	lines := make([]sidebarLine, 0)
 
-	if len(agents) > 0 {
+	for _, section := range model.Sections {
 
-		lines = append(lines, sidebarLine{Text: "AGENTS", Style: styles.SidebarSection})
+		lines = append(lines, sidebarLine{Text: section.Heading, Style: styles.SidebarSection})
 
-		for index, name := range agents {
+		for _, entry := range section.Entries {
 
 			prefix := "  "
 
-			if name == sidebar.Selected {
+			if entry.Selected == true {
 				prefix = "▸ "
 			}
 
-			title := fmt.Sprintf("%s (%s, %s)", name, roles[index], statuses[index])
 			style := styles.SidebarText
 
-			if name == sidebar.Selected {
+			if entry.Tone == sidebar_model.ToneSelected {
 				style = styles.SidebarSelected
 			}
 
-			for _, line := range utils_tty.Wrap(prefix+title, max(20, sidebar.Width(120)-2)) {
+			for _, line := range utils_tty.Wrap(prefix+entry.Title+" "+entry.Detail, max(20, sidebar.Width(120)-2)) {
 				lines = append(lines, sidebarLine{Text: line, Style: style})
 			}
 
 		}
 
-	} else {
-		lines = append(lines, sidebarLine{Text: "No agents yet.", Style: styles.SidebarMuted})
+	}
+
+	if len(lines) == 0 {
+		lines = append(lines, sidebarLine{Text: model.Empty, Style: styles.SidebarMuted})
 	}
 
 	sidebar.lines = lines
@@ -152,7 +150,13 @@ func (sidebar *AgentSidebar) Render(buffer *utils_tty.Buffer, rect utils_tty.Rec
 
 	if rect.Height >= 5 {
 
-		buffer.WriteString(content_x, rect.Y+1, utils_tty.Truncate("Agents", max(0, rect.Width-4)), styles.SidebarTitle)
+		title := sidebar.title
+
+		if title == "" {
+			title = "Agents"
+		}
+
+		buffer.WriteString(content_x, rect.Y+1, utils_tty.Truncate(title, max(0, rect.Width-4)), styles.SidebarTitle)
 		content_y = rect.Y + 3
 
 	}

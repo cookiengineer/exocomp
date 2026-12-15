@@ -197,6 +197,10 @@ func (session *Session) InstallAgents(agents []*types.Agent) {
 
 					if agent != nil {
 
+						if session.Agent != nil && agent.Name == session.Agent.Name {
+							continue
+						}
+
 						if agent.Status == "working" {
 
 							agent.Status = "failed"
@@ -783,7 +787,24 @@ func (session *Session) GetAgents() []*types.Agent {
 			agents_tool, ok := tool.(*tools_agents.Agents)
 
 			if ok == true {
-				result = append(result, agents_tool.GetAgents()...)
+
+				seen := make(map[string]bool)
+
+				if session.Agent != nil {
+					seen[session.Agent.Name] = true
+				}
+
+				for _, agent := range agents_tool.GetAgents() {
+
+					if agent != nil && seen[agent.Name] == false {
+
+						seen[agent.Name] = true
+						result = append(result, agent)
+
+					}
+
+				}
+
 			}
 
 		}

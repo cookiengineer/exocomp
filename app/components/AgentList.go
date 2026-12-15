@@ -3,11 +3,7 @@
 package components
 
 import app_types "exocomp-app/types"
-import "fmt"
-import std_html "html"
-import "net/url"
-import "sort"
-import "strings"
+import sidebar_model "exocomp/utils/chat/sidebar"
 
 import "github.com/cookiengineer/gooey/bindings/dom"
 import "github.com/cookiengineer/gooey/components"
@@ -22,6 +18,7 @@ type AgentList struct {
 	Component *components.Component       `json:"component"`
 	Active    string                      `json:"active"`
 	Agents    map[string]*app_types.Agent `json:"-"`
+	Model     sidebar_model.Model         `json:"-"`
 
 	on_click *dom.EventListener `json:"-"`
 }
@@ -48,7 +45,51 @@ func (list *AgentList) SetAgents(active string, agents map[string]*app_types.Age
 		list.Agents = agents
 	}
 
+	items := make([]sidebar_model.Agent, 0, len(list.Agents))
+
+	for name, agent := range list.Agents {
+
+		if agent != nil {
+			items = append(items, sidebar_model.Agent{
+				Name:   name,
+				Role:   agent.Role,
+				Status: agent.Status,
+				Active: name == active,
+			})
+		}
+
+	}
+
+	list.SetModel(sidebar_model.BuildAgents(items, active))
+
+}
+
+func (list *AgentList) SetModel(model sidebar_model.Model) {
+
+	list.Model = model
 	list.Render()
+
+}
+
+func (list *AgentList) SetSelected(selected string) {
+
+	list.Active = selected
+	items := make([]sidebar_model.Agent, 0, len(list.Agents))
+
+	for name, agent := range list.Agents {
+
+		if agent != nil {
+			items = append(items, sidebar_model.Agent{
+				Name:   name,
+				Role:   agent.Role,
+				Status: agent.Status,
+				Active: name == selected,
+			})
+		}
+
+	}
+
+	list.SetModel(sidebar_model.BuildAgents(items, selected))
 
 }
 
@@ -81,9 +122,10 @@ func (list *AgentList) Mount() bool {
 			}
 
 			name := ""
+			item := event.Target.Value.Call("closest", "[data-role=\"sidebar-item\"]")
 
-			if event.Target.TagName == "LABEL" || event.Target.TagName == "A" {
-				name = strings.TrimSpace(event.Target.GetTextContent())
+			if item.IsNull() == false && item.IsUndefined() == false {
+				name = item.Get("dataset").Get("id").String()
 			}
 
 			if name != "" {
@@ -150,45 +192,7 @@ func (list *AgentList) Query(query string) interfaces.Component {
 func (list *AgentList) Render() *dom.Element {
 
 	if list.Component.Element != nil {
-
-		names := make([]string, 0)
-
-		for name := range list.Agents {
-			names = append(names, name)
-		}
-
-		sort.Strings(names)
-
-		html := "<nav aria-label=\"agents\"><ul>"
-
-		for _, name := range names {
-
-			state := ""
-
-			if name == list.Active {
-				state = "active"
-			}
-
-			sandbox := ""
-			title := name
-
-			if agent := list.Agents[name]; agent != nil {
-
-				sandbox = agent.Sandbox
-				title = name + " working in " + sandbox
-
-			}
-
-			href := "/agent.html?name=" + url.QueryEscape(name)
-
-			html += fmt.Sprintf("<li data-state=\"%s\" title=\"%s\"><a href=\"%s\"><label>%s</label></a></li>", state, std_html.EscapeString(title), href, std_html.EscapeString(name))
-
-		}
-
-		html += "</ul></nav>"
-
-		list.Component.Element.SetInnerHTML(html)
-
+		list.Component.Element.SetInnerHTML(renderSidebarModel("agents", list.Model))
 	}
 
 	return list.Component.Element

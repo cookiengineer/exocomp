@@ -1,0 +1,115 @@
+/*
+ * Shared sidebar presentation for Agents and Activity. Both renderers emit
+ * the same semantic markup and consume the same roles as the terminal
+ * sidebar styles.
+ */
+
+section[data-name="chat"] {
+	--agent-sidebar-width: 0px;
+	--activity-sidebar-width: 0px;
+}
+
+aside[data-name="agents"],
+aside[data-name="activity"] {
+	display: none;
+	position: absolute;
+	top: 0px;
+	bottom: var(--chat-footer-height, 50px);
+	margin: 0px;
+	padding: 8px 8px;
+	overflow-x: hidden;
+	overflow-y: auto;
+	box-sizing: border-box;
+	color: var(--aside-color);
+	background: var(--aside-background);
+	font-family: var(--font-mono);
+	font-size: 14px;
+	line-height: 20px;
+	text-align: left;
+	scrollbar-color: var(--scrollbar-thumb) var(--aside-background);
+}
+
+section[data-name="chat"][data-agent-visible="true"] aside[data-name="agents"] {
+	display: block;
+	top: 0px;
+	right: auto;
+	left: 0px;
+	width: var(--agent-sidebar-width);
+	height: auto;
+}
+
+section[data-name="chat"][data-activity-visible="true"] aside[data-name="activity"] {
+	display: block;
+	top: 0px;
+	right: 0px;
+	left: auto;
+	width: var(--activity-sidebar-width);
+	height: auto;
+}
+
+aside[data-name="agents"] nav,
+aside[data-name="activity"] nav {
+	display: block;
+	margin: 0px;
+	padding: 0px;
+}
+
+aside [data-role="sidebar-title"] {
+	display: block;
+	margin: 0px 0px 8px 0px;
+	font-weight: bold;
+	color: var(--aside-color);
+}
+
+aside [data-role="sidebar-section"] {
+	display: block;
+	margin: 0px;
+	padding: 0px;
+}
+
+aside [data-role="sidebar-heading"] {
+	display: block;
+	margin: 8px 0px 4px 0px;
+	font-size: inherit;
+	font-weight: bold;
+	color: var(--aside-color);
+}
+
+aside [data-role="sidebar-item"] {
+	display: block;
+	width: 100%;
+	margin: 0px;
+	padding: 0px 4px;
+	border: 0px;
+	background: transparent;
+	color: var(--aside-color);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	white-space: normal;
+}
+
+aside [data-role="sidebar-item"]:hover {
+	background: var(--background-raised-high);
+}
+
+aside [data-role="sidebar-item"][data-selected="true"] {
+	color: var(--accent);
+	font-weight: bold;
+}
+
+aside [data-role="sidebar-item"][data-tone="error"] [data-role="sidebar-title"] {
+	color: var(--feedback-error);
+}
+
+aside [data-role="sidebar-detail"] {
+	display: block;
+	padding-left: 2ch;
+	color: var(--text-muted);
+}
+
+aside [data-role="sidebar-empty"] {
+	margin: 0px;
+	color: var(--text-muted);
+	white-space: normal;
+}

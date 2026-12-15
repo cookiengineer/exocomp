@@ -110,7 +110,11 @@ func (view *Chat) Mount() bool {
 			switch element.TagName {
 
 			case "ASIDE", "AGENT-LIST":
-				content = append(content, app_components.ToAgentList(element))
+				if element.GetAttribute("data-name") == "activity" {
+					content = append(content, app_components.ToActivitySidebar(element))
+				} else {
+					content = append(content, app_components.ToAgentList(element))
+				}
 
 			case "MESSAGE-LIST":
 				content = append(content, app_components.ToMessageList(element))
@@ -163,6 +167,19 @@ func (view *Chat) GetAgentList() *app_components.AgentList {
 			return agent_list
 		}
 
+	}
+
+	return nil
+
+}
+
+// GetActivitySidebar returns the mapped activity sidebar component.
+func (view *Chat) GetActivitySidebar() *app_components.ActivitySidebar {
+
+	for _, component := range view.Content {
+		if sidebar, ok := component.(*app_components.ActivitySidebar); ok == true {
+			return sidebar
+		}
 	}
 
 	return nil
