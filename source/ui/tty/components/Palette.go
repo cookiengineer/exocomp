@@ -1,14 +1,13 @@
 package components
 
 import "exocomp/ui/tty/styles"
-import "exocomp/utils/chat/commands"
+import "exocomp/utils/chat/interaction"
 import utils_tty "exocomp/utils/tty"
-import "fmt"
 import "time"
 
 type Palette struct {
 	Visible  bool
-	Items    []commands.Suggestion
+	Items    []interaction.Item
 	Selected int
 	scroll   int
 }
@@ -16,12 +15,12 @@ type Palette struct {
 func NewPalette() *Palette {
 
 	return &Palette{
-		Items: make([]commands.Suggestion, 0),
+		Items: make([]interaction.Item, 0),
 	}
 
 }
 
-func (palette *Palette) Set(items []commands.Suggestion) {
+func (palette *Palette) Set(items []interaction.Item) {
 
 	palette.Items = items
 	palette.Visible = len(items) > 0
@@ -67,12 +66,12 @@ func (palette *Palette) Move(delta int) {
 
 }
 
-func (palette *Palette) GetSelectedItem() (commands.Suggestion, bool) {
+func (palette *Palette) GetSelectedItem() (interaction.Item, bool) {
 
 	if palette.Selected >= 0 && palette.Selected < len(palette.Items) {
 		return palette.Items[palette.Selected], true
 	} else {
-		return commands.Suggestion{}, false
+		return interaction.Item{}, false
 	}
 
 }
@@ -133,23 +132,8 @@ func (palette *Palette) Render(buffer *utils_tty.Buffer, rect utils_tty.Rect, el
 			style = styles.Selection
 		}
 
-		label := item.Value
-
-		if item.Kind == "parameter" {
-
-			if item.Required == true {
-				label = fmt.Sprintf("%s=*", item.Value)
-			} else {
-				label = fmt.Sprintf("%s=", item.Value)
-			}
-
-		}
-
-		description := item.Description
-
-		if item.Type != "" {
-			description = fmt.Sprintf("[%s] %s", item.Type, description)
-		}
+		label := item.Label()
+		description := item.DescriptionLine()
 
 		width := rect.Width - 2
 		text := utils_tty.PadRight(label, min(max(12, width/3), width))

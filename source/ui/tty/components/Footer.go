@@ -2,14 +2,15 @@ package components
 
 import "exocomp/ui/tty/styles"
 import "exocomp/utils/chat/commands"
+import "exocomp/utils/chat/interaction"
 import utils_tty "exocomp/utils/tty"
-import "strings"
 import "time"
 
 type Footer struct {
 	Catalog     *commands.Catalog
 	Textarea    *Textarea
 	Palette     *Palette
+	Session     *interaction.Session
 	Status      string
 	Role        string
 	Focused     bool
@@ -20,53 +21,42 @@ type Footer struct {
 
 func NewFooter(catalog *commands.Catalog) *Footer {
 
-	return &Footer{
+	footer := &Footer{
 		Catalog:  catalog,
 		Textarea: NewTextarea(),
 		Palette:  NewPalette(),
+		Session:  interaction.NewSession(toolsFromCatalog(catalog)),
 		Role:     "user",
 		Focused:  true,
 	}
+
+	footer.RefreshSuggestions()
+	return footer
 
 }
 
 func (footer *Footer) AcceptSuggestion() {
 
-	item, ok := footer.Palette.GetSelectedItem()
+	edit, ok := footer.Session.Accept()
 
 	if ok == false {
 		return
 	}
 
-	if item.Kind == "tool" {
-
-		footer.Textarea.SetText("/" + item.Value + " ")
-		footer.RefreshSuggestions()
-
-	} else if item.Kind == "parameter" {
-
-		text := footer.Textarea.GetText()
-
-		if strings.HasSuffix(text, " ") == true || text == "" {
-			footer.Textarea.Insert(item.Value + "=")
-		} else {
-			footer.Textarea.Insert(" " + item.Value + "=")
-		}
-
-		footer.RefreshSuggestions()
-
-	} else if item.Kind == "command" {
-
-		footer.Textarea.SetText(item.Value + " ")
-		footer.RefreshSuggestions()
-
+	if edit.Start == 0 && edit.End == len([]rune(footer.Textarea.GetText())) {
+		footer.Textarea.SetText(edit.Text)
+	} else {
+		footer.Textarea.Insert(edit.Text)
 	}
+
+	footer.syncPalette()
 
 }
 
 func (footer *Footer) SetCatalog(catalog *commands.Catalog) {
 
 	footer.Catalog = catalog
+	footer.Session.SetTools(toolsFromCatalog(catalog))
 	footer.RefreshSuggestions()
 
 }
@@ -78,7 +68,8 @@ func (footer *Footer) GetText() string {
 func (footer *Footer) Clear() {
 
 	footer.Textarea.Clear()
-	footer.Palette.Hide()
+	footer.Session.Observe(interaction.Snapshot{Text: "", Cursor: 0})
+	footer.syncPalette()
 
 }
 
@@ -294,11 +285,13 @@ func (footer *Footer) HandleKey(key utils_tty.Key) bool {
 			switch key.Type {
 
 			case utils_tty.KeyArrowUp:
-				footer.Palette.Move(-1)
+				footer.Session.Move(-1)
+				footer.syncPalette()
 				return false
 
 			case utils_tty.KeyArrowDown:
-				footer.Palette.Move(1)
+				footer.Session.Move(1)
+				footer.syncPalette()
 				return false
 
 			case utils_tty.KeyTab:
@@ -306,7 +299,8 @@ func (footer *Footer) HandleKey(key utils_tty.Key) bool {
 				return false
 
 			case utils_tty.KeyEscape:
-				footer.Palette.Hide()
+				footer.Session.Dismiss()
+				footer.syncPalette()
 				return false
 
 			case utils_tty.KeyEnter:
@@ -366,7 +360,8 @@ func (footer *Footer) HandleKey(key utils_tty.Key) bool {
 			footer.Textarea.End()
 
 		case utils_tty.KeyEscape:
-			footer.Palette.Hide()
+			footer.Session.Dismiss()
+			footer.syncPalette()
 
 		case utils_tty.KeyRune:
 
@@ -396,44 +391,19 @@ func (footer *Footer) HandleKey(key utils_tty.Key) bool {
 
 func (footer *Footer) RefreshSuggestions() {
 
-	text := footer.Textarea.GetText()
+	footer.Session.Observe(interaction.Snapshot{
+		Text:   footer.Textarea.GetText(),
+		Cursor: footer.Textarea.GetCursor(),
+	})
+	footer.syncPalette()
 
-	if footer.Catalog == nil || strings.HasPrefix(text, "/") == false {
+}
 
-		footer.Palette.Hide()
-		return
+func (footer *Footer) syncPalette() {
 
-	}
-
-	if strings.ContainsAny(strings.TrimPrefix(text, "/"), " \t\n") == true {
-
-		items := footer.Catalog.Complete(text, 8)
-		footer.Palette.Set(items)
-
-		return
-
-	}
-
-	items := footer.Catalog.Complete(text, 12)
-	result := make([]commands.Suggestion, 0)
-	result = append(result, items...)
-
-	prefix := strings.ToLower(strings.TrimPrefix(text, "/"))
-
-	for _, builtin := range Builtins {
-
-		name := strings.TrimPrefix(builtin.Name, "/")
-
-		if prefix == "" || strings.HasPrefix(strings.ToLower(name), prefix) == true {
-			result = append(result, commands.Suggestion{
-				Kind:        "command",
-				Value:       builtin.Name,
-				Description: builtin.Description,
-			})
-		}
-
-	}
-
-	footer.Palette.Set(result)
+	model := footer.Session.Model()
+	footer.Palette.Set(model.Items)
+	footer.Palette.Visible = model.Visible
+	footer.Palette.Selected = model.Selected
 
 }

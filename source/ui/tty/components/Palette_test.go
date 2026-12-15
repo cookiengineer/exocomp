@@ -1,17 +1,17 @@
 package components
 
 import "exocomp/ui/tty/styles"
-import "exocomp/utils/chat/commands"
+import "exocomp/utils/chat/interaction"
 import utils_tty "exocomp/utils/tty"
 import "fmt"
 import "testing"
 
-func newPaletteTestItems(count int) []commands.Suggestion {
+func newPaletteTestItems(count int) []interaction.Item {
 
-	items := make([]commands.Suggestion, 0)
+	items := make([]interaction.Item, 0)
 
 	for index := 0; index < count; index++ {
-		items = append(items, commands.Suggestion{
+		items = append(items, interaction.Item{
 			Kind:        "tool",
 			Value:       fmt.Sprintf("tool-%d", index),
 			Description: "test suggestion",
