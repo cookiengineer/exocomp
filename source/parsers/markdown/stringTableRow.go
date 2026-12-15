@@ -1,6 +1,6 @@
 package markdown
 
-import utils_tty "exocomp/utils/tty"
+import utils_text "exocomp/utils/text"
 import "strings"
 
 func stringTableRow(row []string, lengths []int, alignment []string) string {
@@ -14,7 +14,7 @@ func stringTableRow(row []string, lengths []int, alignment []string) string {
 		}
 
 		escaped := escapeTableCells(cell)
-		width := utils_tty.StringWidth(escaped)
+		width := utils_text.StringWidth(escaped)
 		padding := max(0, lengths[c]-width)
 		align := "left"
 

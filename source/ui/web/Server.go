@@ -36,7 +36,13 @@ func NewServer(agent *types.Agent, config *types.Config) *Server {
 	session.InstallAgents(agents)
 	session.BindAgents(session.SwitchRole)
 
-	url, _ := net_url.Parse("http://localhost:3000/")
+	port := "3000"
+
+	if configured := os.Getenv("EXOCOMP_WEB_PORT"); configured != "" {
+		port = configured
+	}
+
+	url, _ := net_url.Parse("http://localhost:" + port + "/")
 
 	return &Server{
 		Session: session,

@@ -1,6 +1,6 @@
 package markdown
 
-import utils_tty "exocomp/utils/tty"
+import utils_text "exocomp/utils/text"
 import "strings"
 
 type Table struct {
@@ -61,7 +61,7 @@ func (table *Table) parse(value string) {
 
 			for index, cell := range cells {
 
-				sanitized := utils_tty.SanitizeText(cell)
+				sanitized := utils_text.SanitizeText(cell)
 				sanitized = strings.NewReplacer("\t", " ", "\r", " ", "\n", " ").Replace(sanitized)
 				row[index] = strings.TrimSpace(sanitized)
 
@@ -287,14 +287,14 @@ func (table *Table) String() string {
 		lengths := make([]int, columns)
 
 		for index, cell := range header {
-			lengths[index] = max(1, utils_tty.StringWidth(escapeTableCells(cell)))
+			lengths[index] = max(1, utils_text.StringWidth(escapeTableCells(cell)))
 		}
 
 		for _, row := range rows {
 
 			for index, cell := range row {
 
-				width := utils_tty.StringWidth(escapeTableCells(cell))
+				width := utils_text.StringWidth(escapeTableCells(cell))
 
 				if width > lengths[index] {
 					lengths[index] = width

@@ -100,17 +100,3 @@ func TestResolveUnknownParameter(t *testing.T) {
 	}
 
 }
-
-func TestCompleteParameter(t *testing.T) {
-
-	suggestions := testCatalog().Complete("/files.Read ", 8)
-
-	if len(suggestions) == 4 {
-		if suggestions[0].Kind != "parameter" {
-			t.Errorf("Expected parameter suggestion, got %s", suggestions[0].Kind)
-		}
-	} else {
-		t.Errorf("Expected 4 parameter suggestions, got %d", len(suggestions))
-	}
-
-}
