@@ -2,14 +2,15 @@
 
 package controllers
 
+import "encoding/json"
 import app_components "exocomp-app/components"
 import app_types "exocomp-app/types"
+import "strings"
+import "time"
+
 import "github.com/cookiengineer/gooey/components"
 import "github.com/cookiengineer/gooey/components/app"
 import "github.com/cookiengineer/gooey/components/interfaces"
-import "encoding/json"
-import "strings"
-import "time"
 
 // Requirements is the standalone controller of the Requirements grid view. It
 // mirrors the legacy `_old_frontend/ui/grids/Requirements.mjs`, owns the fetched
@@ -78,13 +79,17 @@ func (requirements *Requirements) Leave() bool {
 	if requirements.Grid != nil && requirements.Grid.Footer != nil {
 
 		if requirements.toggleCollapseListener != nil {
+
 			requirements.Grid.Footer.Component.RemoveEventListener("toggle-collapse", requirements.toggleCollapseListener)
 			requirements.toggleCollapseListener = nil
+
 		}
 
 		if requirements.changeFilterListener != nil {
+
 			requirements.Grid.Footer.Component.RemoveEventListener("change-filter", requirements.changeFilterListener)
 			requirements.changeFilterListener = nil
+
 		}
 
 	}
@@ -142,8 +147,10 @@ func (requirements *Requirements) attach(component *components.Component) {
 	requirements.changeFilterListener = components.ToEventListener(func(event string, attributes map[string]any) {
 
 		if value, ok := attributes["value"].(string); ok == true {
+
 			requirements.Filter = value
 			requirements.Render()
+
 		}
 
 	}, false)
@@ -189,24 +196,26 @@ func (requirements *Requirements) visible() []*app_types.Requirement {
 
 	if query == "" {
 		return requirements.Reports
-	}
+	} else {
 
-	result := make([]*app_types.Requirement, 0)
+		result := make([]*app_types.Requirement, 0)
 
-	for _, report := range requirements.Reports {
+		for _, report := range requirements.Reports {
 
-		if report == nil {
-			continue
+			if report == nil {
+				continue
+			}
+
+			haystack := strings.ToLower(report.PackagePath() + " " + report.File + " " + report.Symbol + " " + report.Declaration + " " + report.Behavior + " " + report.Type)
+
+			if strings.Contains(haystack, query) == true {
+				result = append(result, report)
+			}
+
 		}
 
-		haystack := strings.ToLower(report.PackagePath() + " " + report.File + " " + report.Symbol + " " + report.Declaration + " " + report.Behavior + " " + report.Type)
-
-		if strings.Contains(haystack, query) == true {
-			result = append(result, report)
-		}
+		return result
 
 	}
-
-	return result
 
 }

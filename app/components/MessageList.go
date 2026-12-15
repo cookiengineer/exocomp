@@ -4,11 +4,12 @@ package components
 
 import app_schemas "exocomp-app/schemas"
 import utils_html "exocomp-app/utils/html"
+import "strconv"
+
 import "github.com/cookiengineer/gooey/bindings/dom"
 import "github.com/cookiengineer/gooey/components"
 import "github.com/cookiengineer/gooey/components/interfaces"
 import "github.com/cookiengineer/gooey/components/utils"
-import "strconv"
 
 // MessageList is a layout component that owns the chat `Message` children. It
 // mirrors the old frontend `ui/renderers/ChatRenderer.mjs` message rendering.
@@ -35,23 +36,10 @@ func NewMessageList() MessageList {
 
 }
 
-func ToMessageList(element *dom.Element) *MessageList {
-
-	var self MessageList
-
-	component := components.NewComponent(element)
-
-	self.Component = &component
-	self.Content = make([]interfaces.Component, 0)
-
-	return &self
-
-}
-
-func (list *MessageList) SetMessages(messages []*app_schemas.Message, debug bool) {
+func (list *MessageList) SetMessages(messages []*app_schemas.Message, is_debug bool) {
 
 	list.Messages = messages
-	list.Debug = debug
+	list.Debug = is_debug
 
 	content := make([]interfaces.Component, 0)
 
@@ -63,11 +51,11 @@ func (list *MessageList) SetMessages(messages []*app_schemas.Message, debug bool
 			continue
 		}
 
-		if utils_html.RenderMessage(message, debug) == "" {
+		if utils_html.RenderMessage(message, is_debug) == "" {
 			continue
 		}
 
-		child := NewMessage(message, debug)
+		child := NewMessage(message, is_debug)
 		child.SetKey(strconv.Itoa(m))
 		child.Mount()
 
@@ -90,13 +78,13 @@ func (list *MessageList) Clear() {
 
 }
 
-func (list *MessageList) SetWaiting(waiting bool) {
+func (list *MessageList) SetWaiting(is_waiting bool) {
 
-	if list.Waiting == waiting {
+	if list.Waiting == is_waiting {
 		return
 	}
 
-	list.Waiting = waiting
+	list.Waiting = is_waiting
 	list.Render()
 
 }
@@ -203,77 +191,6 @@ func (list *MessageList) Render() *dom.Element {
 	}
 
 	return list.Component.Element
-
-}
-
-func snapshotOpenDetails(element *dom.Element) map[string]bool {
-
-	result := make(map[string]bool)
-
-	if element == nil {
-		return result
-	}
-
-	for _, article := range element.QuerySelectorAll("article[data-key]") {
-
-		message_key := article.GetAttribute("data-key")
-
-		if message_key == "" {
-			continue
-		}
-
-		counts := make(map[string]int)
-
-		for _, detail := range article.QuerySelectorAll("details.message-collapse") {
-
-			class_name := detail.GetAttribute("class")
-			index := counts[class_name]
-			counts[class_name] = index + 1
-
-			if detail.HasAttribute("open") == true {
-				key := message_key + ":" + class_name + ":" + strconv.Itoa(index)
-				result[key] = true
-			}
-
-		}
-
-	}
-
-	return result
-
-}
-
-func restoreOpenDetails(element *dom.Element, open map[string]bool) {
-
-	if element == nil || len(open) == 0 {
-		return
-	}
-
-	for _, article := range element.QuerySelectorAll("article[data-key]") {
-
-		message_key := article.GetAttribute("data-key")
-
-		if message_key == "" {
-			continue
-		}
-
-		counts := make(map[string]int)
-
-		for _, detail := range article.QuerySelectorAll("details.message-collapse") {
-
-			class_name := detail.GetAttribute("class")
-			index := counts[class_name]
-			counts[class_name] = index + 1
-
-			key := message_key + ":" + class_name + ":" + strconv.Itoa(index)
-
-			if open[key] == true {
-				detail.SetAttribute("open", "")
-			}
-
-		}
-
-	}
 
 }
 

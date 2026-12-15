@@ -1,5 +1,6 @@
 package fmt
 
+import utils_text "exocomp/utils/text"
 import "strings"
 
 var sanitizeReplacer = strings.NewReplacer(
@@ -11,5 +12,5 @@ var sanitizeReplacer = strings.NewReplacer(
 )
 
 func SanitizeContent(raw string) string {
-	return sanitizeReplacer.Replace(raw)
+	return sanitizeReplacer.Replace(utils_text.SanitizeText(raw))
 }

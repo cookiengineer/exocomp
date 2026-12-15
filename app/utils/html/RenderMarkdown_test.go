@@ -98,3 +98,65 @@ func TestRenderMarkdownLineBreak(t *testing.T) {
 	}
 
 }
+
+func TestRenderMarkdownTable(t *testing.T) {
+
+	result := RenderMarkdown("| Status | Value |\n|:---|:---:|\n| ✅ fixed | 12 |\n| 🔴 critical | 7 |")
+
+	if strings.Contains(result, "<table>") == false || strings.Contains(result, "<thead>") == false || strings.Contains(result, "<tbody>") == false {
+		t.Errorf("Expected semantic table markup, got %q", result)
+	}
+
+	if strings.Contains(result, "<th class=\"align-left\">Status</th>") == false {
+		t.Errorf("Expected aligned header cell, got %q", result)
+	}
+
+	if strings.Contains(result, "<th class=\"align-center\">Value</th>") == false {
+		t.Errorf("Expected centered header cell, got %q", result)
+	}
+
+	if strings.Contains(result, "✅ fixed") == false || strings.Contains(result, "🔴 critical") == false {
+		t.Errorf("Expected status emoji to survive, got %q", result)
+	}
+
+	if strings.Contains(result, "â") == true {
+		t.Errorf("Expected no mojibake, got %q", result)
+	}
+
+}
+
+func TestRenderMarkdownTableEscapesAndSanitizesCells(t *testing.T) {
+
+	result := RenderMarkdown("| A | B |\n|---|---|\n| <script>x</script> | \x1b[31mred\x1b[0m\u202e |")
+
+	if strings.Contains(result, "<script>") == true {
+		t.Errorf("Expected cell HTML to be escaped, got %q", result)
+	}
+
+	if strings.Contains(result, "&lt;script&gt;x&lt;/script&gt;") == false {
+		t.Errorf("Expected escaped cell content, got %q", result)
+	}
+
+	if strings.Contains(result, "\x1b") == true || strings.Contains(result, "\u202e") == true {
+		t.Errorf("Expected controls to be stripped, got %q", result)
+	}
+
+	if strings.Contains(result, ">red<") == false {
+		t.Errorf("Expected printable text after control removal, got %q", result)
+	}
+
+}
+
+func TestRenderMarkdownSanitizesInlineContent(t *testing.T) {
+
+	result := RenderMarkdown("danger \x1b[31mred\x1b[0m\u202e text")
+
+	if strings.Contains(result, "\x1b") == true || strings.Contains(result, "[31m") == true || strings.Contains(result, "\u202e") == true {
+		t.Errorf("Expected controls to be stripped, got %q", result)
+	}
+
+	if strings.Contains(result, "danger") == false || strings.Contains(result, "red") == false {
+		t.Errorf("Expected printable text to remain, got %q", result)
+	}
+
+}

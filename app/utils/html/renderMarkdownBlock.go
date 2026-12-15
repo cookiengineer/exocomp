@@ -44,7 +44,7 @@ func renderMarkdownBlock(element *parser_markdown.Element) string {
 
 	case "table":
 
-		return "<pre>" + std_html.EscapeString(element.Text) + "</pre>"
+		return renderMarkdownTable(element)
 
 	default:
 

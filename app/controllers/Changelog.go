@@ -2,14 +2,15 @@
 
 package controllers
 
+import "encoding/json"
 import app_components "exocomp-app/components"
 import app_types "exocomp-app/types"
+import "strings"
+import "time"
+
 import "github.com/cookiengineer/gooey/components"
 import "github.com/cookiengineer/gooey/components/app"
 import "github.com/cookiengineer/gooey/components/interfaces"
-import "encoding/json"
-import "strings"
-import "time"
 
 // Changelog is the standalone controller of the Changelog grid view. It mirrors
 // the legacy `_old_frontend/ui/grids/Changelog.mjs`, flattens the nested
@@ -78,13 +79,17 @@ func (changelog *Changelog) Leave() bool {
 	if changelog.Grid != nil && changelog.Grid.Footer != nil {
 
 		if changelog.toggleCollapseListener != nil {
+
 			changelog.Grid.Footer.Component.RemoveEventListener("toggle-collapse", changelog.toggleCollapseListener)
 			changelog.toggleCollapseListener = nil
+
 		}
 
 		if changelog.changeFilterListener != nil {
+
 			changelog.Grid.Footer.Component.RemoveEventListener("change-filter", changelog.changeFilterListener)
 			changelog.changeFilterListener = nil
+
 		}
 
 	}
@@ -142,8 +147,10 @@ func (changelog *Changelog) attach(component *components.Component) {
 	changelog.changeFilterListener = components.ToEventListener(func(event string, attributes map[string]any) {
 
 		if value, ok := attributes["value"].(string); ok == true {
+
 			changelog.Filter = value
 			changelog.Render()
+
 		}
 
 	}, false)
@@ -193,24 +200,26 @@ func (changelog *Changelog) visible() []*app_types.ChangelogEntry {
 
 	if query == "" {
 		return changelog.Reports
-	}
+	} else {
 
-	result := make([]*app_types.ChangelogEntry, 0)
+		result := make([]*app_types.ChangelogEntry, 0)
 
-	for _, report := range changelog.Reports {
+		for _, report := range changelog.Reports {
 
-		if report == nil {
-			continue
+			if report == nil {
+				continue
+			}
+
+			haystack := strings.ToLower(report.PackagePath() + " " + report.Type + " " + report.File + " " + report.Symbol + " " + report.Description)
+
+			if strings.Contains(haystack, query) == true {
+				result = append(result, report)
+			}
+
 		}
 
-		haystack := strings.ToLower(report.PackagePath() + " " + report.Type + " " + report.File + " " + report.Symbol + " " + report.Description)
-
-		if strings.Contains(haystack, query) == true {
-			result = append(result, report)
-		}
+		return result
 
 	}
-
-	return result
 
 }

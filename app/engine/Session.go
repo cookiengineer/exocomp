@@ -2,11 +2,12 @@
 
 package engine
 
+import "encoding/json"
 import app_schemas "exocomp-app/schemas"
 import app_types "exocomp-app/types"
-import "github.com/cookiengineer/gooey/components/app"
-import "encoding/json"
 import "strings"
+
+import "github.com/cookiengineer/gooey/components/app"
 
 type Session struct {
 	Agent   string
@@ -40,62 +41,68 @@ func (session *Session) CallTool(name string, method string, args map[string]any
 
 	if session.Waiting == true {
 		return false
-	}
+	} else {
 
-	session.Waiting = true
+		session.Waiting = true
 
-	arguments, err0 := json.Marshal(args)
+		arguments, err0 := json.Marshal(args)
 
-	if err0 != nil {
+		if err0 != nil {
+
+			session.Waiting = false
+			return false
+
+		}
+
+		full_name := name
+
+		if strings.Contains(full_name, ".") == false {
+			full_name = name + "." + method
+		}
+
+		payload, err1 := json.Marshal(app_schemas.ToolCall{
+			Type: "function",
+			Function: app_schemas.ToolCallFunction{
+				Name:         full_name,
+				ArgumentsRaw: arguments,
+			},
+		})
+
+		if err1 != nil {
+
+			session.Waiting = false
+			return false
+
+		}
+
+		response, err2 := session.Client.Create("/api/session/calltool", payload)
+
 		session.Waiting = false
-		return false
+
+		if err2 != nil || response == nil {
+			return false
+		} else {
+			return response.OK
+		}
+
 	}
-
-	full_name := name
-
-	if strings.Contains(full_name, ".") == false {
-		full_name = name + "." + method
-	}
-
-	payload, err1 := json.Marshal(app_schemas.ToolCall{
-		Type: "function",
-		Function: app_schemas.ToolCallFunction{
-			Name:         full_name,
-			ArgumentsRaw: arguments,
-		},
-	})
-
-	if err1 != nil {
-		session.Waiting = false
-		return false
-	}
-
-	response, err2 := session.Client.Create("/api/session/calltool", payload)
-
-	session.Waiting = false
-
-	if err2 != nil || response == nil {
-		return false
-	}
-
-	return response.OK
-
 }
 
 func (session *Session) GetAgent(name string) *app_types.Agent {
 
 	if name == "" {
 		return session.Agents[session.Agent]
+	} else {
+
+		agent, ok := session.Agents[name]
+
+		if ok == true {
+			return agent
+		} else {
+			return nil
+		}
+
 	}
-
-	agent, ok := session.Agents[name]
-
-	if ok == true {
-		return agent
-	}
-
-	return nil
-
 }
 
 func (session *Session) GetAgents() map[string]*app_types.Agent {
@@ -154,16 +161,17 @@ func (session *Session) ReceiveAgent(agent *app_types.Agent) bool {
 
 	if agent == nil {
 		return false
+	} else {
+
+		session.Agents[agent.Name] = agent
+
+		if session.Agent == "" && agent.Name == session.Config.Name {
+			session.Agent = agent.Name
+		}
+
+		return true
+
 	}
-
-	session.Agents[agent.Name] = agent
-
-	if session.Agent == "" && agent.Name == session.Config.Name {
-		session.Agent = agent.Name
-	}
-
-	return true
-
 }
 
 // SendChatRequest mirrors `Session.prototype.SendChatRequest` and blocks until
@@ -172,44 +180,50 @@ func (session *Session) SendChatRequest(message *app_schemas.Message) bool {
 
 	if session.Waiting == true {
 		return false
-	}
+	} else {
 
-	session.Waiting = true
+		session.Waiting = true
 
-	payload, err0 := json.Marshal(message)
+		payload, err0 := json.Marshal(message)
 
-	if err0 != nil {
+		if err0 != nil {
+
+			session.Waiting = false
+			return false
+
+		}
+
+		response, err1 := session.Client.Create("/api/session/sendchatrequest", payload)
+
 		session.Waiting = false
-		return false
+
+		if err1 != nil || response == nil {
+			return false
+		} else {
+			return response.OK
+		}
+
 	}
-
-	response, err1 := session.Client.Create("/api/session/sendchatrequest", payload)
-
-	session.Waiting = false
-
-	if err1 != nil || response == nil {
-		return false
-	}
-
-	return response.OK
-
 }
 
 func (session *Session) SetAgent(agent string) bool {
 
 	if agent == "" {
 		return false
+	} else {
+
+		session.Agent = agent
+
+		return true
+
 	}
-
-	session.Agent = agent
-
-	return true
-
 }
 
 func (session *Session) Update() {
+
 	session.UpdateConfig()
 	session.UpdateAgents()
+
 }
 
 // UpdateConfig refreshes the public session configuration. It mutates the
@@ -220,11 +234,13 @@ func (session *Session) UpdateConfig() bool {
 
 	if err != nil || response == nil {
 		return false
+	} else {
+
+		err = json.Unmarshal(response.Body, session.Config)
+
+		return err == nil
+
 	}
-
-	err = json.Unmarshal(response.Body, session.Config)
-
-	return err == nil
 
 }
 
@@ -310,16 +326,18 @@ func (session *Session) UpdateQuestions() []*app_types.Question {
 
 	if err0 != nil || response == nil {
 		return []*app_types.Question{}
+	} else {
+
+		result := make([]*app_types.Question, 0)
+		err1 := json.Unmarshal(response.Body, &result)
+
+		if err1 == nil {
+			return result
+		} else {
+			return []*app_types.Question{}
+		}
+
 	}
-
-	result := make([]*app_types.Question, 0)
-	err1 := json.Unmarshal(response.Body, &result)
-
-	if err1 == nil {
-		return result
-	}
-
-	return []*app_types.Question{}
 
 }
 
@@ -330,23 +348,26 @@ func (session *Session) AnswerQuestion(id string, answer string) bool {
 
 	if id == "" {
 		return false
+	} else {
+
+		payload, err0 := json.Marshal(map[string]string{
+			"id":     id,
+			"answer": answer,
+		})
+
+		if err0 == nil {
+
+			response, err1 := session.Client.Create("/api/session/answer", payload)
+
+			if err1 != nil || response == nil {
+				return false
+			} else {
+				return response.OK
+			}
+
+		} else {
+			return false
+		}
+
 	}
-
-	payload, err0 := json.Marshal(map[string]string{
-		"id":     id,
-		"answer": answer,
-	})
-
-	if err0 != nil {
-		return false
-	}
-
-	response, err1 := session.Client.Create("/api/session/answer", payload)
-
-	if err1 != nil || response == nil {
-		return false
-	}
-
-	return response.OK
-
 }

@@ -7,24 +7,28 @@ func RenderDocument(document *parser_markdown.Document) string {
 
 	if document == nil {
 		return ""
-	}
+	} else {
 
-	builder := strings.Builder{}
+		builder := strings.Builder{}
 
-	for _, element := range document.Body {
+		for _, element := range document.Body {
 
-		if element == nil || element.Type == "#text" {
-			continue
+			if element == nil || element.Type == "#text" {
+				continue
+			} else {
+
+				rendered := renderMarkdownBlock(element)
+
+				if strings.TrimSpace(rendered) != "" {
+					builder.WriteString(rendered)
+				}
+
+			}
+
 		}
 
-		rendered := renderMarkdownBlock(element)
-
-		if strings.TrimSpace(rendered) != "" {
-			builder.WriteString(rendered)
-		}
+		return builder.String()
 
 	}
-
-	return builder.String()
 
 }

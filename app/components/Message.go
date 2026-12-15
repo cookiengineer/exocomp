@@ -5,12 +5,11 @@ package components
 
 import "exocomp-app/schemas"
 import utils_html "exocomp-app/utils/html"
+
 import "github.com/cookiengineer/gooey/bindings/dom"
 import "github.com/cookiengineer/gooey/components"
 import "github.com/cookiengineer/gooey/components/interfaces"
 import "github.com/cookiengineer/gooey/components/utils"
-import "hash/fnv"
-import "strconv"
 
 // Message is a leaf component that renders a single chat message as `<article data-role="...">`.
 type Message struct {
@@ -21,7 +20,7 @@ type Message struct {
 	Component *components.Component `json:"component"`
 }
 
-func NewMessage(message *schemas.Message, debug bool) *Message {
+func NewMessage(message *schemas.Message, is_debug bool) *Message {
 
 	element := dom.GetDocument().CreateElement("article")
 	component := components.NewComponent(element)
@@ -30,35 +29,21 @@ func NewMessage(message *schemas.Message, debug bool) *Message {
 		Component: &component,
 	}
 
-	self.SetMessage(message, debug)
+	self.SetMessage(message, is_debug)
 
 	return &self
 
 }
 
-func ToMessage(element *dom.Element) *Message {
-
-	var self Message
-
-	component := components.NewComponent(element)
-
-	self.Component = &component
-	self.Role = element.GetAttribute("data-role")
-	self.Key = element.GetAttribute("data-key")
-
-	return &self
-
-}
-
-func (message *Message) SetMessage(value *schemas.Message, debug bool) {
+func (message *Message) SetMessage(value *schemas.Message, is_debug bool) {
 
 	if value == nil {
 		return
 	}
 
 	message.Role = value.Role
-	message.Debug = debug
-	message.Content = utils_html.RenderMessage(value, debug)
+	message.Debug = is_debug
+	message.Content = utils_html.RenderMessage(value, is_debug)
 
 }
 
@@ -128,15 +113,6 @@ func (message *Message) Render() *dom.Element {
 	}
 
 	return message.Component.Element
-
-}
-
-func messageContentMarker(content string) string {
-
-	hasher := fnv.New32a()
-	hasher.Write([]byte(content))
-
-	return strconv.FormatUint(uint64(hasher.Sum32()), 16)
 
 }
 

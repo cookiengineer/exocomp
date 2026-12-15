@@ -2,12 +2,13 @@
 
 package components
 
+import std_html "html"
+import "strings"
+
 import "github.com/cookiengineer/gooey/bindings/dom"
 import "github.com/cookiengineer/gooey/components"
 import "github.com/cookiengineer/gooey/components/interfaces"
 import "github.com/cookiengineer/gooey/components/utils"
-import std_html "html"
-import "strings"
 
 // ChangelogFooter is the bottom bar of the Changelog view. It owns the search
 // field and the collapse toggle and emits `toggle-collapse` / `change-filter`
@@ -36,9 +37,9 @@ func NewChangelogFooter(placeholder string) *ChangelogFooter {
 
 }
 
-func (footer *ChangelogFooter) SetCollapsed(collapsed bool) {
+func (footer *ChangelogFooter) SetCollapsed(is_collapsed bool) {
 
-	footer.Collapsed = collapsed
+	footer.Collapsed = is_collapsed
 
 	footer.renderButton()
 
@@ -128,11 +129,15 @@ func (footer *ChangelogFooter) renderButton() {
 	}
 
 	if footer.Collapsed == true {
+
 		footer.button.SetAttribute("data-state", "collapsed")
 		footer.button.SetTextContent("Expand Packages")
+
 	} else {
+
 		footer.button.SetAttribute("data-state", "nested")
 		footer.button.SetTextContent("Collapse Packages")
+
 	}
 
 }
@@ -141,16 +146,17 @@ func (footer *ChangelogFooter) Mount() bool {
 
 	if footer.Component == nil || footer.Component.Element == nil {
 		return false
+	} else {
+
+		footer.Component.InitEvent("toggle-collapse")
+		footer.Component.InitEvent("change-filter")
+
+		footer.ensure()
+		footer.renderButton()
+
+		return true
+
 	}
-
-	footer.Component.InitEvent("toggle-collapse")
-	footer.Component.InitEvent("change-filter")
-
-	footer.ensure()
-	footer.renderButton()
-
-	return true
-
 }
 
 func (footer *ChangelogFooter) Query(query string) interfaces.Component {
@@ -177,13 +183,14 @@ func (footer *ChangelogFooter) Render() *dom.Element {
 
 	if footer.Component == nil || footer.Component.Element == nil {
 		return nil
+	} else {
+
+		footer.ensure()
+		footer.renderButton()
+
+		return footer.Component.Element
+
 	}
-
-	footer.ensure()
-	footer.renderButton()
-
-	return footer.Component.Element
-
 }
 
 func (footer *ChangelogFooter) String() string {
@@ -205,13 +212,17 @@ func (footer *ChangelogFooter) Unmount() bool {
 	if footer.Component != nil && footer.Component.Element != nil {
 
 		if footer.on_click != nil {
+
 			footer.Component.Element.RemoveEventListener(dom.EventType("click"), footer.on_click)
 			footer.on_click = nil
+
 		}
 
 		if footer.on_input != nil {
+
 			footer.Component.Element.RemoveEventListener(dom.EventType("input"), footer.on_input)
 			footer.on_input = nil
+
 		}
 
 	}

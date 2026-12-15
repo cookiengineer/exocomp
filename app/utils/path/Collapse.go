@@ -16,8 +16,10 @@ func Collapse(package_path string) string {
 
 	if len(segments) > 0 {
 		return segments[0]
-	}
+	} else {
 
-	return ""
+		return ""
+
+	}
 
 }

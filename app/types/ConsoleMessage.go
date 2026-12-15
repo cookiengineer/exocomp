@@ -17,7 +17,7 @@ func (message *ConsoleMessage) Lines() []string {
 
 	result := make([]string, 0)
 
-	if strings.Contains(message.Value, "\n") {
+	if strings.Contains(message.Value, "\n") == true {
 
 		tmp := strings.Split(message.Value, "\n")
 
@@ -25,9 +25,9 @@ func (message *ConsoleMessage) Lines() []string {
 
 			separator := ""
 
-			if strings.HasPrefix(line, ">") {
+			if strings.HasPrefix(line, ">") == true {
 				separator = "-"
-			} else if strings.HasPrefix(line, "-") {
+			} else if strings.HasPrefix(line, "-") == true {
 				separator = "-"
 			} else {
 				separator = " "
@@ -45,9 +45,9 @@ func (message *ConsoleMessage) Lines() []string {
 
 			separator := ""
 
-			if strings.HasPrefix(line, ">") {
+			if strings.HasPrefix(line, ">") == true {
 				separator = "-"
-			} else if strings.HasPrefix(line, "-") {
+			} else if strings.HasPrefix(line, "-") == true {
 				separator = "-"
 			} else {
 				separator = " "

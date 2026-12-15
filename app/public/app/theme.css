@@ -10,6 +10,22 @@
  * the shared palette below so both UIs change from the same values.
  */
 
+@font-face {
+	font-family: "noto-sans-mono";
+	src: url("./webfonts/noto-sans-mono-regular.woff2") format("woff2");
+	font-weight: normal;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "noto-sans-mono";
+	src: url("./webfonts/noto-sans-mono-bold.woff2") format("woff2");
+	font-weight: bold;
+	font-style: normal;
+	font-display: swap;
+}
+
 html {
 	color-scheme: dark;
 }

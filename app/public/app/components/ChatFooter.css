@@ -31,3 +31,45 @@ message-list {
 aside[data-name="agents"] {
 	bottom: var(--chat-footer-height, 50px);
 }
+
+
+chat-footer > [data-name="footer-bar"] {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	column-gap: 16px;
+	padding: 0px 16px 8px 16px;
+	font-family: "vera-mono";
+	font-size: 13px;
+	line-height: 18px;
+	color: var(--main-color-muted, #9a9a9a);
+	user-select: none;
+}
+
+chat-footer [data-name="status"] {
+	min-width: 0px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+chat-footer [data-name="hints"] {
+	display: flex;
+	flex: 0 0 auto;
+	column-gap: 12px;
+	white-space: nowrap;
+}
+
+chat-footer [data-name="hints"] span {
+	white-space: nowrap;
+}
+
+chat-footer [data-name="hints"] kbd {
+	margin-right: 4px;
+	font: inherit;
+	color: var(--main-color, #eeeeee);
+}
+
+chat-footer[data-busy="true"] [data-name="hints"] {
+	opacity: 0.7;
+}

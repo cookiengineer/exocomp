@@ -18,10 +18,11 @@ func (console *Console) GetMessages(from int) []ConsoleMessage {
 
 	if from < 0 || from >= len(console.Messages) {
 		return make([]ConsoleMessage, 0)
+	} else {
+
+		return console.Messages[from:]
+
 	}
-
-	return console.Messages[from:]
-
 }
 
 func (console *Console) Length() int {

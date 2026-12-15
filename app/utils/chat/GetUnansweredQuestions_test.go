@@ -1,8 +1,8 @@
 package chat
 
-import app_types "exocomp-app/types"
-import "exocomp-app/schemas"
 import "encoding/json"
+import "exocomp-app/schemas"
+import app_types "exocomp-app/types"
 import "testing"
 
 func newAssistantQuestion(id string, name string, arguments string) *schemas.Message {

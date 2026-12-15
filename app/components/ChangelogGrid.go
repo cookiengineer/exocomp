@@ -5,14 +5,15 @@ package components
 import app_types "exocomp-app/types"
 import utils_fmt "exocomp-app/utils/fmt"
 import utils_path "exocomp-app/utils/path"
-import "github.com/cookiengineer/gooey/bindings/dom"
-import "github.com/cookiengineer/gooey/components"
-import "github.com/cookiengineer/gooey/components/interfaces"
-import "github.com/cookiengineer/gooey/components/utils"
 import std_html "html"
 import "sort"
 import "strings"
 import "time"
+
+import "github.com/cookiengineer/gooey/bindings/dom"
+import "github.com/cookiengineer/gooey/components"
+import "github.com/cookiengineer/gooey/components/interfaces"
+import "github.com/cookiengineer/gooey/components/utils"
 
 // ChangelogGrid renders the Changelog view. It owns
 // `[]*app_types.ChangelogEntry`, groups them into package tiles and renders
@@ -39,21 +40,10 @@ func NewChangelogGrid() *ChangelogGrid {
 
 }
 
-func ToChangelogGrid(element *dom.Element) *ChangelogGrid {
-
-	component := components.NewComponent(element)
-
-	return &ChangelogGrid{
-		Component: &component,
-		entries:   make([]*app_types.ChangelogEntry, 0),
-	}
-
-}
-
-func (grid *ChangelogGrid) SetChangelog(entries []*app_types.ChangelogEntry, collapsed bool) {
+func (grid *ChangelogGrid) SetChangelog(entries []*app_types.ChangelogEntry, is_collapsed bool) {
 
 	grid.entries = entries
-	grid.Collapsed = collapsed
+	grid.Collapsed = is_collapsed
 
 	grid.Render()
 
@@ -121,102 +111,108 @@ func (grid *ChangelogGrid) Mount() bool {
 
 	if grid.Component == nil || grid.Component.Element == nil {
 		return false
+	} else {
+
+		grid.ensure()
+		grid.Render()
+
+		return true
+
 	}
-
-	grid.ensure()
-	grid.Render()
-
-	return true
-
 }
 
 func (grid *ChangelogGrid) Render() *dom.Element {
 
 	if grid.Component == nil || grid.Component.Element == nil {
 		return nil
-	}
+	} else {
 
-	grid.ensure()
+		grid.ensure()
 
-	if grid.packages != nil {
+		if grid.packages != nil {
 
-		grouped := make(map[string][]*app_types.ChangelogEntry)
-		package_paths := make([]string, 0)
+			grouped := make(map[string][]*app_types.ChangelogEntry)
+			package_paths := make([]string, 0)
 
-		for _, entry := range grid.entries {
+			for _, entry := range grid.entries {
 
-			if entry == nil {
-				continue
+				if entry == nil {
+					continue
+				}
+
+				package_path := entry.PackagePath()
+
+				if grid.Collapsed == true {
+					package_path = utils_path.Collapse(package_path)
+				}
+
+				if _, ok := grouped[package_path]; ok == false {
+
+					grouped[package_path] = make([]*app_types.ChangelogEntry, 0)
+					package_paths = append(package_paths, package_path)
+
+				}
+
+				grouped[package_path] = append(grouped[package_path], entry)
+
 			}
 
-			package_path := entry.PackagePath()
+			sort.Strings(package_paths)
 
-			if grid.Collapsed == true {
-				package_path = utils_path.Collapse(package_path)
+			html := ""
+
+			for _, package_path := range package_paths {
+
+				label := package_path
+
+				if label == "" {
+					label = "."
+				}
+
+				html += "<article class=\"package\" data-package=\"" + std_html.EscapeString(package_path) + "\">"
+				html += "<h3>" + std_html.EscapeString(label) + "</h3>"
+				html += "<ul>"
+
+				for _, entry := range grouped[package_path] {
+
+					date_text := ""
+					datetime := ""
+
+					if entry.Date.IsZero() == false {
+
+						date_text = entry.Date.Format("2006-01-02")
+						datetime = entry.Date.Format(time.RFC3339)
+
+					}
+
+					marker := ""
+
+					if entry.Type != "" {
+						marker = "[" + entry.Type + "] "
+					}
+
+					label := marker + strings.TrimPrefix(entry.File, "./") + "#" + entry.Symbol + ": " + entry.Description
+
+					html += "<li><time datetime=\"" + utils_fmt.SanitizeContent(datetime) + "\">" + utils_fmt.SanitizeContent(date_text) + "</time><span>" + utils_fmt.SanitizeContent(label) + "</span></li>"
+
+				}
+
+				html += "</ul>"
+				html += "</article>"
+
 			}
 
-			if _, ok := grouped[package_path]; ok == false {
-				grouped[package_path] = make([]*app_types.ChangelogEntry, 0)
-				package_paths = append(package_paths, package_path)
-			}
-
-			grouped[package_path] = append(grouped[package_path], entry)
+			grid.packages.SetInnerHTML(html)
 
 		}
 
-		sort.Strings(package_paths)
-
-		html := ""
-
-		for _, package_path := range package_paths {
-
-			label := package_path
-
-			if label == "" {
-				label = "."
-			}
-
-			html += "<article class=\"package\" data-package=\"" + std_html.EscapeString(package_path) + "\">"
-			html += "<h3>" + std_html.EscapeString(label) + "</h3>"
-			html += "<ul>"
-
-			for _, entry := range grouped[package_path] {
-
-				date_text := ""
-				datetime := ""
-
-				if entry.Date.IsZero() == false {
-					date_text = entry.Date.Format("2006-01-02")
-					datetime = entry.Date.Format(time.RFC3339)
-				}
-
-				marker := ""
-
-				if entry.Type != "" {
-					marker = "[" + entry.Type + "] "
-				}
-
-				label := marker + strings.TrimPrefix(entry.File, "./") + "#" + entry.Symbol + ": " + entry.Description
-
-				html += "<li><time datetime=\"" + utils_fmt.SanitizeContent(datetime) + "\">" + utils_fmt.SanitizeContent(date_text) + "</time><span>" + utils_fmt.SanitizeContent(label) + "</span></li>"
-
-			}
-
-			html += "</ul>"
-			html += "</article>"
-
+		if grid.Footer != nil {
+			grid.Footer.SetCollapsed(grid.Collapsed)
 		}
 
-		grid.packages.SetInnerHTML(html)
+		return grid.Component.Element
 
 	}
-
-	if grid.Footer != nil {
-		grid.Footer.SetCollapsed(grid.Collapsed)
-	}
-
-	return grid.Component.Element
-
 }
 
 func (grid *ChangelogGrid) Query(query string) interfaces.Component {
@@ -243,12 +239,13 @@ func (grid *ChangelogGrid) String() string {
 
 	if grid.Component == nil || grid.Component.Element == nil {
 		return ""
+	} else {
+
+		tag := strings.ToLower(grid.Component.Element.TagName)
+
+		return "<" + tag + ">" + grid.Component.Element.InnerHTML + "</" + tag + ">"
+
 	}
-
-	tag := strings.ToLower(grid.Component.Element.TagName)
-
-	return "<" + tag + ">" + grid.Component.Element.InnerHTML + "</" + tag + ">"
-
 }
 
 func (grid *ChangelogGrid) Unmount() bool {

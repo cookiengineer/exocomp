@@ -2,20 +2,21 @@
 
 package components
 
-import "github.com/cookiengineer/gooey/bindings/dom"
-import "github.com/cookiengineer/gooey/components"
-import "github.com/cookiengineer/gooey/components/interfaces"
-import "github.com/cookiengineer/gooey/components/utils"
+import "exocomp/utils/chat/interaction"
 import "fmt"
 import std_html "html"
 import "strconv"
 import "strings"
 import "syscall/js"
 
-// ChatPrompt is the custom prompt component of the Chat view. It owns the
-// `<textarea data-name="prompt">` and the `<label data-name="usage">` and
-// translates the prompt keystrokes into `action` events, so that the Chat
-// controller only has to react to `change`, `run-tool` and `send`.
+import "github.com/cookiengineer/gooey/bindings/dom"
+import "github.com/cookiengineer/gooey/components"
+import "github.com/cookiengineer/gooey/components/interfaces"
+import "github.com/cookiengineer/gooey/components/utils"
+
+// ChatPrompt is the native Web editor of the Chat view. It keeps browser
+// editing native and exchanges snapshots and edits with the shared interaction
+// session owned by the Chat controller.
 type ChatPrompt struct {
 	Component *components.Component  `json:"component"`
 	Content   []interfaces.Component `json:"content"`
@@ -24,11 +25,18 @@ type ChatPrompt struct {
 	Command   bool                   `json:"command"`
 	Disabled  bool                   `json:"disabled"`
 
-	label    *dom.Element `json:"-"`
-	textarea *dom.Element `json:"-"`
+	label              *dom.Element `json:"-"`
+	textarea           *dom.Element `json:"-"`
+	completion_visible bool         `json:"-"`
+	composing          bool         `json:"-"`
+	internal_edit      bool         `json:"-"`
 
-	on_keyup *dom.EventListener `json:"-"`
-	on_input *dom.EventListener `json:"-"`
+	on_keydown         *dom.EventListener `json:"-"`
+	on_keyup           *dom.EventListener `json:"-"`
+	on_input           *dom.EventListener `json:"-"`
+	on_click           *dom.EventListener `json:"-"`
+	on_composition     *dom.EventListener `json:"-"`
+	on_composition_end *dom.EventListener `json:"-"`
 }
 
 func NewChatPrompt() ChatPrompt {
@@ -36,25 +44,10 @@ func NewChatPrompt() ChatPrompt {
 	element := dom.GetDocument().CreateElement("chat-prompt")
 	component := components.NewComponent(element)
 
-	self := ChatPrompt{
+	return ChatPrompt{
 		Component: &component,
 		Content:   make([]interfaces.Component, 0),
 	}
-
-	return self
-
-}
-
-func ToChatPrompt(element *dom.Element) *ChatPrompt {
-
-	var self ChatPrompt
-
-	component := components.NewComponent(element)
-
-	self.Component = &component
-	self.Content = make([]interfaces.Component, 0)
-
-	return &self
 
 }
 
@@ -100,128 +93,163 @@ func (prompt *ChatPrompt) SetScheduler(scheduler interfaces.Scheduler) {
 
 func (prompt *ChatPrompt) Mount() bool {
 
-	if prompt.Component == nil || prompt.Component.Element == nil {
+	if prompt.Component != nil && prompt.Component.Element != nil {
+
+		prompt.Component.InitEvent("action")
+
+		elements := prompt.Component.Element.Children()
+		content := make([]interfaces.Component, 0)
+
+		for _, element := range elements {
+
+			switch element.TagName {
+
+			case "LABEL":
+				prompt.label = element
+
+			case "TEXTAREA":
+				prompt.textarea = element
+
+			}
+
+			tmp := components.NewComponent(element)
+			content = append(content, &tmp)
+
+		}
+
+		prompt.Content = content
+
+		for _, child := range prompt.Content {
+			child.Mount()
+		}
+
+		if prompt.textarea != nil {
+
+			prompt.Disabled = prompt.textarea.HasAttribute("disabled")
+
+			if value := prompt.textarea.Value.Get("value"); value.IsNull() == false && value.IsUndefined() == false {
+				prompt.Value = value.String()
+			}
+
+			prompt.on_keydown = dom.ToEventListener(func(event *dom.Event) {
+				prompt.HandleKeydown(event)
+			})
+			prompt.textarea.AddEventListener("keydown", prompt.on_keydown)
+
+			prompt.on_keyup = dom.ToEventListener(func(event *dom.Event) {
+				prompt.Sync()
+			})
+			prompt.textarea.AddEventListener("keyup", prompt.on_keyup)
+
+			prompt.on_input = dom.ToEventListener(func(event *dom.Event) {
+
+				prompt.Resize()
+
+				if prompt.composing == false && prompt.internal_edit == false {
+					prompt.Sync()
+				}
+
+			})
+			prompt.textarea.AddEventListener("input", prompt.on_input)
+
+			prompt.on_click = dom.ToEventListener(func(event *dom.Event) {
+				prompt.Sync()
+			})
+			prompt.textarea.AddEventListener("click", prompt.on_click)
+
+			prompt.on_composition = dom.ToEventListener(func(event *dom.Event) {
+				prompt.composing = true
+			})
+			prompt.textarea.AddEventListener("compositionstart", prompt.on_composition)
+
+			prompt.on_composition_end = dom.ToEventListener(func(event *dom.Event) {
+
+				prompt.composing = false
+				prompt.Sync()
+
+			})
+			prompt.textarea.AddEventListener("compositionend", prompt.on_composition_end)
+
+		}
+
+		if prompt.label != nil {
+			prompt.Usage = strings.TrimSpace(prompt.label.TextContent)
+		}
+
+		prompt.Resize()
+		return true
+
+	} else {
 		return false
 	}
 
-	prompt.Component.InitEvent("action")
-
-	elements := prompt.Component.Element.Children()
-	content := make([]interfaces.Component, 0)
-
-	for _, element := range elements {
-
-		switch element.TagName {
-
-		case "LABEL":
-			prompt.label = element
-
-		case "TEXTAREA":
-			prompt.textarea = element
-
-		}
-
-		tmp := components.NewComponent(element)
-		content = append(content, &tmp)
-
-	}
-
-	prompt.Content = content
-
-	for _, child := range prompt.Content {
-		child.Mount()
-	}
-
-	if prompt.textarea != nil {
-
-		prompt.Disabled = prompt.textarea.HasAttribute("disabled")
-
-		if value := prompt.textarea.Value.Get("value"); !value.IsNull() && !value.IsUndefined() {
-			prompt.Value = value.String()
-		}
-
-		prompt.on_keyup = dom.ToEventListener(func(event *dom.Event) {
-			prompt.HandleKeyup(event)
-		})
-
-		prompt.textarea.AddEventListener("keyup", prompt.on_keyup)
-
-		prompt.on_input = dom.ToEventListener(func(event *dom.Event) {
-			prompt.Resize()
-		})
-
-		prompt.textarea.AddEventListener("input", prompt.on_input)
-
-	}
-
-	if prompt.label != nil {
-		prompt.Usage = strings.TrimSpace(prompt.label.TextContent)
-	}
-
-	prompt.Resize()
-
-	return true
-
 }
 
-// HandleKeyup mirrors the old frontend `Client.mjs` prompt `keyup` handler and
-// emits `change`, `run-tool` or `send` actions.
-func (prompt *ChatPrompt) HandleKeyup(event *dom.Event) {
+// HandleKeydown intercepts only actions that need shared policy. Printable
+// input, deletion, paste and undo remain native browser editing operations.
+func (prompt *ChatPrompt) HandleKeydown(event *dom.Event) {
 
-	if event == nil || event.Value.IsNull() || event.Value.IsUndefined() {
+	if event == nil || event.Value.IsNull() || event.Value.IsUndefined() || prompt.composing == true {
 		return
 	}
 
 	key := event.Value.Get("key").String()
 	ctrl := event.Value.Get("ctrlKey").Bool()
+	meta := event.Value.Get("metaKey").Bool()
 
-	raw_value := prompt.GetRawValue()
-	value := strings.TrimSpace(raw_value)
+	if ctrl == true && meta == false && key == "s" {
 
-	prompt.Value = value
-	prompt.Command = strings.HasPrefix(value, "/") == true
+		event.Value.Call("preventDefault")
+		prompt.Component.FireEventListeners("action", map[string]any{
+			"action":   "submit",
+			"value":    prompt.GetValue(),
+			"snapshot": prompt.Snapshot(),
+		})
+		return
 
-	prompt.applyCommandState()
+	}
 
-	if key == "Enter" {
+	if ctrl == true && meta == false && (key == "ArrowUp" || key == "ArrowDown") && prompt.completion_visible == false {
 
-		has_space := strings.Contains(value, " ")
-		has_newline := strings.Contains(value, "\n")
+		event.Value.Call("preventDefault")
+		delta := -1
 
-		if value == "" {
-			return
+		if key == "ArrowDown" {
+			delta = 1
 		}
 
-		if ctrl == true {
+		prompt.Component.FireEventListeners("action", map[string]any{
+			"action": "cycle-agent",
+			"delta":  delta,
+		})
+		return
 
-			if strings.HasPrefix(value, "/") == true && has_newline == false {
+	}
 
-				prompt.Component.FireEventListeners("action", map[string]any{
-					"action": "run-tool",
-					"value":  value,
-				})
+	if event.Value.Get("altKey").Bool() == true && (key == "ArrowUp" || key == "ArrowDown") && prompt.completion_visible == false {
 
-				prompt.SetValue("")
+		event.Value.Call("preventDefault")
+		delta := -1
 
-			} else {
+		if key == "ArrowDown" {
+			delta = 1
+		}
 
-				prompt.Component.FireEventListeners("action", map[string]any{
-					"action": "send",
-					"value":  value,
-				})
+		prompt.Component.FireEventListeners("action", map[string]any{
+			"action": "scroll",
+			"delta":  delta,
+		})
+		return
 
-				prompt.SetValue("")
+	}
 
-			}
+	if prompt.completion_visible == false {
 
-		} else if strings.HasPrefix(value, "/") == true && has_space == true && has_newline == false {
+		if key == "Tab" {
 
-			prompt.Component.FireEventListeners("action", map[string]any{
-				"action": "run-tool",
-				"value":  value,
-			})
-
-			prompt.SetValue("")
+			event.Value.Call("preventDefault")
+			prompt.InsertNative("    ")
+			prompt.Sync()
 
 		}
 
@@ -229,25 +257,136 @@ func (prompt *ChatPrompt) HandleKeyup(event *dom.Event) {
 
 	}
 
-	if key == "Backspace" || key == "Delete" {
+	switch key {
 
-		// NOTE: Re-render the suggestions, but don't auto-complete the
-		// current parameter while the user is deleting.
+	case "ArrowUp":
+		event.Value.Call("preventDefault")
 		prompt.Component.FireEventListeners("action", map[string]any{
-			"action":  "change",
-			"value":   raw_value,
-			"suggest": false,
+			"action": "completion-move",
+			"delta":  -1,
 		})
 
-		return
+	case "ArrowDown":
+		event.Value.Call("preventDefault")
+		prompt.Component.FireEventListeners("action", map[string]any{
+			"action": "completion-move",
+			"delta":  1,
+		})
+
+	case "Tab", "Enter":
+		event.Value.Call("preventDefault")
+		prompt.Component.FireEventListeners("action", map[string]any{
+			"action": "completion-accept",
+			"value":  prompt.GetValue(),
+		})
+
+	case "Escape":
+		event.Value.Call("preventDefault")
+		prompt.Component.FireEventListeners("action", map[string]any{
+			"action": "completion-dismiss",
+		})
 
 	}
 
+}
+
+func (prompt *ChatPrompt) Sync() {
+
+	if prompt.textarea == nil || prompt.composing == true || prompt.internal_edit == true {
+		return
+	}
+
+	snapshot := prompt.Snapshot()
+	prompt.Value = strings.TrimSpace(snapshot.Text)
+	prompt.Command = strings.HasPrefix(prompt.Value, "/") == true
+	prompt.applyCommandState()
+
 	prompt.Component.FireEventListeners("action", map[string]any{
-		"action":  "change",
-		"value":   raw_value,
-		"suggest": true,
+		"action":   "change",
+		"value":    prompt.Value,
+		"snapshot": snapshot,
 	})
+
+}
+
+func (prompt *ChatPrompt) SetCompletion(model interaction.Model) {
+	prompt.completion_visible = model.Visible
+}
+
+func (prompt *ChatPrompt) Snapshot() interaction.Snapshot {
+
+	text := prompt.GetRawValue()
+	cursor := len([]rune(text))
+
+	if prompt.textarea != nil {
+
+		selection := prompt.textarea.Value.Get("selectionStart")
+
+		if selection.IsNull() == false && selection.IsUndefined() == false {
+			cursor = utf16OffsetToRune(text, selection.Int())
+		}
+
+	}
+
+	return interaction.Snapshot{Text: text, Cursor: cursor}
+
+}
+
+func (prompt *ChatPrompt) InsertNative(text string) {
+
+	if prompt.textarea == nil {
+		return
+	}
+
+	prompt.internal_edit = true
+	prompt.textarea.Value.Call("focus")
+
+	applied := js.Global().Get("document").Call("execCommand", "insertText", false, text).Bool()
+
+	if applied == false {
+
+		value := prompt.GetRawValue()
+		prompt.textarea.Value.Set("value", value+text)
+
+	}
+
+	prompt.Value = prompt.GetRawValue()
+	prompt.Command = strings.HasPrefix(prompt.Value, "/") == true
+	prompt.internal_edit = false
+	prompt.applyCommandState()
+	prompt.Resize()
+
+}
+
+// ApplyEdit selects a rune range and performs the edit through Chromium's
+// native editing command so the browser keeps its undo stack intact.
+func (prompt *ChatPrompt) ApplyEdit(edit interaction.Edit) {
+
+	if prompt.textarea == nil {
+		return
+	}
+
+	old := prompt.GetRawValue()
+	start := runeOffsetToUTF16(old, edit.Start)
+	end := runeOffsetToUTF16(old, edit.End)
+
+	prompt.internal_edit = true
+	prompt.textarea.Value.Call("focus")
+	prompt.textarea.Value.Call("setSelectionRange", start, end)
+	applied := js.Global().Get("document").Call("execCommand", "insertText", false, edit.Text).Bool()
+
+	if applied == false {
+		prompt.textarea.Value.Call("setRangeText", edit.Text, start, end, "end")
+	}
+
+	value := prompt.textarea.Value.Get("value").String()
+	cursor := runeOffsetToUTF16(value, edit.Cursor)
+	prompt.textarea.Value.Call("setSelectionRange", cursor, cursor)
+	prompt.Value = value
+	prompt.Command = strings.HasPrefix(value, "/") == true
+	prompt.internal_edit = false
+	prompt.applyCommandState()
+	prompt.Resize()
 
 }
 
@@ -257,7 +396,7 @@ func (prompt *ChatPrompt) GetRawValue() string {
 
 		value := prompt.textarea.Value.Get("value")
 
-		if !value.IsNull() && !value.IsUndefined() {
+		if value.IsNull() == false && value.IsUndefined() == false {
 			return value.String()
 		}
 
@@ -295,13 +434,11 @@ func (prompt *ChatPrompt) Resize() {
 	}
 
 	style := prompt.textarea.Value.Get("style")
-
 	style.Set("height", "auto")
 
 	scroll_height := prompt.textarea.Value.Get("scrollHeight").Int()
 	offset_height := prompt.textarea.Value.Get("offsetHeight").Int()
 	client_height := prompt.textarea.Value.Get("clientHeight").Int()
-
 	border := 0
 
 	if offset_height > client_height {
@@ -313,14 +450,10 @@ func (prompt *ChatPrompt) Resize() {
 	}
 
 	style.Set("height", strconv.Itoa(scroll_height+border)+"px")
-
 	prompt.publishHeight()
 
 }
 
-// publishHeight exposes the rendered ChatFooter height as the
-// `--chat-footer-height` CSS variable so that the message list, the agent
-// sidebar and the tool popover can stay above the growing footer.
 func (prompt *ChatPrompt) publishHeight() {
 
 	if prompt.Component == nil || prompt.Component.Element == nil {
@@ -374,73 +507,6 @@ func (prompt *ChatPrompt) Focus() {
 
 }
 
-// ApplySuggestion mirrors the old frontend `Client.mjs` `Suggest` method. It
-// completes the current slash-command parameter with the given suggestion.
-func (prompt *ChatPrompt) ApplySuggestion(suggestion map[string]any) {
-
-	value := prompt.GetRawValue()
-
-	if strings.HasPrefix(value, "/") == false || strings.Contains(value, " ") == false {
-		return
-	}
-
-	parts := strings.Split(value, " ")
-	current_parameter := ""
-
-	if len(parts) > 1 {
-		current_parameter = parts[len(parts)-1]
-	}
-
-	typ, _ := suggestion["type"].(string)
-	key, _ := suggestion["key"].(string)
-	suggestion_value, _ := suggestion["value"].(string)
-
-	next_suggestion := ""
-
-	if typ == "array-of-booleans" || typ == "array-of-numbers" || typ == "array-of-strings" {
-
-		if strings.HasSuffix(current_parameter, "=") == true {
-
-			next_suggestion = suggestion_value
-
-		} else if strings.Contains(current_parameter, "=") == false {
-
-			if strings.HasPrefix(key, current_parameter) == true && len(current_parameter) < len(key) {
-				next_suggestion = key[len(current_parameter):]
-			} else if current_parameter == key {
-				next_suggestion = "=["
-			}
-
-		}
-
-	} else if typ == "boolean" || typ == "number" || typ == "string" {
-
-		if strings.HasSuffix(current_parameter, "=") == true {
-
-			next_suggestion = suggestion_value
-
-		} else if strings.Contains(current_parameter, "=") == false {
-
-			if strings.HasPrefix(key, current_parameter) == true && len(current_parameter) < len(key) {
-				next_suggestion = key[len(current_parameter):]
-			} else if current_parameter == key {
-				next_suggestion = "="
-			}
-
-		}
-
-	}
-
-	if next_suggestion != "" && prompt.textarea != nil {
-
-		prompt.textarea.Value.Set("value", value+next_suggestion)
-		prompt.textarea.Value.Call("setSelectionRange", len(value), len(value)+len(next_suggestion))
-		prompt.textarea.Value.Call("focus")
-
-	}
-
-}
-
 func (prompt *ChatPrompt) applyCommandState() {
 
 	if prompt.Component == nil || prompt.Component.Element == nil {
@@ -461,34 +527,22 @@ func (prompt *ChatPrompt) Query(query string) interfaces.Component {
 
 	if len(selectors) >= 2 {
 
-		if prompt.Component.Element != nil {
+		if prompt.Component.Element != nil && utils.MatchesQuery(prompt.Component.Element, selectors[0]) == true {
 
-			if utils.MatchesQuery(prompt.Component.Element, selectors[0]) == true {
+			tmp_query := utils.JoinQuery(selectors[1:])
 
-				tmp_query := utils.JoinQuery(selectors[1:])
-
-				for _, content := range prompt.Content {
-
-					tmp_component := content.Query(tmp_query)
-
-					if tmp_component != nil {
-						return tmp_component
-					}
-
+			for _, content := range prompt.Content {
+				if tmp_component := content.Query(tmp_query); tmp_component != nil {
+					return tmp_component
 				}
-
 			}
 
 		}
 
 	} else if len(selectors) == 1 {
 
-		if prompt.Component.Element != nil {
-
-			if utils.MatchesQuery(prompt.Component.Element, selectors[0]) == true {
-				return prompt
-			}
-
+		if prompt.Component.Element != nil && utils.MatchesQuery(prompt.Component.Element, selectors[0]) == true {
+			return prompt
 		}
 
 	}
@@ -502,7 +556,6 @@ func (prompt *ChatPrompt) Render() *dom.Element {
 	if prompt.Component.Element != nil {
 
 		prompt.applyCommandState()
-
 		components.ReconcileComponents(prompt.Component.Element, prompt.Content)
 
 	}
@@ -529,14 +582,27 @@ func (prompt *ChatPrompt) Unmount() bool {
 
 	if prompt.textarea != nil {
 
-		if prompt.on_keyup != nil {
-			prompt.textarea.RemoveEventListener("keyup", prompt.on_keyup)
-			prompt.on_keyup = nil
+		listeners := []struct {
+			name string
+			held **dom.EventListener
+		}{
+			{"keydown", &prompt.on_keydown},
+			{"keyup", &prompt.on_keyup},
+			{"input", &prompt.on_input},
+			{"click", &prompt.on_click},
+			{"compositionstart", &prompt.on_composition},
+			{"compositionend", &prompt.on_composition_end},
 		}
 
-		if prompt.on_input != nil {
-			prompt.textarea.RemoveEventListener("input", prompt.on_input)
-			prompt.on_input = nil
+		for _, listener := range listeners {
+
+			if *listener.held != nil {
+
+				prompt.textarea.RemoveEventListener(dom.EventType(listener.name), *listener.held)
+				*listener.held = nil
+
+			}
+
 		}
 
 	}

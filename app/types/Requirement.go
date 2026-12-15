@@ -17,8 +17,10 @@ func (requirement *Requirement) PackagePath() string {
 
 	if strings.Contains(path, "/") == true {
 		return path[:strings.LastIndex(path, "/")]
-	}
+	} else {
 
-	return path
+		return path
+
+	}
 
 }

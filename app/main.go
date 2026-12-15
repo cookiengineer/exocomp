@@ -6,11 +6,12 @@ import app_components "exocomp-app/components"
 import app_controllers "exocomp-app/controllers"
 import app_types "exocomp-app/types"
 import app_views "exocomp-app/views"
+import "time"
+
 import "github.com/cookiengineer/gooey/components/app"
 import "github.com/cookiengineer/gooey/components/content"
 import "github.com/cookiengineer/gooey/components/layout"
 import "github.com/cookiengineer/gooey/components/ui"
-import "time"
 
 func main() {
 

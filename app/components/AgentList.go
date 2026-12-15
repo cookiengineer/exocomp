@@ -3,15 +3,16 @@
 package components
 
 import app_types "exocomp-app/types"
-import "github.com/cookiengineer/gooey/bindings/dom"
-import "github.com/cookiengineer/gooey/components"
-import "github.com/cookiengineer/gooey/components/interfaces"
-import "github.com/cookiengineer/gooey/components/utils"
 import "fmt"
 import std_html "html"
 import "net/url"
 import "sort"
 import "strings"
+
+import "github.com/cookiengineer/gooey/bindings/dom"
+import "github.com/cookiengineer/gooey/components"
+import "github.com/cookiengineer/gooey/components/interfaces"
+import "github.com/cookiengineer/gooey/components/utils"
 
 // AgentList is a layout component that renders the agents navigation as an
 // `<aside>` sidebar so that the Gooey theme's `aside` styles are inherited. It
@@ -36,19 +37,6 @@ func NewAgentList() AgentList {
 	}
 
 	return self
-
-}
-
-func ToAgentList(element *dom.Element) *AgentList {
-
-	var self AgentList
-
-	component := components.NewComponent(element)
-
-	self.Component = &component
-	self.Agents = make(map[string]*app_types.Agent)
-
-	return &self
 
 }
 
@@ -226,8 +214,10 @@ func (list *AgentList) Unmount() bool {
 	if list.Component.Element != nil {
 
 		if list.on_click != nil {
+
 			list.Component.Element.RemoveEventListener(dom.EventType("click"), list.on_click)
 			list.on_click = nil
+
 		}
 
 	}

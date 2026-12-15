@@ -5,13 +5,14 @@ package components
 import app_types "exocomp-app/types"
 import utils_fmt "exocomp-app/utils/fmt"
 import utils_path "exocomp-app/utils/path"
+import std_html "html"
+import "sort"
+import "strings"
+
 import "github.com/cookiengineer/gooey/bindings/dom"
 import "github.com/cookiengineer/gooey/components"
 import "github.com/cookiengineer/gooey/components/interfaces"
 import "github.com/cookiengineer/gooey/components/utils"
-import std_html "html"
-import "sort"
-import "strings"
 
 // RequirementGrid renders the Requirements view. It owns
 // `[]*app_types.Requirement`, groups them into package tiles and renders their
@@ -38,21 +39,10 @@ func NewRequirementGrid() *RequirementGrid {
 
 }
 
-func ToRequirementGrid(element *dom.Element) *RequirementGrid {
-
-	component := components.NewComponent(element)
-
-	return &RequirementGrid{
-		Component:    &component,
-		requirements: make([]*app_types.Requirement, 0),
-	}
-
-}
-
-func (grid *RequirementGrid) SetRequirements(requirements []*app_types.Requirement, collapsed bool) {
+func (grid *RequirementGrid) SetRequirements(requirements []*app_types.Requirement, is_collapsed bool) {
 
 	grid.requirements = requirements
-	grid.Collapsed = collapsed
+	grid.Collapsed = is_collapsed
 
 	grid.Render()
 
@@ -120,94 +110,98 @@ func (grid *RequirementGrid) Mount() bool {
 
 	if grid.Component == nil || grid.Component.Element == nil {
 		return false
+	} else {
+
+		grid.ensure()
+		grid.Render()
+
+		return true
+
 	}
-
-	grid.ensure()
-	grid.Render()
-
-	return true
-
 }
 
 func (grid *RequirementGrid) Render() *dom.Element {
 
 	if grid.Component == nil || grid.Component.Element == nil {
 		return nil
-	}
+	} else {
 
-	grid.ensure()
+		grid.ensure()
 
-	if grid.packages != nil {
+		if grid.packages != nil {
 
-		grouped := make(map[string][]*app_types.Requirement)
-		package_paths := make([]string, 0)
+			grouped := make(map[string][]*app_types.Requirement)
+			package_paths := make([]string, 0)
 
-		for _, requirement := range grid.requirements {
+			for _, requirement := range grid.requirements {
 
-			if requirement == nil {
-				continue
-			}
-
-			package_path := requirement.PackagePath()
-
-			if grid.Collapsed == true {
-				package_path = utils_path.Collapse(package_path)
-			}
-
-			if _, ok := grouped[package_path]; ok == false {
-				grouped[package_path] = make([]*app_types.Requirement, 0)
-				package_paths = append(package_paths, package_path)
-			}
-
-			grouped[package_path] = append(grouped[package_path], requirement)
-
-		}
-
-		sort.Strings(package_paths)
-
-		html := ""
-
-		for _, package_path := range package_paths {
-
-			label := package_path
-
-			if label == "" {
-				label = "."
-			}
-
-			html += "<article class=\"package\" data-package=\"" + std_html.EscapeString(package_path) + "\">"
-			html += "<h3>" + std_html.EscapeString(label) + "</h3>"
-			html += "<ul>"
-
-			for _, requirement := range grouped[package_path] {
-
-				state := ""
-
-				if requirement.IsImplemented == true {
-					state = " checked=\"\""
+				if requirement == nil {
+					continue
 				}
 
-				label := strings.TrimPrefix(requirement.File, "./") + "#" + requirement.Symbol + ": " + requirement.Declaration
+				package_path := requirement.PackagePath()
 
-				html += "<li><input type=\"checkbox\" disabled=\"\"" + state + "/><span>" + utils_fmt.SanitizeContent(label) + "</span></li>"
+				if grid.Collapsed == true {
+					package_path = utils_path.Collapse(package_path)
+				}
+
+				if _, ok := grouped[package_path]; ok == false {
+
+					grouped[package_path] = make([]*app_types.Requirement, 0)
+					package_paths = append(package_paths, package_path)
+
+				}
+
+				grouped[package_path] = append(grouped[package_path], requirement)
 
 			}
 
-			html += "</ul>"
-			html += "</article>"
+			sort.Strings(package_paths)
+
+			html := ""
+
+			for _, package_path := range package_paths {
+
+				label := package_path
+
+				if label == "" {
+					label = "."
+				}
+
+				html += "<article class=\"package\" data-package=\"" + std_html.EscapeString(package_path) + "\">"
+				html += "<h3>" + std_html.EscapeString(label) + "</h3>"
+				html += "<ul>"
+
+				for _, requirement := range grouped[package_path] {
+
+					state := ""
+
+					if requirement.IsImplemented == true {
+						state = " checked=\"\""
+					}
+
+					label := strings.TrimPrefix(requirement.File, "./") + "#" + requirement.Symbol + ": " + requirement.Declaration
+
+					html += "<li><input type=\"checkbox\" disabled=\"\"" + state + "/><span>" + utils_fmt.SanitizeContent(label) + "</span></li>"
+
+				}
+
+				html += "</ul>"
+				html += "</article>"
+
+			}
+
+			grid.packages.SetInnerHTML(html)
 
 		}
 
-		grid.packages.SetInnerHTML(html)
+		if grid.Footer != nil {
+			grid.Footer.SetCollapsed(grid.Collapsed)
+		}
+
+		return grid.Component.Element
 
 	}
-
-	if grid.Footer != nil {
-		grid.Footer.SetCollapsed(grid.Collapsed)
-	}
-
-	return grid.Component.Element
-
 }
 
 func (grid *RequirementGrid) Query(query string) interfaces.Component {
@@ -234,12 +228,13 @@ func (grid *RequirementGrid) String() string {
 
 	if grid.Component == nil || grid.Component.Element == nil {
 		return ""
+	} else {
+
+		tag := strings.ToLower(grid.Component.Element.TagName)
+
+		return "<" + tag + ">" + grid.Component.Element.InnerHTML + "</" + tag + ">"
+
 	}
-
-	tag := strings.ToLower(grid.Component.Element.TagName)
-
-	return "<" + tag + ">" + grid.Component.Element.InnerHTML + "</" + tag + ">"
-
 }
 
 func (grid *RequirementGrid) Unmount() bool {

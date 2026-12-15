@@ -5,21 +5,15 @@
 // Component Graph tree and the engine.Session.
 package controllers
 
+import "exocomp/utils/chat/interaction"
+import "encoding/json"
 import app_components "exocomp-app/components"
 import engine "exocomp-app/engine"
-import app_types "exocomp-app/types"
 import "exocomp-app/schemas"
+import app_types "exocomp-app/types"
 import app_cli "exocomp-app/utils/cli"
 import app_fmt "exocomp-app/utils/fmt"
 import "exocomp-app/views"
-import "github.com/cookiengineer/gooey/bindings/dom"
-import "github.com/cookiengineer/gooey/components"
-import "github.com/cookiengineer/gooey/components/app"
-import "github.com/cookiengineer/gooey/components/content"
-import "github.com/cookiengineer/gooey/components/interfaces"
-import "github.com/cookiengineer/gooey/components/layout"
-import "github.com/cookiengineer/gooey/components/ui"
-import "encoding/json"
 import "fmt"
 import "slices"
 import "sort"
@@ -27,6 +21,14 @@ import "strconv"
 import "strings"
 import "syscall/js"
 import "time"
+
+import "github.com/cookiengineer/gooey/bindings/dom"
+import "github.com/cookiengineer/gooey/components"
+import "github.com/cookiengineer/gooey/components/app"
+import "github.com/cookiengineer/gooey/components/content"
+import "github.com/cookiengineer/gooey/components/interfaces"
+import "github.com/cookiengineer/gooey/components/layout"
+import "github.com/cookiengineer/gooey/components/ui"
 
 // Chat is the Controller of the Chat View.
 type Chat struct {
@@ -43,7 +45,9 @@ type Chat struct {
 	questions      []*app_types.Question
 	question_index int
 
-	tool_call *app_components.ToolCall
+	tool_call    *app_components.ToolCall
+	interaction  *interaction.Session
+	footerStatus string
 
 	headerActionListener     *components.EventListener
 	dialogActionListener     *components.EventListener
@@ -55,7 +59,6 @@ type Chat struct {
 	permissionCancelListener *dom.EventListener
 	permissionDialogElement  *dom.Element
 	promptActionListener     *components.EventListener
-	toolCallSuggestListener  *components.EventListener
 	agentListChangeListener  *components.EventListener
 }
 
@@ -65,19 +68,22 @@ func NewChat(main *app.Main, view interfaces.View, config *app_types.Config) *Ch
 
 	if ok == false || app_view == nil {
 		return nil
+	} else {
+
+		session := engine.NewSession(config, main.Client)
+
+		chat := Chat{
+			Main:        main,
+			Session:     session,
+			Config:      config,
+			View:        app_view,
+			Role:        "user",
+			interaction: interaction.NewSession([]interaction.Tool{}),
+		}
+
+		return &chat
+
 	}
-
-	session := engine.NewSession(config, main.Client)
-
-	chat := Chat{
-		Main:    main,
-		Session: session,
-		Config:  config,
-		View:    app_view,
-		Role:    "user",
-	}
-
-	return &chat
 
 }
 
@@ -104,20 +110,26 @@ func (chat *Chat) Enter() bool {
 func (chat *Chat) Leave() bool {
 
 	if chat.Main.Header != nil && chat.headerActionListener != nil {
+
 		chat.Main.Header.Component.RemoveEventListener("action", chat.headerActionListener)
 		chat.headerActionListener = nil
+
 	}
 
 	if chat.Main.Dialog != nil {
 
 		if chat.dialogActionListener != nil {
+
 			chat.Main.Dialog.Component.RemoveEventListener("action", chat.dialogActionListener)
 			chat.dialogActionListener = nil
+
 		}
 
 		if chat.Main.Dialog.Component.Element != nil && chat.dialogCancelListener != nil {
+
 			chat.Main.Dialog.Component.Element.RemoveEventListener("cancel", chat.dialogCancelListener)
 			chat.dialogCancelListener = nil
+
 		}
 
 	}
@@ -125,13 +137,17 @@ func (chat *Chat) Leave() bool {
 	if chat.answerDialog != nil {
 
 		if chat.answerClickListener != nil {
+
 			chat.answerDialog.RemoveEventListener("click", chat.answerClickListener)
 			chat.answerClickListener = nil
+
 		}
 
 		if chat.answerCancelListener != nil {
+
 			chat.answerDialog.RemoveEventListener("cancel", chat.answerCancelListener)
 			chat.answerCancelListener = nil
+
 		}
 
 		chat.answerDialog = nil
@@ -141,13 +157,17 @@ func (chat *Chat) Leave() bool {
 	if chat.permissionDialogElement != nil {
 
 		if chat.permissionClickListener != nil {
+
 			chat.permissionDialogElement.RemoveEventListener("click", chat.permissionClickListener)
 			chat.permissionClickListener = nil
+
 		}
 
 		if chat.permissionCancelListener != nil {
+
 			chat.permissionDialogElement.RemoveEventListener("cancel", chat.permissionCancelListener)
 			chat.permissionCancelListener = nil
+
 		}
 
 		chat.permissionDialogElement = nil
@@ -155,22 +175,21 @@ func (chat *Chat) Leave() bool {
 	}
 
 	if chat.promptActionListener != nil {
+
 		if prompt := chat.prompt(); prompt != nil {
 			prompt.Component.RemoveEventListener("action", chat.promptActionListener)
 		}
 		chat.promptActionListener = nil
-	}
 
-	if chat.tool_call != nil && chat.toolCallSuggestListener != nil {
-		chat.tool_call.Component.RemoveEventListener("suggest", chat.toolCallSuggestListener)
-		chat.toolCallSuggestListener = nil
 	}
 
 	if chat.agentListChangeListener != nil {
+
 		if agent_list := chat.View.GetAgentList(); agent_list != nil {
 			agent_list.Component.RemoveEventListener("change-agent", chat.agentListChangeListener)
 		}
 		chat.agentListChangeListener = nil
+
 	}
 
 	return true
@@ -194,9 +213,9 @@ func (chat *Chat) Init() {
 
 	chat.Session.Update()
 
-	if chat.tool_call != nil {
-		chat.tool_call.SetTools(chat.Session.Tools)
-	}
+	chat.updateInteractionTools()
+	chat.renderInteraction()
+	chat.renderFooter()
 
 	chat.RenderAll()
 
@@ -218,16 +237,20 @@ func (chat *Chat) loop() {
 		}
 
 		if chat.timer_label >= 1*time.Second {
+
 			chat.UpdateLabel()
 			chat.UpdateQuestions()
 			chat.UpdateWaiting()
 			chat.timer_label = 0
+
 		}
 
 		if chat.timer_session >= 5*time.Second {
+
 			chat.Session.Update()
 			chat.RenderAll()
 			chat.timer_session = 0
+
 		}
 
 	}
@@ -256,8 +279,10 @@ func (chat *Chat) RenderAll() {
 	}
 
 	if message_list := chat.View.GetMessageList(); message_list != nil {
+
 		message_list.SetMessages(chat.Session.GetMessages(0), chat.Config.Debug)
 		message_list.SetWaiting(chat.Session.Waiting)
+
 	}
 
 	chat.UpdateLabel()
@@ -289,9 +314,11 @@ func (chat *Chat) UpdateLabel() {
 	agent := chat.Session.GetAgent("")
 
 	if agent != nil {
+
 		tokens = agent.ContextUsage.Tokens
 		length = agent.ContextUsage.Length
 		cost = agent.ContextUsage.Cost
+
 	}
 
 	value := "0%"
@@ -306,8 +333,10 @@ func (chat *Chat) UpdateLabel() {
 	}
 
 	if chat.Session.Waiting == true {
+
 		value = "\u2026"
 		title = "Thinking ..."
+
 	}
 
 	if prompt := chat.prompt(); prompt != nil {
@@ -317,6 +346,8 @@ func (chat *Chat) UpdateLabel() {
 	if agent != nil {
 		chat.renderAgentHeader(agent)
 	}
+
+	chat.renderFooter()
 
 }
 
@@ -328,22 +359,6 @@ func (chat *Chat) UpdateWaiting() {
 
 }
 
-func sameQuestionIDs(current []*app_types.Question, next []*app_types.Question) bool {
-
-	if len(current) != len(next) {
-		return false
-	}
-
-	for i := 0; i < len(current); i++ {
-		if current[i].ID != next[i].ID {
-			return false
-		}
-	}
-
-	return true
-
-}
-
 func (chat *Chat) UpdateQuestions() {
 
 	questions := chat.Session.UpdateQuestions()
@@ -351,16 +366,22 @@ func (chat *Chat) UpdateQuestions() {
 	if len(questions) > 0 {
 
 		if len(chat.questions) == 0 {
+
 			chat.ShowQuestions(questions)
 			chat.Pause()
+
 		} else if sameQuestionIDs(chat.questions, questions) == false {
+
 			chat.ShowQuestions(questions)
 			chat.Pause()
+
 		}
 
 	} else if len(chat.questions) > 0 {
+
 		chat.hideAnswerQuestions()
 		chat.Resume()
+
 	}
 
 }
@@ -376,10 +397,12 @@ func (chat *Chat) renderAgentHeader(agent *app_types.Agent) {
 	status := strings.TrimSpace(agent.Status)
 
 	if chat.Config != nil && agent.Name == chat.Config.Name {
+
 		status = "idle"
 		if chat.Session.Waiting == true {
 			status = "thinking"
 		}
+
 	} else if status == "" {
 		status = "unknown"
 	}
@@ -419,10 +442,12 @@ func (chat *Chat) renderAgentHeader(agent *app_types.Agent) {
 func (chat *Chat) renderHeader(text string) {
 
 	if chat.Main.Header != nil && chat.Main.Header.Component.Element != nil {
+
 		label := chat.Main.Header.Component.Element.QuerySelector("label[data-name=\"title\"]")
 		if label != nil {
 			label.SetTextContent(text)
 		}
+
 	}
 
 }
@@ -468,8 +493,10 @@ func (chat *Chat) attachDialog() {
 		if action == "confirm" {
 			chat.ConfirmHireDialog()
 		} else if action == "cancel" || action == "close" {
+
 			chat.resetHireDialog()
 			chat.Main.Dialog.Hide()
+
 		}
 
 	}, false)
@@ -479,8 +506,10 @@ func (chat *Chat) attachDialog() {
 	if chat.Main.Dialog.Component.Element != nil {
 
 		chat.dialogCancelListener = dom.ToEventListener(func(event *dom.Event) {
+
 			chat.resetHireDialog()
 			chat.Main.Dialog.Hide()
+
 		})
 
 		chat.Main.Dialog.Component.Element.AddEventListener("cancel", chat.dialogCancelListener)
@@ -508,8 +537,10 @@ func (chat *Chat) attachAnswerQuestions() {
 		action := event.Target.GetAttribute("data-action")
 
 		if action == "cancel" || action == "close" {
+
 			chat.hideAnswerQuestions()
 			chat.Resume()
+
 		} else if action == "confirm" {
 			chat.ConfirmQuestion()
 		}
@@ -519,8 +550,10 @@ func (chat *Chat) attachAnswerQuestions() {
 	dialog.AddEventListener("click", chat.answerClickListener)
 
 	chat.answerCancelListener = dom.ToEventListener(func(event *dom.Event) {
+
 		chat.hideAnswerQuestions()
 		chat.Resume()
+
 	})
 
 	dialog.AddEventListener("cancel", chat.answerCancelListener)
@@ -560,41 +593,262 @@ func (chat *Chat) attachPrompt() {
 	chat.promptActionListener = components.ToEventListener(func(event string, attributes map[string]any) {
 
 		action, _ := attributes["action"].(string)
-		value, _ := attributes["value"].(string)
 
-		suggest := true
+		switch action {
 
-		if tmp, ok := attributes["suggest"].(bool); ok == true {
-			suggest = tmp
-		}
+		case "change":
+			if snapshot, ok := attributes["snapshot"].(interaction.Snapshot); ok == true {
 
-		if action == "change" {
+				chat.interaction.Observe(snapshot)
+				chat.renderInteraction()
 
-			if chat.tool_call != nil {
-				chat.tool_call.SetPrompt(value, suggest)
 			}
 
-		} else if action == "run-tool" {
+		case "completion-move":
+			delta, _ := attributes["delta"].(int)
+			chat.interaction.Move(delta)
+			chat.renderInteraction()
 
-			if chat.tool_call != nil {
-				chat.tool_call.SetPrompt("", false)
+		case "completion-dismiss":
+			chat.interaction.Dismiss()
+			chat.renderInteraction()
+
+		case "completion-accept":
+			edit, ok := chat.interaction.Accept()
+
+			if ok == true {
+				prompt.ApplyEdit(edit)
 			}
 
-			go chat.runToolCommand(value)
+			chat.renderInteraction()
 
-		} else if action == "send" {
+		case "submit":
+			value, _ := attributes["value"].(string)
+			chat.interaction.Dismiss()
+			prompt.SetValue("")
+			prompt.SetCompletion(interaction.Model{})
+			chat.interaction.Observe(interaction.Snapshot{Text: "", Cursor: 0})
+			chat.renderInteraction()
+			chat.submitPrompt(value)
 
-			if chat.tool_call != nil {
-				chat.tool_call.SetPrompt("", false)
-			}
+		case "cycle-agent":
+			delta, _ := attributes["delta"].(int)
+			chat.cycleAgent(delta)
 
-			go chat.sendMessage(value)
+		case "scroll":
+			delta, _ := attributes["delta"].(int)
+			window := js.Global().Get("window")
+			window.Call("scrollBy", 0, delta*120)
 
 		}
 
 	}, false)
 
 	prompt.Component.AddEventListener("action", chat.promptActionListener)
+
+}
+
+func (chat *Chat) updateInteractionTools() {
+
+	if chat.interaction == nil || chat.Session == nil {
+		return
+	}
+
+	tools := make([]interaction.Tool, 0, len(chat.Session.Tools))
+
+	for _, schema := range chat.Session.Tools {
+
+		required := make(map[string]bool, len(schema.Function.Parameters.Required))
+
+		for _, name := range schema.Function.Parameters.Required {
+			required[name] = true
+		}
+
+		parameters := make([]interaction.Parameter, 0, len(schema.Function.Parameters.Properties))
+
+		for name, property := range schema.Function.Parameters.Properties {
+			parameters = append(parameters, interaction.Parameter{
+				Name:        name,
+				Description: property.Description,
+				Type:        property.Type,
+				Required:    required[name],
+			})
+		}
+
+		tools = append(tools, interaction.Tool{
+			Name:        schema.Function.Name,
+			Description: schema.Function.Description,
+			Parameters:  parameters,
+		})
+
+	}
+
+	chat.interaction.SetTools(tools)
+
+}
+
+func (chat *Chat) renderInteraction() {
+
+	if chat.interaction == nil {
+		return
+	}
+
+	model := chat.interaction.Model()
+
+	if chat.tool_call != nil {
+		chat.tool_call.SetModel(model)
+	}
+
+	if prompt := chat.prompt(); prompt != nil {
+		prompt.SetCompletion(model)
+	}
+
+}
+
+func (chat *Chat) renderFooter() {
+
+	if chat.View == nil {
+		return
+	}
+
+	footer, ok := components.UnwrapComponent[*app_components.ChatFooter](
+		chat.View.Query("section > chat-footer"),
+	)
+
+	if ok == false || footer == nil {
+		return
+	}
+
+	keys := map[interaction.Action]string{
+		interaction.ActionAgents: "Ctrl+↑↓",
+		interaction.ActionScroll: "Alt+↑↓",
+		interaction.ActionSend:   "Ctrl+S",
+		interaction.ActionTools:  "/",
+	}
+
+	status := chat.footerStatus
+
+	if chat.Session != nil && chat.Session.Waiting == true {
+		status = "Waiting for the LLM response..."
+	}
+
+	footer.SetModel(interaction.Footer(status, keys))
+
+}
+
+func (chat *Chat) submitPrompt(value string) {
+
+	trimmed := strings.TrimSpace(value)
+
+	if trimmed == "" {
+		return
+	}
+
+	if strings.HasPrefix(trimmed, "/") == true {
+
+		if chat.handleBuiltin(trimmed) == true {
+			return
+		}
+
+		chat.footerStatus = ""
+		chat.renderFooter()
+		go chat.runToolCommand(trimmed)
+
+	} else {
+
+		chat.footerStatus = ""
+		chat.renderFooter()
+		go chat.sendMessage(trimmed)
+
+	}
+
+}
+
+func (chat *Chat) handleBuiltin(text string) bool {
+
+	parts := strings.Fields(text)
+
+	if len(parts) == 0 {
+		return false
+	} else {
+
+		switch parts[0] {
+
+		case "/help":
+			names := make([]string, 0, len(interaction.Builtins))
+
+			for _, builtin := range interaction.Builtins {
+				names = append(names, builtin.Name)
+			}
+
+			chat.footerStatus = "Commands: " + strings.Join(names, " ")
+			chat.renderFooter()
+			return true
+
+		case "/clear":
+			if agent := chat.Session.GetAgent(chat.Session.Agent); agent != nil {
+				agent.Messages = nil
+			}
+
+			if message_list := chat.View.GetMessageList(); message_list != nil {
+				message_list.SetMessages(chat.Session.GetMessages(0), chat.Config.Debug)
+			}
+
+			chat.footerStatus = "Cleared the transcript view."
+			chat.renderFooter()
+			return true
+
+		case "/agents":
+			chat.cycleAgent(1)
+			return true
+
+		case "/copy", "/sidebar", "/quit":
+			chat.footerStatus = parts[0] + " is not available in the browser."
+			chat.renderFooter()
+			return true
+
+		}
+
+		return false
+
+	}
+
+}
+
+func (chat *Chat) cycleAgent(delta int) {
+
+	if chat.Session == nil {
+		return
+	}
+
+	agents := chat.Session.GetAgents()
+
+	if len(agents) == 0 {
+		return
+	}
+
+	names := make([]string, 0, len(agents))
+
+	for name := range agents {
+		names = append(names, name)
+	}
+
+	sort.Strings(names)
+	index := 0
+
+	for i, name := range names {
+
+		if name == chat.Session.Agent {
+
+			index = i
+			break
+
+		}
+
+	}
+
+	next := (index + delta + len(names)) % len(names)
+	chat.ViewAgent(names[next])
 
 }
 
@@ -609,17 +863,8 @@ func (chat *Chat) attachPopover() {
 	}
 
 	chat.tool_call = component
-	chat.tool_call.SetTools(chat.Session.Tools)
-
-	chat.toolCallSuggestListener = components.ToEventListener(func(event string, attributes map[string]any) {
-
-		if prompt := chat.prompt(); prompt != nil {
-			prompt.ApplySuggestion(attributes)
-		}
-
-	}, false)
-
-	chat.tool_call.Component.AddEventListener("suggest", chat.toolCallSuggestListener)
+	chat.updateInteractionTools()
+	chat.renderInteraction()
 
 }
 
@@ -631,8 +876,10 @@ func (chat *Chat) sendMessage(prompt string) {
 	})
 
 	if ok == true {
+
 		chat.Session.Update()
 		chat.RenderAll()
+
 	}
 
 }
@@ -677,8 +924,11 @@ func (chat *Chat) UpdatePrompt(message string) {
 		prompt.SetValue(prompt_value)
 	}
 
-	if chat.tool_call != nil {
-		chat.tool_call.SetPrompt(prompt_value, false)
+	if chat.interaction != nil {
+
+		chat.interaction.Observe(interaction.Snapshot{Text: prompt_value, Cursor: len([]rune(prompt_value))})
+		chat.renderInteraction()
+
 	}
 
 	chat.UpdateLabel()
@@ -736,15 +986,17 @@ func (chat *Chat) HireAgent(data map[string]string) (bool, []string) {
 
 	if len(errors) > 0 {
 		return false, errors
+	} else {
+
+		go chat.Session.CallTool("agents.Hire", "Hire", map[string]any{
+			"role":    role,
+			"sandbox": sandbox,
+			"prompt":  prompt,
+		})
+
+		return true, errors
+
 	}
-
-	go chat.Session.CallTool("agents.Hire", "Hire", map[string]any{
-		"role":    role,
-		"sandbox": sandbox,
-		"prompt":  prompt,
-	})
-
-	return true, errors
 
 }
 
@@ -755,9 +1007,7 @@ func (chat *Chat) AnswerQuestion(id string, answer string) (bool, []string) {
 
 	if id == "" {
 		return false, []string{"Invalid Question ID."}
-	}
-
-	if answer == "" {
+	} else if answer == "" {
 		return false, []string{"Invalid Answer, must not be empty."}
 	}
 
@@ -823,8 +1073,10 @@ func (chat *Chat) populateRoles() {
 		)
 
 		if ok == true && select_component != nil {
+
 			select_component.SetValues(roles)
 			select_component.Render()
+
 		}
 
 	}()
@@ -908,9 +1160,11 @@ func (chat *Chat) questionDialog() *layout.Dialog {
 
 	if ok == true && dialog != nil {
 		return dialog
-	}
+	} else {
 
-	return nil
+		return nil
+
+	}
 
 }
 
@@ -935,8 +1189,10 @@ func (chat *Chat) RenderQuestion() {
 	}
 
 	if chat.questions[chat.question_index].IsPermission() == true {
+
 		chat.RenderPermission()
 		return
+
 	}
 
 	chat.hidePermissions()
@@ -1002,8 +1258,10 @@ func (chat *Chat) ConfirmQuestion() {
 	}
 
 	if chat.questions[chat.question_index].IsPermission() == true {
+
 		chat.ConfirmPermission()
 		return
+
 	}
 
 	dialog := chat.View.QuerySelector("dialog[data-name=\"answer-questions\"]")
@@ -1034,16 +1292,22 @@ func (chat *Chat) ConfirmQuestion() {
 	result, errors := chat.AnswerQuestion(question.ID, answer)
 
 	if result == false {
+
 		chat.showQuestionErrors(errors)
 		return
+
 	}
 
 	if chat.question_index >= len(chat.questions)-1 {
+
 		chat.hideAnswerQuestions()
 		chat.Resume()
+
 	} else {
+
 		chat.question_index++
 		chat.RenderQuestion()
+
 	}
 
 }
@@ -1056,9 +1320,11 @@ func (chat *Chat) permissionDialog() *layout.Dialog {
 
 	if ok == true && dialog != nil {
 		return dialog
-	}
+	} else {
 
-	return nil
+		return nil
+
+	}
 
 }
 
@@ -1162,15 +1428,19 @@ func (chat *Chat) ConfirmPermission() {
 	answer, err0 := json.Marshal(granted)
 
 	if err0 != nil {
+
 		chat.showQuestionErrors([]string{"Cannot encode permissions."})
 		return
+
 	}
 
 	result, errors := chat.AnswerQuestion(question.ID, string(answer))
 
 	if result == false {
+
 		chat.showQuestionErrors(errors)
 		return
+
 	}
 
 	chat.advanceQuestion()
@@ -1187,8 +1457,10 @@ func (chat *Chat) DenyPermission() {
 	result, errors := chat.AnswerQuestion(question.ID, "[]")
 
 	if result == false {
+
 		chat.showQuestionErrors(errors)
 		return
+
 	}
 
 	chat.advanceQuestion()
@@ -1198,11 +1470,15 @@ func (chat *Chat) DenyPermission() {
 func (chat *Chat) advanceQuestion() {
 
 	if chat.question_index >= len(chat.questions)-1 {
+
 		chat.hideAnswerQuestions()
 		chat.Resume()
+
 	} else {
+
 		chat.question_index++
 		chat.RenderQuestion()
+
 	}
 
 }
@@ -1295,49 +1571,6 @@ func (chat *Chat) currentQuestionDialog() *layout.Dialog {
 
 }
 
-// setFooterErrors writes validation errors into the mapped error label of a
-// dialog footer. The label is part of the footer Component Graph, so it
-// survives the dialog's reconciliation.
-func setFooterErrors(footer *layout.Footer, errors []string) {
-
-	if footer == nil {
-		return
-	}
-
-	label, ok := components.UnwrapComponent[*ui.Label](footer.Query("footer > label"))
-
-	if ok == false || label == nil || label.Component.Element == nil {
-		return
-	}
-
-	html := ""
-
-	for _, err := range errors {
-		html += "<b>" + err + "</b>"
-	}
-
-	label.Label = html
-	label.Component.Element.SetInnerHTML(html)
-
-}
-
-func clearFooterErrors(footer *layout.Footer) {
-
-	if footer == nil {
-		return
-	}
-
-	label, ok := components.UnwrapComponent[*ui.Label](footer.Query("footer > label"))
-
-	if ok == false || label == nil || label.Component.Element == nil {
-		return
-	}
-
-	label.Label = ""
-	label.Component.Element.SetInnerHTML("")
-
-}
-
 // prompt returns the ChatPrompt mapped inside the Chat view's Component Graph.
 func (chat *Chat) prompt() *app_components.ChatPrompt {
 
@@ -1347,9 +1580,11 @@ func (chat *Chat) prompt() *app_components.ChatPrompt {
 
 	if ok == true && prompt != nil {
 		return prompt
-	}
+	} else {
 
-	return nil
+		return nil
+
+	}
 
 }
 
@@ -1366,70 +1601,5 @@ func (chat *Chat) disablePrompt() {
 	if prompt := chat.prompt(); prompt != nil {
 		prompt.Disable()
 	}
-
-}
-
-func fieldValue(fieldset *content.Fieldset, name string) string {
-
-	value := fieldset.ValueOf(name)
-
-	if value.IsUndefined() || value.IsNull() {
-		return ""
-	}
-
-	return strings.TrimSpace(value.String())
-
-}
-
-func valueOf(root *dom.Element, query string) string {
-
-	element := root.QuerySelector(query)
-
-	if element == nil || element.Value == nil {
-		return ""
-	}
-
-	return strings.TrimSpace(element.Value.Get("value").String())
-
-}
-
-func formatCost(cost float64) string {
-
-	value := strconv.FormatFloat(cost, 'f', 4, 64)
-
-	if strings.Contains(value, ".") == true {
-
-		value = strings.TrimRight(value, "0")
-		value = strings.TrimRight(value, ".")
-
-	}
-
-	return value
-
-}
-
-// formatTokens renders a token count in a compact human readable form, e.g.
-// 123 -> "123", 123456 -> "123k", 1234567 -> "1.2M".
-func formatTokens(tokens int) string {
-
-	if tokens < 0 {
-		tokens = 0
-	}
-
-	if tokens >= 1000000 {
-
-		value := strconv.FormatFloat(float64(tokens)/1000000, 'f', 1, 64)
-		value = strings.TrimRight(value, "0")
-		value = strings.TrimRight(value, ".")
-
-		return value + "M"
-
-	} else if tokens >= 1000 {
-
-		return strconv.Itoa(tokens/1000) + "k"
-
-	}
-
-	return strconv.Itoa(tokens)
 
 }

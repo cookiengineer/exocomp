@@ -3,13 +3,14 @@
 package views
 
 import app_components "exocomp-app/components"
+import "strings"
+
 import "github.com/cookiengineer/gooey/bindings/dom"
 import "github.com/cookiengineer/gooey/components"
 import "github.com/cookiengineer/gooey/components/interfaces"
 import "github.com/cookiengineer/gooey/components/layout"
 import "github.com/cookiengineer/gooey/components/types"
 import "github.com/cookiengineer/gooey/components/utils"
-import "strings"
 
 type Chat struct {
 	Element   *dom.Element           `json:"element"`
@@ -19,22 +20,6 @@ type Chat struct {
 	label     string
 	path      string
 	scheduler interfaces.Scheduler
-}
-
-func ToChat(element *dom.Element) *Chat {
-
-	var view Chat
-
-	view.Element = element
-	view.Layout = types.LayoutFlow
-	view.Content = make([]interfaces.Component, 0)
-
-	view.name = strings.ToLower(element.GetAttribute("data-name"))
-	view.label = element.GetAttribute("data-label")
-	view.path = strings.ToLower(element.GetAttribute("data-path"))
-
-	return &view
-
 }
 
 func (view *Chat) Disable() bool {
@@ -95,63 +80,64 @@ func (view *Chat) Mount() bool {
 
 	if view.Element == nil {
 		return false
-	}
+	} else {
 
-	tmp_name := view.Element.GetAttribute("data-name")
-	if tmp_name != "" {
-		view.name = strings.ToLower(tmp_name)
-	}
+		tmp_name := view.Element.GetAttribute("data-name")
+		if tmp_name != "" {
+			view.name = strings.ToLower(tmp_name)
+		}
 
-	tmp_label := view.Element.GetAttribute("data-label")
-	if tmp_label != "" {
-		view.label = tmp_label
-	}
+		tmp_label := view.Element.GetAttribute("data-label")
+		if tmp_label != "" {
+			view.label = tmp_label
+		}
 
-	tmp_layout := view.Element.GetAttribute("data-layout")
-	if tmp_layout != "" {
-		view.Layout = types.Layout(tmp_layout)
-	}
+		tmp_layout := view.Element.GetAttribute("data-layout")
+		if tmp_layout != "" {
+			view.Layout = types.Layout(tmp_layout)
+		}
 
-	tmp_path := view.Element.GetAttribute("data-path")
-	if tmp_path != "" {
-		view.path = strings.ToLower(tmp_path)
-	}
+		tmp_path := view.Element.GetAttribute("data-path")
+		if tmp_path != "" {
+			view.path = strings.ToLower(tmp_path)
+		}
 
-	elements := view.Element.Children()
-	content := make([]interfaces.Component, 0)
+		elements := view.Element.Children()
+		content := make([]interfaces.Component, 0)
 
-	for _, element := range elements {
+		for _, element := range elements {
 
-		switch element.TagName {
+			switch element.TagName {
 
-		case "ASIDE", "AGENT-LIST":
-			content = append(content, app_components.ToAgentList(element))
+			case "ASIDE", "AGENT-LIST":
+				content = append(content, app_components.ToAgentList(element))
 
-		case "MESSAGE-LIST":
-			content = append(content, app_components.ToMessageList(element))
+			case "MESSAGE-LIST":
+				content = append(content, app_components.ToMessageList(element))
 
-		case "CHAT-FOOTER":
-			content = append(content, app_components.ToChatFooter(element))
+			case "CHAT-FOOTER":
+				content = append(content, app_components.ToChatFooter(element))
 
-		case "DIALOG":
-			content = append(content, layout.ToDialog(element))
+			case "DIALOG":
+				content = append(content, layout.ToDialog(element))
 
-		default:
-			component := components.NewComponent(element)
-			content = append(content, &component)
+			default:
+				component := components.NewComponent(element)
+				content = append(content, &component)
+
+			}
 
 		}
 
+		view.Content = content
+
+		for _, component := range view.Content {
+			component.Mount()
+		}
+
+		return true
+
 	}
-
-	view.Content = content
-
-	for _, component := range view.Content {
-		component.Mount()
-	}
-
-	return true
-
 }
 
 func (view *Chat) Unmount() bool {
@@ -248,10 +234,11 @@ func (view *Chat) QuerySelector(query string) *dom.Element {
 
 	if view.Element != nil {
 		return view.Element.QuerySelector(query)
+	} else {
+
+		return nil
+
 	}
-
-	return nil
-
 }
 
 func (view *Chat) QuerySelectorAll(query string) []*dom.Element {

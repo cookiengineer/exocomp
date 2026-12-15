@@ -22,7 +22,7 @@ message-list article {
 	width: auto;
 	margin: 0px 0px 16px 24px;
 	padding: 16px;
-	font-family: "crumble";
+	font-family: "noto-sans-mono", "DejaVu Sans Mono", "Liberation Mono", monospace, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
 	font-size: 18px;
 	font-weight: normal;
 	line-height: 24px;
@@ -161,6 +161,50 @@ message-list article :not(pre) > code {
 	color: var(--markdown-code);
 	background: var(--background-raised-high);
 	border-radius: 4px;
+}
+
+message-list article table {
+	display: block;
+	width: max-content;
+	max-width: 100%;
+	margin: 1em 0px;
+	overflow-x: auto;
+	border-collapse: collapse;
+	font-size: 16px;
+	line-height: 22px;
+}
+
+message-list article table:last-child {
+	margin-bottom: 0px;
+}
+
+message-list article th,
+message-list article td {
+	padding: 6px 10px;
+	text-align: left;
+	vertical-align: top;
+	border: 1px solid var(--border-base);
+}
+
+message-list article th {
+	color: var(--markdown-heading);
+	background: var(--background-raised-high);
+	font-weight: bold;
+}
+
+message-list article th.align-left,
+message-list article td.align-left {
+	text-align: left;
+}
+
+message-list article th.align-center,
+message-list article td.align-center {
+	text-align: center;
+}
+
+message-list article th.align-right,
+message-list article td.align-right {
+	text-align: right;
 }
 
 message-list article[data-role="assistant"] > pre,

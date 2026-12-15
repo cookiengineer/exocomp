@@ -81,27 +81,29 @@ func (config *Config) UnmarshalJSON(data []byte) error {
 
 	err0 := json.Unmarshal(data, &tmp)
 
-	if err0 != nil {
+	if err0 == nil {
+
+		config.Name = tmp.Name
+		config.Role = tmp.Role
+		config.Model = tmp.Model
+		config.Prompt = tmp.Prompt
+		config.Temperature = tmp.Temperature
+		config.Playground = tmp.Playground
+		config.Sandbox = tmp.Sandbox
+		config.Debug = tmp.Debug
+		config.Providers = tmp.Providers
+
+		tmp_url, err1 := net_url.Parse(tmp.URL)
+
+		if err1 == nil {
+			config.URL = tmp_url
+		}
+
+		return nil
+
+	} else {
 		return err0
 	}
-
-	config.Name = tmp.Name
-	config.Role = tmp.Role
-	config.Model = tmp.Model
-	config.Prompt = tmp.Prompt
-	config.Temperature = tmp.Temperature
-	config.Playground = tmp.Playground
-	config.Sandbox = tmp.Sandbox
-	config.Debug = tmp.Debug
-	config.Providers = tmp.Providers
-
-	tmp_url, err1 := net_url.Parse(tmp.URL)
-
-	if err1 == nil {
-		config.URL = tmp_url
-	}
-
-	return nil
 
 }
 
@@ -111,10 +113,11 @@ func (config *Config) GetPrompt() string {
 
 func (config *Config) ResolveAPI(path string) string {
 
-	if strings.HasPrefix(path, "/") {
+	if strings.HasPrefix(path, "/") == true {
 		return path
+	} else {
+
+		return "/" + path
+
 	}
-
-	return "/" + path
-
 }

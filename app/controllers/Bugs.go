@@ -2,14 +2,15 @@
 
 package controllers
 
+import "encoding/json"
 import app_components "exocomp-app/components"
 import app_types "exocomp-app/types"
+import "strings"
+import "time"
+
 import "github.com/cookiengineer/gooey/components"
 import "github.com/cookiengineer/gooey/components/app"
 import "github.com/cookiengineer/gooey/components/interfaces"
-import "encoding/json"
-import "strings"
-import "time"
 
 // Bugs is the standalone controller of the Bugs grid view. It mirrors the
 // legacy `_old_frontend/ui/grids/Bugs.mjs`, owns the fetched reports and the
@@ -75,13 +76,17 @@ func (bugs *Bugs) Leave() bool {
 	if bugs.Grid != nil && bugs.Grid.Footer != nil {
 
 		if bugs.toggleCollapseListener != nil {
+
 			bugs.Grid.Footer.Component.RemoveEventListener("toggle-collapse", bugs.toggleCollapseListener)
 			bugs.toggleCollapseListener = nil
+
 		}
 
 		if bugs.changeFilterListener != nil {
+
 			bugs.Grid.Footer.Component.RemoveEventListener("change-filter", bugs.changeFilterListener)
 			bugs.changeFilterListener = nil
+
 		}
 
 	}
@@ -139,8 +144,10 @@ func (bugs *Bugs) attach(component *components.Component) {
 	bugs.changeFilterListener = components.ToEventListener(func(event string, attributes map[string]any) {
 
 		if value, ok := attributes["value"].(string); ok == true {
+
 			bugs.Filter = value
 			bugs.Render()
+
 		}
 
 	}, false)
@@ -186,24 +193,26 @@ func (bugs *Bugs) visible() []*app_types.Bug {
 
 	if query == "" {
 		return bugs.Reports
-	}
+	} else {
 
-	result := make([]*app_types.Bug, 0)
+		result := make([]*app_types.Bug, 0)
 
-	for _, report := range bugs.Reports {
+		for _, report := range bugs.Reports {
 
-		if report == nil {
-			continue
+			if report == nil {
+				continue
+			}
+
+			haystack := strings.ToLower(report.PackagePath() + " " + report.File + " " + report.Symbol + " " + report.Description)
+
+			if strings.Contains(haystack, query) == true {
+				result = append(result, report)
+			}
+
 		}
 
-		haystack := strings.ToLower(report.PackagePath() + " " + report.File + " " + report.Symbol + " " + report.Description)
-
-		if strings.Contains(haystack, query) == true {
-			result = append(result, report)
-		}
+		return result
 
 	}
-
-	return result
 
 }

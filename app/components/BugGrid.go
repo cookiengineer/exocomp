@@ -5,13 +5,14 @@ package components
 import app_types "exocomp-app/types"
 import utils_fmt "exocomp-app/utils/fmt"
 import utils_path "exocomp-app/utils/path"
+import std_html "html"
+import "sort"
+import "strings"
+
 import "github.com/cookiengineer/gooey/bindings/dom"
 import "github.com/cookiengineer/gooey/components"
 import "github.com/cookiengineer/gooey/components/interfaces"
 import "github.com/cookiengineer/gooey/components/utils"
-import std_html "html"
-import "sort"
-import "strings"
 
 // BugGrid renders the Bugs view. It owns `[]*app_types.Bug`, groups them into
 // package tiles and renders their checkbox list items. Its search/collapse
@@ -37,21 +38,10 @@ func NewBugGrid() *BugGrid {
 
 }
 
-func ToBugGrid(element *dom.Element) *BugGrid {
-
-	component := components.NewComponent(element)
-
-	return &BugGrid{
-		Component: &component,
-		bugs:      make([]*app_types.Bug, 0),
-	}
-
-}
-
-func (grid *BugGrid) SetBugs(bugs []*app_types.Bug, collapsed bool) {
+func (grid *BugGrid) SetBugs(bugs []*app_types.Bug, is_collapsed bool) {
 
 	grid.bugs = bugs
-	grid.Collapsed = collapsed
+	grid.Collapsed = is_collapsed
 
 	grid.Render()
 
@@ -119,94 +109,98 @@ func (grid *BugGrid) Mount() bool {
 
 	if grid.Component == nil || grid.Component.Element == nil {
 		return false
+	} else {
+
+		grid.ensure()
+		grid.Render()
+
+		return true
+
 	}
-
-	grid.ensure()
-	grid.Render()
-
-	return true
-
 }
 
 func (grid *BugGrid) Render() *dom.Element {
 
 	if grid.Component == nil || grid.Component.Element == nil {
 		return nil
-	}
+	} else {
 
-	grid.ensure()
+		grid.ensure()
 
-	if grid.packages != nil {
+		if grid.packages != nil {
 
-		grouped := make(map[string][]*app_types.Bug)
-		package_paths := make([]string, 0)
+			grouped := make(map[string][]*app_types.Bug)
+			package_paths := make([]string, 0)
 
-		for _, bug := range grid.bugs {
+			for _, bug := range grid.bugs {
 
-			if bug == nil {
-				continue
-			}
-
-			package_path := bug.PackagePath()
-
-			if grid.Collapsed == true {
-				package_path = utils_path.Collapse(package_path)
-			}
-
-			if _, ok := grouped[package_path]; ok == false {
-				grouped[package_path] = make([]*app_types.Bug, 0)
-				package_paths = append(package_paths, package_path)
-			}
-
-			grouped[package_path] = append(grouped[package_path], bug)
-
-		}
-
-		sort.Strings(package_paths)
-
-		html := ""
-
-		for _, package_path := range package_paths {
-
-			label := package_path
-
-			if label == "" {
-				label = "."
-			}
-
-			html += "<article class=\"package\" data-package=\"" + std_html.EscapeString(package_path) + "\">"
-			html += "<h3>" + std_html.EscapeString(label) + "</h3>"
-			html += "<ul>"
-
-			for _, bug := range grouped[package_path] {
-
-				state := ""
-
-				if bug.IsFixed == true {
-					state = " checked=\"\""
+				if bug == nil {
+					continue
 				}
 
-				label := strings.TrimPrefix(bug.File, "./") + "#" + bug.Symbol + ": " + bug.Description
+				package_path := bug.PackagePath()
 
-				html += "<li><input type=\"checkbox\" disabled=\"\"" + state + "/><span>" + utils_fmt.SanitizeContent(label) + "</span></li>"
+				if grid.Collapsed == true {
+					package_path = utils_path.Collapse(package_path)
+				}
+
+				if _, ok := grouped[package_path]; ok == false {
+
+					grouped[package_path] = make([]*app_types.Bug, 0)
+					package_paths = append(package_paths, package_path)
+
+				}
+
+				grouped[package_path] = append(grouped[package_path], bug)
 
 			}
 
-			html += "</ul>"
-			html += "</article>"
+			sort.Strings(package_paths)
+
+			html := ""
+
+			for _, package_path := range package_paths {
+
+				label := package_path
+
+				if label == "" {
+					label = "."
+				}
+
+				html += "<article class=\"package\" data-package=\"" + std_html.EscapeString(package_path) + "\">"
+				html += "<h3>" + std_html.EscapeString(label) + "</h3>"
+				html += "<ul>"
+
+				for _, bug := range grouped[package_path] {
+
+					state := ""
+
+					if bug.IsFixed == true {
+						state = " checked=\"\""
+					}
+
+					label := strings.TrimPrefix(bug.File, "./") + "#" + bug.Symbol + ": " + bug.Description
+
+					html += "<li><input type=\"checkbox\" disabled=\"\"" + state + "/><span>" + utils_fmt.SanitizeContent(label) + "</span></li>"
+
+				}
+
+				html += "</ul>"
+				html += "</article>"
+
+			}
+
+			grid.packages.SetInnerHTML(html)
 
 		}
 
-		grid.packages.SetInnerHTML(html)
+		if grid.Footer != nil {
+			grid.Footer.SetCollapsed(grid.Collapsed)
+		}
+
+		return grid.Component.Element
 
 	}
-
-	if grid.Footer != nil {
-		grid.Footer.SetCollapsed(grid.Collapsed)
-	}
-
-	return grid.Component.Element
-
 }
 
 func (grid *BugGrid) Query(query string) interfaces.Component {
@@ -233,12 +227,13 @@ func (grid *BugGrid) String() string {
 
 	if grid.Component == nil || grid.Component.Element == nil {
 		return ""
+	} else {
+
+		tag := strings.ToLower(grid.Component.Element.TagName)
+
+		return "<" + tag + ">" + grid.Component.Element.InnerHTML + "</" + tag + ">"
+
 	}
-
-	tag := strings.ToLower(grid.Component.Element.TagName)
-
-	return "<" + tag + ">" + grid.Component.Element.InnerHTML + "</" + tag + ">"
-
 }
 
 func (grid *BugGrid) Unmount() bool {

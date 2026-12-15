@@ -120,3 +120,23 @@ func TestRenderMessageAssistantReasoningAndToolCall(t *testing.T) {
 	}
 
 }
+
+func TestRenderMessageToolStripsControls(t *testing.T) {
+
+	message := &schemas.Message{
+		Role:     "tool",
+		ToolName: "files.Read",
+		Content:  "safe\x1b[31mred\x1b[0m\u202e",
+	}
+
+	html := RenderMessage(message, false)
+
+	if strings.Contains(html, "\x1b") == true || strings.Contains(html, "[31m") == true || strings.Contains(html, "\u202e") == true {
+		t.Errorf("Expected controls to be stripped, got %q", html)
+	}
+
+	if strings.Contains(html, "safered") == false {
+		t.Errorf("Expected printable content to remain, got %q", html)
+	}
+
+}
