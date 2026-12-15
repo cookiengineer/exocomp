@@ -7,13 +7,13 @@ import app_types "exocomp-app/types"
 import "github.com/cookiengineer/gooey/bindings/dom"
 import "github.com/cookiengineer/gooey/components"
 
-func ToRequirementGrid(element *dom.Element) *RequirementGrid {
+func ToBugTable(element *dom.Element) *BugTable {
 
 	component := components.NewComponent(element)
 
-	return &RequirementGrid{
-		Component:    &component,
-		requirements: make([]*app_types.Requirement, 0),
+	return &BugTable{
+		Component: &component,
+		bugs:      make([]*app_types.Bug, 0),
 	}
 
 }

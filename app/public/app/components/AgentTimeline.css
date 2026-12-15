@@ -1,0 +1,198 @@
+/*
+ * AgentTimeline SVG Gantt rendering.
+ */
+
+.timeline-scroll {
+	width: 100%;
+	height: 100%;
+	overflow: auto;
+}
+
+.timeline-legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	margin: 0px 0px 12px 0px;
+	padding: 0px;
+	color: var(--text-muted);
+	font-size: 12px;
+	line-height: 16px;
+}
+
+.timeline-legend > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.timeline-legend > span::before {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	content: "";
+	background: var(--marker-color);
+	border-radius: 1px;
+}
+
+.timeline-legend > span[data-role="system"] {
+	--marker-color: var(--message-system);
+}
+
+.timeline-legend > span[data-role="assistant"] {
+	--marker-color: var(--message-assistant);
+}
+
+.timeline-legend > span[data-role="user"] {
+	--marker-color: var(--message-user);
+}
+
+.timeline-legend > span[data-role="tool"] {
+	--marker-color: var(--message-tool);
+}
+
+.timeline-legend > span[data-role="reasoning"] {
+	--marker-color: var(--message-reasoning);
+}
+
+.timeline-legend > span[data-role="spawn"] {
+	--marker-color: var(--feedback-thinking);
+}
+
+.timeline-legend > span[data-role="blocking"] {
+	--marker-color: var(--feedback-warning);
+}
+
+.timeline-legend > span[data-role="error"] {
+	--marker-color: var(--feedback-error);
+}
+
+.timeline-svg {
+	display: block;
+	width: 100%;
+	min-width: 900px;
+	height: auto;
+	font-family: var(--font-mono);
+}
+
+.timeline-lane-bg {
+	fill: transparent;
+}
+
+.agent-lane:nth-of-type(even) .timeline-lane-bg {
+	fill: var(--background-raised);
+}
+
+.timeline-grid {
+	stroke: var(--border-base);
+	stroke-width: 1;
+	stroke-dasharray: 3 4;
+}
+
+.timeline-tick {
+	fill: var(--text-muted);
+	font-size: 12px;
+}
+
+.timeline-agent-name {
+	fill: var(--main-color);
+	font-size: 14px;
+	font-weight: bold;
+}
+
+.timeline-agent-detail {
+	fill: var(--text-muted);
+	font-size: 12px;
+}
+
+.agent-bar {
+	cursor: pointer;
+	fill: var(--text-muted);
+}
+
+.agent-bar:hover {
+	opacity: 0.75;
+}
+
+.agent-lane[data-status="working"] .agent-bar,
+.agent-lane[data-status="planning"] .agent-bar {
+	fill: var(--feedback-info);
+}
+
+.agent-lane[data-status="finished"] .agent-bar {
+	fill: var(--feedback-success);
+}
+
+.agent-lane[data-status="failed"] .agent-bar,
+.agent-lane[data-status="fired"] .agent-bar {
+	fill: var(--feedback-error);
+}
+
+.timeline-message {
+	cursor: pointer;
+	fill: var(--message-assistant);
+	opacity: 0.85;
+}
+
+.timeline-message[data-role="system"] {
+	fill: var(--message-system);
+}
+
+.timeline-message[data-role="assistant"] {
+	fill: var(--message-assistant);
+}
+
+.timeline-message[data-role="user"] {
+	fill: var(--message-user);
+}
+
+.timeline-message[data-role="tool"] {
+	fill: var(--message-tool);
+}
+
+.timeline-message[data-role="reasoning"] {
+	fill: var(--message-reasoning);
+}
+
+.timeline-tool-call {
+	cursor: pointer;
+	fill: var(--accent);
+	opacity: 0.85;
+}
+
+.timeline-tool-call[data-kind="spawn"] {
+	fill: var(--feedback-thinking);
+}
+
+.timeline-tool-call[data-kind="blocking"] {
+	fill: var(--feedback-warning);
+}
+
+.timeline-tool-call[data-kind="error"] {
+	fill: var(--feedback-error);
+}
+
+.timeline-tool-call:hover,
+.timeline-message:hover {
+	opacity: 1;
+}
+
+.timeline-spawn-link {
+	fill: none;
+	stroke: var(--feedback-thinking);
+	stroke-width: 1.5;
+	stroke-dasharray: 4 3;
+	opacity: 0.7;
+	pointer-events: none;
+}
+
+.timeline-finish {
+	stroke: var(--border-base);
+	stroke-width: 1;
+	stroke-dasharray: 2 2;
+}
+
+.timeline-finish[data-status="failed"],
+.timeline-finish[data-status="fired"] {
+	stroke: var(--feedback-error);
+}

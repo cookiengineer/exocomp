@@ -140,6 +140,39 @@ func (tool *Facts) HasMethod(method string) bool {
 	return slices.Contains(tool.Methods, method) == true
 }
 
+func (tool *Facts) MarshalJSON() ([]byte, error) {
+
+	tool.mutex.Lock()
+	defer tool.mutex.Unlock()
+
+	err0 := readFactsIndex(tool)
+
+	if err0 == nil {
+
+		entries := make([]types.Fact, 0, len(tool.contents))
+
+		for _, fact := range tool.contents {
+			entries = append(entries, fact)
+		}
+
+		sort.Slice(entries, func(a int, b int) bool {
+
+			if entries[a].CreatedAt.Equal(entries[b].CreatedAt.Time) == false {
+				return entries[a].CreatedAt.After(entries[b].CreatedAt.Time)
+			} else {
+				return entries[a].ID < entries[b].ID
+			}
+
+		})
+
+		return json.MarshalIndent(entries, "", "\t")
+
+	} else {
+		return nil, fmt.Errorf("facts.MarshalJSON: %s", err0.Error())
+	}
+
+}
+
 func (tool *Facts) Schemas() []schemas.Tool {
 
 	result := make([]schemas.Tool, 0)

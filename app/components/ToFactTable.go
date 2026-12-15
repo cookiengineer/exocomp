@@ -7,13 +7,13 @@ import app_types "exocomp-app/types"
 import "github.com/cookiengineer/gooey/bindings/dom"
 import "github.com/cookiengineer/gooey/components"
 
-func ToChangelogGrid(element *dom.Element) *ChangelogGrid {
+func ToFactTable(element *dom.Element) *FactTable {
 
 	component := components.NewComponent(element)
 
-	return &ChangelogGrid{
+	return &FactTable{
 		Component: &component,
-		entries:   make([]*app_types.ChangelogEntry, 0),
+		facts:     make([]*app_types.Fact, 0),
 	}
 
 }

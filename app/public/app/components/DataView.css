@@ -1,0 +1,401 @@
+/*
+ * Shared layout and presentation for the read-only dataset views.
+ */
+
+body > main > section[data-name="agents"][data-state="active"],
+body > main > section[data-name="bugs"][data-state="active"],
+body > main > section[data-name="changelog"][data-state="active"],
+body > main > section[data-name="requirements"][data-state="active"],
+body > main > section[data-name="assets"][data-state="active"],
+body > main > section[data-name="facts"][data-state="active"],
+body > main > section[data-name="findings"][data-state="active"] {
+	display: grid;
+	grid-template-columns: 220px minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
+	overflow: hidden;
+}
+
+agents-sidebar,
+bugs-sidebar,
+changelog-sidebar,
+requirements-sidebar,
+assets-sidebar,
+facts-sidebar,
+findings-sidebar {
+	display: flex;
+	grid-column: 1;
+	flex-direction: column;
+	gap: 12px;
+	min-width: 0px;
+	min-height: 0px;
+	margin: 0px;
+	padding: 16px;
+	overflow-x: hidden;
+	overflow-y: auto;
+	color: var(--aside-color);
+	background: var(--aside-background);
+	border-right: 1px solid var(--border-base);
+	font-family: var(--font-mono);
+	font-size: 14px;
+	line-height: 20px;
+	text-align: left;
+	box-sizing: border-box;
+}
+
+agent-timeline,
+bug-table,
+changelog-table,
+requirement-table,
+asset-table,
+fact-table,
+finding-table {
+	display: block;
+	grid-column: 2;
+	min-width: 0px;
+	min-height: 0px;
+	margin: 0px;
+	padding: 16px 24px;
+	overflow-x: hidden;
+	overflow-y: auto;
+	color: var(--main-color);
+	background: var(--main-background);
+	font-family: var(--font-mono);
+	font-size: 14px;
+	line-height: 20px;
+	text-align: left;
+	box-sizing: border-box;
+}
+
+.filter-title {
+	margin: 0px 0px 4px 0px;
+	padding: 0px;
+	color: var(--aside-color);
+	font-size: 16px;
+	font-weight: bold;
+	line-height: 20px;
+}
+
+.filter-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 0px;
+	padding: 0px;
+}
+
+.filter-field > span {
+	margin: 0px;
+	padding: 0px;
+	color: var(--text-muted);
+	font-size: 12px;
+	line-height: 16px;
+}
+
+.filter-field > input,
+.filter-field > select {
+	width: 100%;
+	min-width: 0px;
+	height: 30px;
+	margin: 0px;
+	padding: 3px 6px;
+	color: var(--input-default-color);
+	background: var(--input-default-background);
+	border: 1px solid var(--input-default-border);
+	border-radius: 4px;
+	font-family: var(--font-mono);
+	font-size: 14px;
+	line-height: 20px;
+	box-sizing: border-box;
+}
+
+.filter-field > input:focus,
+.filter-field > select:focus {
+	border-color: var(--input-focus-color);
+	outline: 1px solid var(--accent);
+	outline-offset: -1px;
+}
+
+.filter-actions {
+	display: flex;
+	margin: 0px;
+	padding: 0px;
+}
+
+.filter-actions > button {
+	width: 100%;
+	margin: 0px;
+	padding: 4px 8px;
+	color: var(--button-default-color);
+	background: var(--button-default-background);
+	border: 1px solid var(--button-default-border);
+	border-radius: 4px;
+	font-family: var(--font-mono);
+	font-size: 14px;
+	line-height: 20px;
+	cursor: pointer;
+}
+
+.filter-actions > button:hover,
+.filter-actions > button:focus-visible {
+	color: var(--button-focus-color);
+	background: var(--button-focus-background);
+}
+
+.table-scroll {
+	width: 100%;
+	overflow-x: auto;
+	overflow-y: hidden;
+}
+
+bug-table table,
+changelog-table table,
+requirement-table table,
+asset-table table,
+fact-table table,
+finding-table table {
+	width: 100%;
+	margin: 0px;
+	padding: 0px;
+	border-collapse: collapse;
+	border-spacing: 0px;
+	table-layout: auto;
+	font-family: var(--font-mono);
+	font-size: 14px;
+	line-height: 20px;
+	text-align: left;
+}
+
+bug-table thead th,
+changelog-table thead th,
+requirement-table thead th,
+asset-table thead th,
+fact-table thead th,
+finding-table thead th {
+	position: sticky;
+	top: 0px;
+	z-index: 1;
+	margin: 0px;
+	padding: 6px 8px;
+	color: var(--text-muted);
+	background: var(--background-raised);
+	border-bottom: 1px solid var(--border-base);
+	font-family: var(--font-mono);
+	font-size: 12px;
+	font-weight: bold;
+	line-height: 18px;
+	white-space: nowrap;
+	text-align: left;
+}
+
+bug-table tbody td,
+changelog-table tbody td,
+requirement-table tbody td,
+asset-table tbody td,
+fact-table tbody td,
+finding-table tbody td {
+	margin: 0px;
+	padding: 6px 8px;
+	color: var(--main-color);
+	background: transparent;
+	border-bottom: 1px solid var(--background-raised-high);
+	font-family: var(--font-mono);
+	font-size: 14px;
+	font-weight: normal;
+	line-height: 20px;
+	text-align: left;
+	vertical-align: top;
+	word-break: break-word;
+}
+
+bug-table tbody tr.package-row td,
+changelog-table tbody tr.package-row td,
+requirement-table tbody tr.package-row td {
+	padding: 4px 8px;
+	color: var(--accent);
+	background: var(--background-raised-high);
+	border-bottom: 1px solid var(--border-base);
+	font-weight: bold;
+}
+
+bug-table tbody tr[data-key],
+changelog-table tbody tr[data-key],
+requirement-table tbody tr[data-key],
+asset-table tbody tr[data-key],
+fact-table tbody tr[data-key],
+finding-table tbody tr[data-key] {
+	cursor: pointer;
+}
+
+bug-table tbody tr[data-key]:hover,
+changelog-table tbody tr[data-key]:hover,
+requirement-table tbody tr[data-key]:hover,
+asset-table tbody tr[data-key]:hover,
+fact-table tbody tr[data-key]:hover,
+finding-table tbody tr[data-key]:hover {
+	background: var(--background-raised);
+}
+
+bug-table tbody tr[data-key]:focus-visible,
+changelog-table tbody tr[data-key]:focus-visible,
+requirement-table tbody tr[data-key]:focus-visible,
+asset-table tbody tr[data-key]:focus-visible,
+fact-table tbody tr[data-key]:focus-visible,
+finding-table tbody tr[data-key]:focus-visible {
+	outline: 1px solid var(--accent);
+	outline-offset: -1px;
+}
+
+bug-table code,
+requirement-table code {
+	padding: 1px 4px;
+	color: var(--markdown-code);
+	background: var(--background-raised);
+	border-radius: 3px;
+	font-family: var(--font-mono);
+	font-size: 13px;
+	white-space: pre-wrap;
+}
+
+bug-table .empty,
+changelog-table .empty,
+requirement-table .empty,
+asset-table .empty,
+fact-table .empty,
+finding-table .empty,
+agent-timeline .empty {
+	margin: 0px;
+	padding: 16px 0px;
+	color: var(--text-muted);
+}
+
+[data-role="state"][data-tone="success"] {
+	color: var(--feedback-success);
+}
+
+[data-role="state"][data-tone="warning"] {
+	color: var(--feedback-warning);
+}
+
+[data-role="state"][data-tone="error"] {
+	color: var(--feedback-error);
+}
+
+[data-role="state"][data-tone="muted"] {
+	color: var(--text-muted);
+}
+
+[data-role="severity"][data-severity="critical"],
+[data-role="severity"][data-severity="high"] {
+	color: var(--feedback-error);
+	font-weight: bold;
+}
+
+[data-role="severity"][data-severity="medium"] {
+	color: var(--feedback-warning);
+	font-weight: bold;
+}
+
+[data-role="severity"][data-severity="low"] {
+	color: var(--feedback-info);
+}
+
+[data-role="severity"][data-severity="info"] {
+	color: var(--text-muted);
+}
+
+[data-role="fact-kind"],
+[data-role="asset-type"],
+[data-role="entry-type"],
+[data-role="finding-status"] {
+	color: var(--accent);
+}
+
+dialog[data-name$="-detail"] article {
+	width: min(760px, 90vw);
+	max-height: 80vh;
+	box-sizing: border-box;
+	overflow: hidden;
+}
+
+dialog[data-name$="-detail"] article h3 {
+	text-align: left;
+	padding: 8px 16px;
+}
+
+.detail-list {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	column-gap: 16px;
+	row-gap: 8px;
+	max-height: 60vh;
+	margin: 0px;
+	padding: 16px 20px;
+	overflow-y: auto;
+	font-family: var(--font-mono);
+	font-size: 14px;
+	line-height: 20px;
+	text-align: left;
+}
+
+.detail-list dt {
+	margin: 0px;
+	padding: 0px;
+	color: var(--text-muted);
+	font-weight: normal;
+	white-space: nowrap;
+}
+
+.detail-list dd {
+	margin: 0px;
+	padding: 0px;
+	color: var(--main-color);
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+@media (max-width: 760px) {
+	body > main > section[data-name="agents"][data-state="active"],
+	body > main > section[data-name="bugs"][data-state="active"],
+	body > main > section[data-name="changelog"][data-state="active"],
+	body > main > section[data-name="requirements"][data-state="active"],
+	body > main > section[data-name="assets"][data-state="active"],
+	body > main > section[data-name="facts"][data-state="active"],
+	body > main > section[data-name="findings"][data-state="active"] {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+
+	agents-sidebar,
+	bugs-sidebar,
+	changelog-sidebar,
+	requirements-sidebar,
+	assets-sidebar,
+	facts-sidebar,
+	findings-sidebar {
+		grid-column: 1;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		border-right: 0px;
+		border-bottom: 1px solid var(--border-base);
+	}
+
+	.filter-title {
+		flex-basis: 100%;
+	}
+
+	.filter-field {
+		flex: 1 1 140px;
+	}
+
+	agent-timeline,
+	bug-table,
+	changelog-table,
+	requirement-table,
+	asset-table,
+	fact-table,
+	finding-table {
+		grid-column: 1;
+		padding: 12px;
+	}
+}

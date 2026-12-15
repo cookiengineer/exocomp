@@ -5,6 +5,8 @@ package controllers
 import "encoding/json"
 import app_components "exocomp-app/components"
 import app_types "exocomp-app/types"
+import "sort"
+import "strconv"
 import "strings"
 import "time"
 
@@ -12,38 +14,51 @@ import "github.com/cookiengineer/gooey/components"
 import "github.com/cookiengineer/gooey/components/app"
 import "github.com/cookiengineer/gooey/components/interfaces"
 
-// Bugs is the standalone controller of the Bugs grid view. It mirrors the
-// legacy `_old_frontend/ui/grids/Bugs.mjs`, owns the fetched reports and the
-// collapse/filter state, and drives the `BugGrid` component.
 type Bugs struct {
-	Main       *app.Main
-	Grid       *app_components.BugGrid
-	Reports    []*app_types.Bug
-	Collapsed  bool
-	Filter     string
-	running    bool
-	generation int
+	Main            *app.Main
+	View            interfaces.View
+	Table           *app_components.BugTable
+	Sidebar         *app_components.BugsSidebar
+	Dialog          *detailDialog
+	Reports         []*app_types.Bug
+	visible_reports []*app_types.Bug
+	Query           string
+	Status          string
+	Collapsed       bool
+	running         bool
+	generation      int
 
-	toggleCollapseListener *components.EventListener
-	changeFilterListener   *components.EventListener
+	filterListener   *components.EventListener
+	collapseListener *components.EventListener
+	selectListener   *components.EventListener
 }
 
 func NewBugs(main *app.Main, view interfaces.View) *Bugs {
 
-	var grid *app_components.BugGrid = nil
+	var table *app_components.BugTable = nil
+	var sidebar *app_components.BugsSidebar = nil
 
 	if view != nil {
 
-		if component := view.Query("section > bug-grid"); component != nil {
-			grid, _ = components.UnwrapComponent[*app_components.BugGrid](component)
+		if component := view.Query("section > bug-table"); component != nil {
+			table, _ = components.UnwrapComponent[*app_components.BugTable](component)
+		}
+
+		if component := view.Query("section > bugs-sidebar"); component != nil {
+			sidebar, _ = components.UnwrapComponent[*app_components.BugsSidebar](component)
 		}
 
 	}
 
 	return &Bugs{
 		Main:    main,
-		Grid:    grid,
+		View:    view,
+		Table:   table,
+		Sidebar: sidebar,
+		Dialog:  newDetailDialog(view, "bug-detail"),
 		Reports: make([]*app_types.Bug, 0),
+		Status:  "all",
+		running: false,
 	}
 
 }
@@ -54,8 +69,57 @@ func (bugs *Bugs) Name() string {
 
 func (bugs *Bugs) Enter() bool {
 
-	if bugs.Grid != nil && bugs.Grid.Footer != nil {
-		bugs.attach(bugs.Grid.Footer.Component)
+	bugs.Dialog.Attach()
+
+	if bugs.Sidebar != nil {
+
+		bugs.filterListener = components.ToEventListener(func(event string, attributes map[string]any) {
+
+			name, _ := attributes["name"].(string)
+			value, _ := attributes["value"].(string)
+
+			if name == "query" {
+
+				bugs.Query = value
+				bugs.Render()
+
+			} else if name == "status" {
+
+				bugs.Status = value
+				bugs.Render()
+
+			}
+
+		}, false)
+
+		bugs.collapseListener = components.ToEventListener(func(event string, attributes map[string]any) {
+
+			bugs.Collapsed = bugs.Collapsed == false
+			bugs.Sidebar.SetCollapsed(bugs.Collapsed)
+			bugs.Render()
+
+		}, false)
+
+		bugs.Sidebar.Component.AddEventListener("change-filter", bugs.filterListener)
+		bugs.Sidebar.Component.AddEventListener("toggle-collapse", bugs.collapseListener)
+
+	}
+
+	if bugs.Table != nil {
+
+		bugs.selectListener = components.ToEventListener(func(event string, attributes map[string]any) {
+
+			key, _ := attributes["key"].(string)
+			index, err := strconv.Atoi(key)
+
+			if err == nil && index >= 0 && index < len(bugs.visible_reports) {
+				bugs.showBug(bugs.visible_reports[index])
+			}
+
+		}, false)
+
+		bugs.Table.Component.AddEventListener("select-record", bugs.selectListener)
+
 	}
 
 	bugs.Render()
@@ -72,22 +136,30 @@ func (bugs *Bugs) Enter() bool {
 func (bugs *Bugs) Leave() bool {
 
 	bugs.running = false
+	bugs.Dialog.Detach()
 
-	if bugs.Grid != nil && bugs.Grid.Footer != nil {
+	if bugs.Sidebar != nil {
 
-		if bugs.toggleCollapseListener != nil {
+		if bugs.filterListener != nil {
 
-			bugs.Grid.Footer.Component.RemoveEventListener("toggle-collapse", bugs.toggleCollapseListener)
-			bugs.toggleCollapseListener = nil
+			bugs.Sidebar.Component.RemoveEventListener("change-filter", bugs.filterListener)
+			bugs.filterListener = nil
+
+		}
+
+		if bugs.collapseListener != nil {
+
+			bugs.Sidebar.Component.RemoveEventListener("toggle-collapse", bugs.collapseListener)
+			bugs.collapseListener = nil
 
 		}
 
-		if bugs.changeFilterListener != nil {
+	}
 
-			bugs.Grid.Footer.Component.RemoveEventListener("change-filter", bugs.changeFilterListener)
-			bugs.changeFilterListener = nil
+	if bugs.Table != nil && bugs.selectListener != nil {
 
-		}
+		bugs.Table.Component.RemoveEventListener("select-record", bugs.selectListener)
+		bugs.selectListener = nil
 
 	}
 
@@ -104,11 +176,13 @@ func (bugs *Bugs) Update() {
 
 func (bugs *Bugs) Render() {
 
-	if bugs.Grid == nil {
+	if bugs.Table == nil {
 		return
 	}
 
-	bugs.Grid.SetBugs(bugs.visible(), bugs.Collapsed)
+	visible := bugs.visible()
+	bugs.visible_reports = visible
+	bugs.Table.SetBugs(visible, bugs.Collapsed)
 
 }
 
@@ -122,37 +196,6 @@ func (bugs *Bugs) loop(generation int) {
 		time.Sleep(5 * time.Second)
 
 	}
-
-}
-
-func (bugs *Bugs) attach(component *components.Component) {
-
-	if component == nil {
-		return
-	}
-
-	bugs.toggleCollapseListener = components.ToEventListener(func(event string, attributes map[string]any) {
-
-		bugs.Collapsed = bugs.Collapsed != true
-
-		bugs.Render()
-
-	}, false)
-
-	component.AddEventListener("toggle-collapse", bugs.toggleCollapseListener)
-
-	bugs.changeFilterListener = components.ToEventListener(func(event string, attributes map[string]any) {
-
-		if value, ok := attributes["value"].(string); ok == true {
-
-			bugs.Filter = value
-			bugs.Render()
-
-		}
-
-	}, false)
-
-	component.AddEventListener("change-filter", bugs.changeFilterListener)
 
 }
 
@@ -183,36 +226,76 @@ func (bugs *Bugs) fetchReports() {
 
 	}
 
+	sort.SliceStable(reports, func(a int, b int) bool {
+
+		if reports[a].File != reports[b].File {
+			return reports[a].File < reports[b].File
+		} else if reports[a].Symbol != reports[b].Symbol {
+			return reports[a].Symbol < reports[b].Symbol
+		} else {
+			return reports[a].Description < reports[b].Description
+		}
+
+	})
+
 	bugs.Reports = reports
 
 }
 
 func (bugs *Bugs) visible() []*app_types.Bug {
 
-	query := strings.ToLower(strings.TrimSpace(bugs.Filter))
+	query := strings.ToLower(strings.TrimSpace(bugs.Query))
+	result := make([]*app_types.Bug, 0)
 
-	if query == "" {
-		return bugs.Reports
-	} else {
+	for _, report := range bugs.Reports {
 
-		result := make([]*app_types.Bug, 0)
+		if report == nil {
+			continue
+		}
 
-		for _, report := range bugs.Reports {
+		if bugs.Status == "open" && report.IsFixed == true {
+			continue
+		} else if bugs.Status == "fixed" && report.IsFixed == false {
+			continue
+		}
 
-			if report == nil {
-				continue
-			}
+		if query != "" {
 
 			haystack := strings.ToLower(report.PackagePath() + " " + report.File + " " + report.Symbol + " " + report.Description)
 
-			if strings.Contains(haystack, query) == true {
-				result = append(result, report)
+			if strings.Contains(haystack, query) == false {
+				continue
 			}
 
 		}
 
-		return result
+		result = append(result, report)
 
 	}
+
+	return result
+
+}
+
+func (bugs *Bugs) showBug(bug *app_types.Bug) {
+
+	if bug == nil {
+		return
+	}
+
+	status := "open"
+
+	if bug.IsFixed == true {
+		status = "fixed"
+	}
+
+	record := detailRecord{}
+	record.Add("Package", bug.PackagePath())
+	record.Add("File", strings.TrimPrefix(bug.File, "./"))
+	record.Add("Symbol", bug.Symbol)
+	record.Add("State", status)
+	record.Add("Description", bug.Description)
+
+	bugs.Dialog.Show("Bug · "+bug.Symbol, record.HTML())
 
 }

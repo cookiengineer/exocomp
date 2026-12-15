@@ -12,41 +12,48 @@ import "github.com/cookiengineer/gooey/components"
 import "github.com/cookiengineer/gooey/components/app"
 import "github.com/cookiengineer/gooey/components/interfaces"
 
-// Changelog is the standalone controller of the Changelog grid view. It mirrors
-// the legacy `_old_frontend/ui/grids/Changelog.mjs`, flattens the nested
-// `map[path]map[symbol][]ChangelogEntry` payload, owns the fetched reports and
-// the collapse/filter state, and drives the `ChangelogGrid` component.
 type Changelog struct {
-	Main    *app.Main
-	Grid    *app_components.ChangelogGrid
-	Reports []*app_types.ChangelogEntry
+	Main            *app.Main
+	View            interfaces.View
+	Table           *app_components.ChangelogTable
+	Sidebar         *app_components.ChangelogSidebar
+	Reports         []*app_types.ChangelogEntry
+	visible_reports []*app_types.ChangelogEntry
+	Query           string
+	Type            string
+	Collapsed       bool
+	running         bool
+	generation      int
 
-	Collapsed bool
-	Filter    string
-
-	running    bool
-	generation int
-
-	toggleCollapseListener *components.EventListener
-	changeFilterListener   *components.EventListener
+	filterListener   *components.EventListener
+	collapseListener *components.EventListener
 }
 
 func NewChangelog(main *app.Main, view interfaces.View) *Changelog {
 
-	var grid *app_components.ChangelogGrid = nil
+	var table *app_components.ChangelogTable = nil
+	var sidebar *app_components.ChangelogSidebar = nil
 
 	if view != nil {
 
-		if component := view.Query("section > changelog-grid"); component != nil {
-			grid, _ = components.UnwrapComponent[*app_components.ChangelogGrid](component)
+		if component := view.Query("section > changelog-table"); component != nil {
+			table, _ = components.UnwrapComponent[*app_components.ChangelogTable](component)
+		}
+
+		if component := view.Query("section > changelog-sidebar"); component != nil {
+			sidebar, _ = components.UnwrapComponent[*app_components.ChangelogSidebar](component)
 		}
 
 	}
 
 	return &Changelog{
 		Main:    main,
-		Grid:    grid,
+		View:    view,
+		Table:   table,
+		Sidebar: sidebar,
 		Reports: make([]*app_types.ChangelogEntry, 0),
+		Type:    "all",
+		running: false,
 	}
 
 }
@@ -57,8 +64,38 @@ func (changelog *Changelog) Name() string {
 
 func (changelog *Changelog) Enter() bool {
 
-	if changelog.Grid != nil && changelog.Grid.Footer != nil {
-		changelog.attach(changelog.Grid.Footer.Component)
+	if changelog.Sidebar != nil {
+
+		changelog.filterListener = components.ToEventListener(func(event string, attributes map[string]any) {
+
+			name, _ := attributes["name"].(string)
+			value, _ := attributes["value"].(string)
+
+			if name == "query" {
+
+				changelog.Query = value
+				changelog.Render()
+
+			} else if name == "type" {
+
+				changelog.Type = value
+				changelog.Render()
+
+			}
+
+		}, false)
+
+		changelog.collapseListener = components.ToEventListener(func(event string, attributes map[string]any) {
+
+			changelog.Collapsed = changelog.Collapsed == false
+			changelog.Sidebar.SetCollapsed(changelog.Collapsed)
+			changelog.Render()
+
+		}, false)
+
+		changelog.Sidebar.Component.AddEventListener("change-filter", changelog.filterListener)
+		changelog.Sidebar.Component.AddEventListener("toggle-collapse", changelog.collapseListener)
+
 	}
 
 	changelog.Render()
@@ -76,19 +113,19 @@ func (changelog *Changelog) Leave() bool {
 
 	changelog.running = false
 
-	if changelog.Grid != nil && changelog.Grid.Footer != nil {
+	if changelog.Sidebar != nil {
 
-		if changelog.toggleCollapseListener != nil {
+		if changelog.filterListener != nil {
 
-			changelog.Grid.Footer.Component.RemoveEventListener("toggle-collapse", changelog.toggleCollapseListener)
-			changelog.toggleCollapseListener = nil
+			changelog.Sidebar.Component.RemoveEventListener("change-filter", changelog.filterListener)
+			changelog.filterListener = nil
 
 		}
 
-		if changelog.changeFilterListener != nil {
+		if changelog.collapseListener != nil {
 
-			changelog.Grid.Footer.Component.RemoveEventListener("change-filter", changelog.changeFilterListener)
-			changelog.changeFilterListener = nil
+			changelog.Sidebar.Component.RemoveEventListener("toggle-collapse", changelog.collapseListener)
+			changelog.collapseListener = nil
 
 		}
 
@@ -107,11 +144,13 @@ func (changelog *Changelog) Update() {
 
 func (changelog *Changelog) Render() {
 
-	if changelog.Grid == nil {
+	if changelog.Table == nil {
 		return
 	}
 
-	changelog.Grid.SetChangelog(changelog.visible(), changelog.Collapsed)
+	visible := changelog.visible()
+	changelog.visible_reports = visible
+	changelog.Table.SetChangelog(visible, changelog.Collapsed)
 
 }
 
@@ -125,37 +164,6 @@ func (changelog *Changelog) loop(generation int) {
 		time.Sleep(5 * time.Second)
 
 	}
-
-}
-
-func (changelog *Changelog) attach(component *components.Component) {
-
-	if component == nil {
-		return
-	}
-
-	changelog.toggleCollapseListener = components.ToEventListener(func(event string, attributes map[string]any) {
-
-		changelog.Collapsed = changelog.Collapsed != true
-
-		changelog.Render()
-
-	}, false)
-
-	component.AddEventListener("toggle-collapse", changelog.toggleCollapseListener)
-
-	changelog.changeFilterListener = components.ToEventListener(func(event string, attributes map[string]any) {
-
-		if value, ok := attributes["value"].(string); ok == true {
-
-			changelog.Filter = value
-			changelog.Render()
-
-		}
-
-	}, false)
-
-	component.AddEventListener("change-filter", changelog.changeFilterListener)
 
 }
 
@@ -196,30 +204,33 @@ func (changelog *Changelog) fetchReports() {
 
 func (changelog *Changelog) visible() []*app_types.ChangelogEntry {
 
-	query := strings.ToLower(strings.TrimSpace(changelog.Filter))
+	query := strings.ToLower(strings.TrimSpace(changelog.Query))
+	result := make([]*app_types.ChangelogEntry, 0)
 
-	if query == "" {
-		return changelog.Reports
-	} else {
+	for _, report := range changelog.Reports {
 
-		result := make([]*app_types.ChangelogEntry, 0)
+		if report == nil {
+			continue
+		}
 
-		for _, report := range changelog.Reports {
+		if changelog.Type != "all" && changelog.Type != "" && report.Type != changelog.Type {
+			continue
+		}
 
-			if report == nil {
-				continue
-			}
+		if query != "" {
 
 			haystack := strings.ToLower(report.PackagePath() + " " + report.Type + " " + report.File + " " + report.Symbol + " " + report.Description)
 
-			if strings.Contains(haystack, query) == true {
-				result = append(result, report)
+			if strings.Contains(haystack, query) == false {
+				continue
 			}
 
 		}
 
-		return result
+		result = append(result, report)
 
 	}
+
+	return result
 
 }

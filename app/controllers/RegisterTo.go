@@ -13,6 +13,10 @@ func RegisterTo(main *app.Main, config *app_types.Config) {
 		return NewChat(main, view, config)
 	}))
 
+	main.RegisterController("agents", app.WrapController(func(main *app.Main, view interfaces.View) *Agents {
+		return NewAgents(main, view)
+	}))
+
 	main.RegisterController("bugs", app.WrapController(func(main *app.Main, view interfaces.View) *Bugs {
 		return NewBugs(main, view)
 	}))
@@ -23,6 +27,18 @@ func RegisterTo(main *app.Main, config *app_types.Config) {
 
 	main.RegisterController("requirements", app.WrapController(func(main *app.Main, view interfaces.View) *Requirements {
 		return NewRequirements(main, view)
+	}))
+
+	main.RegisterController("assets", app.WrapController(func(main *app.Main, view interfaces.View) *Assets {
+		return NewAssets(main, view)
+	}))
+
+	main.RegisterController("facts", app.WrapController(func(main *app.Main, view interfaces.View) *Facts {
+		return NewFacts(main, view)
+	}))
+
+	main.RegisterController("findings", app.WrapController(func(main *app.Main, view interfaces.View) *Findings {
+		return NewFindings(main, view)
 	}))
 
 }

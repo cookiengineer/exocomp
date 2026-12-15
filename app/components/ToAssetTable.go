@@ -7,13 +7,13 @@ import app_types "exocomp-app/types"
 import "github.com/cookiengineer/gooey/bindings/dom"
 import "github.com/cookiengineer/gooey/components"
 
-func ToBugGrid(element *dom.Element) *BugGrid {
+func ToAssetTable(element *dom.Element) *AssetTable {
 
 	component := components.NewComponent(element)
 
-	return &BugGrid{
+	return &AssetTable{
 		Component: &component,
-		bugs:      make([]*app_types.Bug, 0),
+		assets:    make([]*app_types.Asset, 0),
 	}
 
 }

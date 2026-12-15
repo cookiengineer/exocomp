@@ -91,37 +91,67 @@
 				</chat-footer>
 			</section>
 			<section data-name="agents" data-label="Agents" data-path="/agents.html">
-				<article>
-					<h3 data-type="agents">Agents</h3>
-					<p>This view has not been migrated to the Gooey frontend yet.</p>
-				</article>
+				<agents-sidebar data-placeholder="Search agents ..."></agents-sidebar>
+				<agent-timeline data-empty="No agents recorded yet."></agent-timeline>
+				<dialog data-name="agent-detail">
+					<article>
+						<button data-action="close"></button>
+						<h3>Details</h3>
+						<div data-name="detail"></div>
+					</article>
+				</dialog>
 			</section>
 			<section data-name="bugs" data-label="Bugs" data-path="/bugs.html">
-				<bug-grid data-name="grid" data-placeholder="Search bugs ..."></bug-grid>
+				<bugs-sidebar data-placeholder="Search bugs ..."></bugs-sidebar>
+				<bug-table data-empty="No bug reports recorded yet."></bug-table>
+				<dialog data-name="bug-detail">
+					<article>
+						<button data-action="close"></button>
+						<h3>Bug</h3>
+						<div data-name="detail"></div>
+					</article>
+				</dialog>
 			</section>
 			<section data-name="changelog" data-label="Changelog" data-path="/changelog.html">
-				<changelog-grid data-name="grid" data-placeholder="Search changelog ..."></changelog-grid>
+				<changelog-sidebar data-placeholder="Search changelog ..."></changelog-sidebar>
+				<changelog-table data-empty="No changelog entries recorded yet."></changelog-table>
 			</section>
 			<section data-name="requirements" data-label="Requirements" data-path="/requirements.html">
-				<requirement-grid data-name="grid" data-placeholder="Search requirements ..."></requirement-grid>
+				<requirements-sidebar data-placeholder="Search requirements ..."></requirements-sidebar>
+				<requirement-table data-empty="No requirements recorded yet."></requirement-table>
+				<dialog data-name="requirement-detail">
+					<article>
+						<button data-action="close"></button>
+						<h3>Requirement</h3>
+						<div data-name="detail"></div>
+					</article>
+				</dialog>
 			</section>
 			<section data-name="assets" data-label="Assets" data-path="/assets.html">
-				<article>
-					<h3 data-type="assets">Assets</h3>
-					<p data-name="empty">No assets recorded yet.</p>
-				</article>
+				<assets-sidebar data-placeholder="Search assets ..."></assets-sidebar>
+				<asset-table data-empty="No assets recorded yet."></asset-table>
+				<dialog data-name="asset-detail">
+					<article>
+						<button data-action="close"></button>
+						<h3>Asset</h3>
+						<div data-name="detail"></div>
+					</article>
+				</dialog>
 			</section>
 			<section data-name="facts" data-label="Facts" data-path="/facts.html">
-				<article>
-					<h3 data-type="facts">Facts</h3>
-					<p data-name="empty">No facts recorded yet.</p>
-				</article>
+				<facts-sidebar data-placeholder="Search facts ..."></facts-sidebar>
+				<fact-table data-empty="No facts recorded yet."></fact-table>
+				<dialog data-name="fact-detail">
+					<article>
+						<button data-action="close"></button>
+						<h3>Fact</h3>
+						<div data-name="detail"></div>
+					</article>
+				</dialog>
 			</section>
 			<section data-name="findings" data-label="Findings" data-path="/findings.html">
-				<article>
-					<h3 data-type="findings">Findings</h3>
-					<p data-name="empty">No findings recorded yet.</p>
-				</article>
+				<findings-sidebar data-placeholder="Search findings ..."></findings-sidebar>
+				<finding-table data-empty="No findings recorded yet."></finding-table>
 			</section>
 		</main>
 		<script src="wasm_exec.js"></script>
