@@ -1,0 +1,234 @@
+{
+	"agent": {
+		"name": "Peanut Hamper",
+		"description": "writes with humans and plans software project phases",
+		"role": "software-lead",
+		"model": "mock-model",
+		"prompt": "Coordinates implementation and delegates work to contractors.",
+		"temperature": 0.4,
+		"harness": "software-lead",
+		"allowed_programs": null,
+		"allowed_images": null,
+		"allowed_tools": [
+			"agents.Define",
+			"agents.Remove",
+			"agents.Wait",
+			"agents.Answer",
+			"agents.Steer",
+			"agents.Trace",
+			"agents.List",
+			"agents.Roles",
+			"agents.Switch",
+			"agents.Hire",
+			"agents.Fire",
+			"assets.Coverage",
+			"assets.Get",
+			"assets.List",
+			"assets.Neighbors",
+			"assets.Search",
+			"bugs.List",
+			"bugs.Search",
+			"changelog.List",
+			"changelog.Search",
+			"files.List",
+			"files.Read",
+			"files.ReadSymbol",
+			"files.Search",
+			"files.Stat",
+			"findings.Get",
+			"findings.List",
+			"findings.Report",
+			"findings.Search",
+			"harnesses.Define",
+			"harnesses.Get",
+			"harnesses.List",
+			"harnesses.Remove",
+			"humans.AskPermission",
+			"humans.Ask",
+			"humans.Choose",
+			"requirements.List",
+			"requirements.Search",
+			"requirements.Signoff",
+			"skills.List",
+			"skills.Load",
+			"skills.Unload"
+		],
+		"messages": [
+			{
+				"role": "system",
+				"content": "You are Peanut Hamper, the software lead for the Fibonacci project.",
+				"created": "2026-12-15 10:00:00"
+			},
+			{
+				"role": "user",
+				"content": "Implement the Fibonacci package with tests and changelog entries.",
+				"created": "2026-12-15 10:00:05"
+			},
+			{
+				"role": "assistant",
+				"content": "I will delegate the implementation to a coder.",
+				"tool_calls": [
+					{
+						"id": "call_dev_hire_coder",
+						"type": "function",
+						"function": {
+							"name": "agents.Hire",
+							"arguments": {
+								"role": "coder",
+								"prompt": "Implement utils/Fibonacci.go",
+								"sandbox": "./work/coder"
+							}
+						}
+					}
+				],
+				"created": "2026-12-15 10:00:15"
+			},
+			{
+				"role": "tool",
+				"content": "agents.Hire: Agent \"Peanut Coder\" hired to work in \"./work/coder\" on:\nImplement utils/Fibonacci.go",
+				"tool_call_id": "call_dev_hire_coder",
+				"tool_name": "agents.Hire",
+				"created": "2026-12-15 10:00:20"
+			},
+			{
+				"role": "assistant",
+				"content": "I will also hire a tester for the unit tests.",
+				"tool_calls": [
+					{
+						"id": "call_dev_hire_tester",
+						"type": "function",
+						"function": {
+							"name": "agents.Hire",
+							"arguments": {
+								"role": "tester",
+								"prompt": "Write tests for utils/Fibonacci.go",
+								"sandbox": "./work/tester"
+							}
+						}
+					}
+				],
+				"created": "2026-12-15 10:00:25"
+			},
+			{
+				"role": "tool",
+				"content": "agents.Hire: Agent \"Peanut Tester\" hired to work in \"./work/tester\" on:\nWrite tests for utils/Fibonacci.go",
+				"tool_call_id": "call_dev_hire_tester",
+				"tool_name": "agents.Hire",
+				"created": "2026-12-15 10:00:32"
+			},
+			{
+				"role": "assistant",
+				"content": "Waiting for both contractors to report back.",
+				"tool_calls": [
+					{
+						"id": "call_dev_wait",
+						"type": "function",
+						"function": {
+							"name": "agents.Wait",
+							"arguments": {
+								"names": [
+									"Peanut Coder",
+									"Peanut Tester"
+								],
+								"mode": "all",
+								"timeout_seconds": 120
+							}
+						}
+					}
+				],
+				"created": "2026-12-15 10:00:40"
+			},
+			{
+				"role": "tool",
+				"content": "agents.Wait: All agents finished.\n- Peanut Coder: finished\n- Peanut Tester: failed",
+				"tool_call_id": "call_dev_wait",
+				"tool_name": "agents.Wait",
+				"created": "2026-12-15 10:01:30"
+			},
+			{
+				"role": "assistant",
+				"content": "Let me inspect the changelog for the Fibonacci symbol.",
+				"tool_calls": [
+					{
+						"id": "call_dev_changelog",
+						"type": "function",
+						"function": {
+							"name": "changelog.Search",
+							"arguments": {
+								"path": "./utils/Fibonacci.go",
+								"symbol": "Fibonacci"
+							}
+						}
+					}
+				],
+				"created": "2026-12-15 10:01:35"
+			},
+			{
+				"role": "tool",
+				"content": "changelog.Search: File \"./utils/Fibonacci.go\" with Symbol \"Fibonacci\" contains 3 Changelog entries.",
+				"tool_call_id": "call_dev_changelog",
+				"tool_name": "changelog.Search",
+				"created": "2026-12-15 10:01:36"
+			},
+			{
+				"role": "assistant",
+				"content": "Checking the missing migration file.",
+				"tool_calls": [
+					{
+						"id": "call_dev_missing",
+						"type": "function",
+						"function": {
+							"name": "files.Read",
+							"arguments": {
+								"path": "./missing.go"
+							}
+						}
+					}
+				],
+				"created": "2026-12-15 10:01:40"
+			},
+			{
+				"role": "tool",
+				"content": "Error: files.Read: File \"./missing.go\" does not exist.",
+				"tool_call_id": "call_dev_missing",
+				"tool_name": "files.Read",
+				"created": "2026-12-15 10:01:41"
+			},
+			{
+				"role": "assistant",
+				"content": "The Fibonacci package and tests are ready for review.",
+				"created": "2026-12-15 10:01:50"
+			},
+			{
+				"role": "assistant",
+				"content": "Final review completed after a short break.",
+				"created": "2026-12-15 10:02:55"
+			}
+		],
+		"sandbox": ".",
+		"context-usage": {
+			"length": 0,
+			"tokens": 0,
+			"prompt_tokens": 0,
+			"completion_tokens": 0,
+			"total_tokens": 0,
+			"cost": 0
+		},
+		"status": "planning",
+		"started-at": "2026-12-15 10:00:00",
+		"finished-at": "0001-01-01 00:00:00"
+	},
+	"config": {
+		"name": "Peanut Hamper",
+		"role": "software-lead",
+		"harness": "",
+		"model": "mock-model",
+		"prompt": "",
+		"temperature": 0.4,
+		"playground": ".",
+		"sandbox": ".",
+		"url": "http://localhost:11434/v1",
+		"debug": false,
+		"providers": {}
+	}
+}

@@ -1,0 +1,149 @@
+{
+	"name": "Peanut Tester",
+	"description": "implements unit tests, writes bug reports",
+	"role": "tester",
+	"model": "mock-model",
+	"prompt": "Writes unit tests and reports discovered bugs.",
+	"temperature": 0.4,
+	"harness": "tester",
+	"allowed_programs": [
+		"gitleaks",
+		"go",
+		"gofmt",
+		"gopls",
+		"gosec"
+	],
+	"allowed_images": null,
+	"allowed_tools": [
+		"agents.Quit",
+		"agents.Switch",
+		"bugs.Add",
+		"bugs.List",
+		"bugs.Search",
+		"changelog.Add",
+		"changelog.Change",
+		"changelog.Deprecate",
+		"changelog.Fix",
+		"changelog.Remove",
+		"changelog.List",
+		"changelog.Search",
+		"files.Copy",
+		"files.List",
+		"files.Read",
+		"files.ReadSymbol",
+		"files.Search",
+		"files.Stat",
+		"humans.AskPermission",
+		"files.Write",
+		"files.WriteSymbol",
+		"programs.Define",
+		"programs.Execute",
+		"programs.List",
+		"programs.Stat",
+		"requirements.List",
+		"requirements.Search"
+	],
+	"messages": [
+		{
+			"role": "system",
+			"content": "You are Peanut Tester. Write tests and report bugs.",
+			"created": "2026-12-15 10:00:30"
+		},
+		{
+			"role": "user",
+			"content": "Write tests for utils/Fibonacci.go.",
+			"created": "2026-12-15 10:00:30"
+		},
+		{
+			"role": "assistant",
+			"content": "Writing unit tests.",
+			"tool_calls": [
+				{
+					"id": "call_tester_write",
+					"type": "function",
+					"function": {
+						"name": "files.Write",
+						"arguments": {
+							"path": "./utils/fibonacci_test.go",
+							"content": "package utils"
+						}
+					}
+				}
+			],
+			"created": "2026-12-15 10:00:36"
+		},
+		{
+			"role": "tool",
+			"content": "files.Write: Wrote 120 bytes.",
+			"tool_call_id": "call_tester_write",
+			"tool_name": "files.Write",
+			"created": "2026-12-15 10:00:37"
+		},
+		{
+			"role": "assistant",
+			"content": "Reporting the cache bug.",
+			"tool_calls": [
+				{
+					"id": "call_tester_bug",
+					"type": "function",
+					"function": {
+						"name": "bugs.Add",
+						"arguments": {
+							"path": "./utils/Fibonacci.go",
+							"symbol": "Fibonacci",
+							"description": "Returns stale memoized value after cache reset."
+						}
+					}
+				}
+			],
+			"created": "2026-12-15 10:00:45"
+		},
+		{
+			"role": "tool",
+			"content": "bugs.Add: Bug report with 52 B written.",
+			"tool_call_id": "call_tester_bug",
+			"tool_name": "bugs.Add",
+			"created": "2026-12-15 10:00:46"
+		},
+		{
+			"role": "assistant",
+			"content": "Running the test suite.",
+			"tool_calls": [
+				{
+					"id": "call_tester_run",
+					"type": "function",
+					"function": {
+						"name": "programs.Execute",
+						"arguments": {
+							"program": "go",
+							"args": [
+								"test",
+								"./utils"
+							]
+						}
+					}
+				}
+			],
+			"created": "2026-12-15 10:01:10"
+		},
+		{
+			"role": "tool",
+			"content": "Error: programs.Execute: Program exited with an error.",
+			"tool_call_id": "call_tester_run",
+			"tool_name": "programs.Execute",
+			"created": "2026-12-15 10:01:16"
+		}
+	],
+	"sandbox": "./work/tester",
+	"context-usage": {
+		"length": 0,
+		"tokens": 0,
+		"prompt_tokens": 0,
+		"completion_tokens": 0,
+		"total_tokens": 0,
+		"cost": 0
+	},
+	"status": "failed",
+	"started-at": "2026-12-15 10:00:30",
+	"finished-at": "2026-12-15 10:01:20"
+}

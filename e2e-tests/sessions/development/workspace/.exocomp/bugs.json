@@ -1,0 +1,42 @@
+{
+	"./cmd/fibonacci/main.go": {
+		"main": {
+			"is_fixed": false,
+			"file": "./cmd/fibonacci/main.go",
+			"symbol": "main",
+			"description": "CLI accepts negative indexes without validation."
+		}
+	},
+	"./utils/Fibonacci.go": {
+		"Fibonacci": {
+			"is_fixed": false,
+			"file": "./utils/Fibonacci.go",
+			"symbol": "Fibonacci",
+			"description": "Returns stale memoized value after cache reset."
+		}
+	},
+	"./utils/NormalizeIndex.go": {
+		"NormalizeIndex": {
+			"is_fixed": true,
+			"file": "./utils/NormalizeIndex.go",
+			"symbol": "NormalizeIndex",
+			"description": "Off-by-one error for zero-based input."
+		}
+	},
+	"./api/JSONHandler.go": {
+		"JSONHandler.Serve": {
+			"is_fixed": false,
+			"file": "./api/JSONHandler.go",
+			"symbol": "JSONHandler.Serve",
+			"description": "Returns nil for malformed request bodies."
+		}
+	},
+	"./api/Payload.go": {
+		"ParsePayload": {
+			"is_fixed": true,
+			"file": "./api/Payload.go",
+			"symbol": "ParsePayload",
+			"description": "Ignores unknown keys instead of reporting them."
+		}
+	}
+}

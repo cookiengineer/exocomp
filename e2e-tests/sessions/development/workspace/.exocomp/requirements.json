@@ -1,0 +1,72 @@
+{
+	"./utils/Fibonacci.go": {
+		"Fibonacci": {
+			"type": "func",
+			"file": "./utils/Fibonacci.go",
+			"symbol": "Fibonacci",
+			"declaration": "func Fibonacci(n int) int",
+			"behavior": "Returns the nth Fibonacci number iteratively.",
+			"is_implemented": true
+		}
+	},
+	"./api/Handler.go": {
+		"Handler": {
+			"type": "interface",
+			"file": "./api/Handler.go",
+			"symbol": "Handler",
+			"declaration": "type Handler interface {\n\tServe() error\n}",
+			"behavior": "Handles API requests and returns transport errors.",
+			"is_implemented": true
+		}
+	},
+	"./api/JSONHandler.go": {
+		"JSONHandler": {
+			"type": "struct",
+			"file": "./api/JSONHandler.go",
+			"symbol": "JSONHandler",
+			"declaration": "type JSONHandler struct {\n\tPrefix string\n}",
+			"behavior": "Serializes responses as JSON with a configurable prefix.",
+			"is_implemented": true
+		}
+	},
+	"./api/Payload.go": {
+		"Payload": {
+			"type": "type",
+			"file": "./api/Payload.go",
+			"symbol": "Payload",
+			"declaration": "type Payload map[string]any",
+			"behavior": "Flexible JSON payload map.",
+			"is_implemented": true
+		}
+	},
+	"./cmd/fibonacci/main.go": {
+		"main": {
+			"type": "func",
+			"file": "./cmd/fibonacci/main.go",
+			"symbol": "main",
+			"declaration": "func main()",
+			"behavior": "Prints request sequence results from CLI arguments.",
+			"is_implemented": true
+		}
+	},
+	"./utils/cache.go": {
+		"Cache": {
+			"type": "struct",
+			"file": "./utils/cache.go",
+			"symbol": "Cache",
+			"declaration": "type Cache struct {\n\tentries map[int]int\n}",
+			"behavior": "Memoization cache for repeated sequence lookups.",
+			"is_implemented": false
+		}
+	},
+	"./utils/statistics.go": {
+		"Mean": {
+			"type": "func",
+			"file": "./utils/statistics.go",
+			"symbol": "Mean",
+			"declaration": "func Mean(values []float64) float64",
+			"behavior": "Returns the arithmetic mean; planned for statistics helpers.",
+			"is_implemented": false
+		}
+	}
+}

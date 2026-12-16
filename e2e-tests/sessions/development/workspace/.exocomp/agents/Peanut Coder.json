@@ -1,0 +1,170 @@
+{
+	"name": "Peanut Coder",
+	"description": "implements specifications into Go code",
+	"role": "coder",
+	"model": "mock-model",
+	"prompt": "Implements Go packages and records changelog entries.",
+	"temperature": 0.4,
+	"harness": "coder",
+	"allowed_programs": [
+		"gitleaks",
+		"go",
+		"gofmt",
+		"gopls",
+		"gosec"
+	],
+	"allowed_images": null,
+	"allowed_tools": [
+		"agents.Quit",
+		"agents.Switch",
+		"bugs.Add",
+		"bugs.Fix",
+		"bugs.List",
+		"bugs.Search",
+		"changelog.Add",
+		"changelog.Change",
+		"changelog.Deprecate",
+		"changelog.Fix",
+		"changelog.Remove",
+		"changelog.List",
+		"changelog.Search",
+		"files.Copy",
+		"files.List",
+		"files.Read",
+		"files.ReadSymbol",
+		"files.Search",
+		"files.Stat",
+		"humans.AskPermission",
+		"files.Write",
+		"files.WriteSymbol",
+		"programs.Define",
+		"programs.Execute",
+		"programs.List",
+		"programs.Stat",
+		"requirements.List",
+		"requirements.Search"
+	],
+	"messages": [
+		{
+			"role": "system",
+			"content": "You are Peanut Coder. Implement the assigned package and log changes.",
+			"created": "2026-12-15 10:00:18"
+		},
+		{
+			"role": "user",
+			"content": "Implement utils/Fibonacci.go and log the change.",
+			"created": "2026-12-15 10:00:18"
+		},
+		{
+			"role": "assistant",
+			"content": "Reading the existing package.",
+			"tool_calls": [
+				{
+					"id": "call_coder_read",
+					"type": "function",
+					"function": {
+						"name": "files.Read",
+						"arguments": {
+							"path": "./utils/Fibonacci.go"
+						}
+					}
+				}
+			],
+			"created": "2026-12-15 10:00:24"
+		},
+		{
+			"role": "tool",
+			"content": "package utils\n\n// Fibonacci returns the nth Fibonacci number.",
+			"tool_call_id": "call_coder_read",
+			"tool_name": "files.Read",
+			"created": "2026-12-15 10:00:25"
+		},
+		{
+			"role": "assistant",
+			"content": "Writing the implementation.",
+			"tool_calls": [
+				{
+					"id": "call_coder_write",
+					"type": "function",
+					"function": {
+						"name": "files.Write",
+						"arguments": {
+							"path": "./utils/Fibonacci.go",
+							"content": "package utils"
+						}
+					}
+				}
+			],
+			"created": "2026-12-15 10:00:30"
+		},
+		{
+			"role": "tool",
+			"content": "files.Write: Wrote 156 bytes.",
+			"tool_call_id": "call_coder_write",
+			"tool_name": "files.Write",
+			"created": "2026-12-15 10:00:31"
+		},
+		{
+			"role": "assistant",
+			"content": "Logging the change.",
+			"tool_calls": [
+				{
+					"id": "call_coder_changelog",
+					"type": "function",
+					"function": {
+						"name": "changelog.Add",
+						"arguments": {
+							"path": "./utils/Fibonacci.go",
+							"symbol": "Fibonacci",
+							"description": "Added iterative Fibonacci implementation."
+						}
+					}
+				}
+			],
+			"created": "2026-12-15 10:00:35"
+		},
+		{
+			"role": "tool",
+			"content": "changelog.Add: Log entry created for File \"./utils/Fibonacci.go\" with Symbol \"Fibonacci\".",
+			"tool_call_id": "call_coder_changelog",
+			"tool_name": "changelog.Add",
+			"created": "2026-12-15 10:00:36"
+		},
+		{
+			"role": "assistant",
+			"content": "Reporting completion.",
+			"tool_calls": [
+				{
+					"id": "call_coder_quit",
+					"type": "function",
+					"function": {
+						"name": "agents.Quit",
+						"arguments": {
+							"message": "my work is done\nImplemented the Fibonacci sequence helpers."
+						}
+					}
+				}
+			],
+			"created": "2026-12-15 10:01:00"
+		},
+		{
+			"role": "tool",
+			"content": "agents.Quit: Work Report\nmy work is done\nImplemented the Fibonacci sequence helpers.",
+			"tool_call_id": "call_coder_quit",
+			"tool_name": "agents.Quit",
+			"created": "2026-12-15 10:01:01"
+		}
+	],
+	"sandbox": "./work/coder",
+	"context-usage": {
+		"length": 0,
+		"tokens": 0,
+		"prompt_tokens": 0,
+		"completion_tokens": 0,
+		"total_tokens": 0,
+		"cost": 0
+	},
+	"status": "finished",
+	"started-at": "2026-12-15 10:00:18",
+	"finished-at": "2026-12-15 10:01:05"
+}

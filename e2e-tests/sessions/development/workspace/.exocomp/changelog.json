@@ -1,0 +1,85 @@
+{
+	"./utils/Fibonacci.go": {
+		"Fibonacci": [
+			{
+				"date": "2026-12-15T00:00:00Z",
+				"type": "Change",
+				"file": "./utils/Fibonacci.go",
+				"symbol": "Fibonacci",
+				"description": "Exposed memoized sequence helper."
+			},
+			{
+				"date": "2026-12-14T00:00:00Z",
+				"type": "Fix",
+				"file": "./utils/Fibonacci.go",
+				"symbol": "Fibonacci",
+				"description": "Corrected negative index handling."
+			},
+			{
+				"date": "2026-12-12T00:00:00Z",
+				"type": "Add",
+				"file": "./utils/Fibonacci.go",
+				"symbol": "Fibonacci",
+				"description": "Added iterative Fibonacci implementation."
+			}
+		]
+	},
+	"./utils/NormalizeIndex.go": {
+		"NormalizeIndex": [
+			{
+				"date": "2026-12-14T00:00:00Z",
+				"type": "Fix",
+				"file": "./utils/NormalizeIndex.go",
+				"symbol": "NormalizeIndex",
+				"description": "Clamped out-of-range indexes."
+			}
+		]
+	},
+	"./api/Handler.go": {
+		"Handler": [
+			{
+				"date": "2026-12-14T00:00:00Z",
+				"type": "Deprecate",
+				"file": "./api/Handler.go",
+				"symbol": "Handler",
+				"description": "Deprecated legacy Serve signature."
+			},
+			{
+				"date": "2026-12-13T00:00:00Z",
+				"type": "Add",
+				"file": "./api/Handler.go",
+				"symbol": "Handler",
+				"description": "Added JSON handler interface."
+			}
+		]
+	},
+	"./api/Payload.go": {
+		"Payload": [
+			{
+				"date": "2026-12-15T00:00:00Z",
+				"type": "Remove",
+				"file": "./api/Payload.go",
+				"symbol": "Payload",
+				"description": "Removed unused Payload helper."
+			}
+		]
+	},
+	"./cmd/fibonacci/main.go": {
+		"main": [
+			{
+				"date": "2026-12-14T00:00:00Z",
+				"type": "Fix",
+				"file": "./cmd/fibonacci/main.go",
+				"symbol": "main",
+				"description": "Fixed argument parsing for empty input."
+			},
+			{
+				"date": "2026-12-11T00:00:00Z",
+				"type": "Add",
+				"file": "./cmd/fibonacci/main.go",
+				"symbol": "main",
+				"description": "Added CLI entry point."
+			}
+		]
+	}
+}

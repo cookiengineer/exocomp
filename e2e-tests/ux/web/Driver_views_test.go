@@ -12,8 +12,35 @@ func startSessionFixtureServer(t *testing.T, fixture_name string, role string) *
 
 	t.Helper()
 
+	return startSessionFixtureServerWithSession(t, fixture_name, role, true)
+
+}
+
+func startSessionFixtureServerWithoutSession(t *testing.T, fixture_name string, role string) *serverProcess {
+
+	t.Helper()
+
+	return startSessionFixtureServerWithSession(t, fixture_name, role, false)
+
+}
+
+func startSessionFixtureServerWithSession(t *testing.T, fixture_name string, role string, keep_session bool) *serverProcess {
+
+	t.Helper()
+
 	fixture_dir := filepath.Join(harness.RepositoryRoot(), "sessions", fixture_name)
 	workspace := harness.PrepareSessionFixture(t, fixture_dir)
+
+	if keep_session == false {
+
+		err := os.Remove(filepath.Join(workspace, ".exocomp", "session.json"))
+
+		if err != nil && os.IsNotExist(err) == false {
+			t.Fatal(err)
+		}
+
+	}
+
 	home := t.TempDir()
 	scenario := newScenario()
 	mock := harness.NewMockLLM(scenario)
@@ -134,7 +161,7 @@ func TestSessionFixtureStandaloneViewPages(t *testing.T) {
 		view       string
 		expression string
 	}{
-		{"agents.html", "agents", "Array.from(document.querySelectorAll('header ul li:not([hidden])')).map(li => li.innerText).join(',') === 'Chat,Agents,Assets,Facts,Findings' && document.querySelectorAll('agent-timeline .agent-lane').length === 4"},
+		{"agents.html", "agents", "Array.from(document.querySelectorAll('header ul li:not([hidden])')).map(li => li.innerText).join(',') === 'Chat,Agents,Assets,Facts,Findings,Samples' && document.querySelectorAll('agent-timeline .agent-lane').length === 4"},
 		{"assets.html", "assets", "document.querySelectorAll('asset-table tr[data-key]').length === 13 && document.querySelector('header ul li[data-state=\"active\"] a').dataset.view === 'assets'"},
 		{"facts.html", "facts", "document.querySelectorAll('fact-table tr[data-key]').length === 7 && document.querySelector('header ul li[data-state=\"active\"] a').dataset.view === 'facts'"},
 		{"findings.html", "findings", "document.querySelectorAll('finding-table tr[data-key]').length === 5 && document.querySelector('header ul li[data-state=\"active\"] a').dataset.view === 'findings'"},
@@ -257,7 +284,7 @@ func TestSessionFixtureDevelopmentViews(t *testing.T) {
 
 func TestSessionFixtureDevelopmentSamplesView(t *testing.T) {
 
-	process := startSessionFixtureServer(t, "development", "reverser")
+	process := startSessionFixtureServerWithoutSession(t, "development", "reverser")
 	driver := openPage(t, process)
 
 	openView(t, driver, "samples")
