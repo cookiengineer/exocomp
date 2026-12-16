@@ -226,6 +226,20 @@ func (runtime *Runtime) Assert(t *testing.T) {
 		runtime.assertLeadContains(t)
 	}
 
+	if runtime.Scenario.Assert.LeadCompactionContains != "" {
+
+		summary := ""
+
+		if runtime.Session.Agent != nil && runtime.Session.Agent.Compaction != nil {
+			summary = runtime.Session.Agent.Compaction.Summary
+		}
+
+		if strings.Contains(summary, runtime.Scenario.Assert.LeadCompactionContains) == false {
+			t.Errorf("expected lead compaction summary to contain %q", runtime.Scenario.Assert.LeadCompactionContains)
+		}
+
+	}
+
 	for _, expected := range runtime.Scenario.Assert.LeadTraceContains {
 		runtime.assertLeadTraceContains(t, expected)
 	}

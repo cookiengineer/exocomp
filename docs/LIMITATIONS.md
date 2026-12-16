@@ -57,6 +57,17 @@ sandboxed programs in that session. Host/CIDR scope is enforced only by
 `websites.*`; role prompts and `assets.Scope` provide the policy boundary for
 raw programs.
 
+## Context compaction
+
+Compaction is lossy: older messages are represented by a structured summary
+checkpoint while the full transcript remains stored locally. Compaction cannot
+create room when fixed instructions and tool schemas alone exceed the model
+window. Provider context windows must be declared with `context_length` when
+they are not discoverable through the local `/models` endpoints. Background
+compaction and provider-native encrypted compaction are not implemented.
+Automatic recovery retries a context-length rejection once; a second rejection
+is returned as an error.
+
 ## Other known limitations
 
 - The tester role has `files.Write` and is therefore trusted by prompt, not by a

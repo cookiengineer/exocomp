@@ -33,6 +33,7 @@ Successful responses use `application/json`.
 | Verb | Route | Request | Response |
 |:-----|:------|:--------|:---------|
 | `POST` | `/api/session/calltool` | [schemas.ToolCall](../source/schemas/ToolCall.go) | `schemas.Message` (the resulting tool message) |
+| `POST` | `/api/session/compact` | optional JSON body | Compaction result (`compacted`, `compaction`, `summarized_count`, `compactions`) |
 | `POST` | `/api/session/sendchatrequest` | [schemas.Message](../source/schemas/Message.go) | `[]*schemas.Message` (messages appended by the request) |
 
 ## Humans Tool Interaction

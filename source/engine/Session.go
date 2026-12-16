@@ -10,7 +10,10 @@ import tools_humans "exocomp/tools/humans"
 import "exocomp/types"
 import utils_capabilities "exocomp/utils/capabilities"
 import utils_chat "exocomp/utils/chat"
+import utils_compaction "exocomp/utils/compaction"
+import utils_tokens "exocomp/utils/tokens"
 import "encoding/json"
+import "errors"
 import "fmt"
 import "io"
 import net_http "net/http"
@@ -75,7 +78,7 @@ func NewSession(agent *types.Agent, config *types.Config) *Session {
 
 	}
 
-	session.Agent.ContextUsage.Length = session.Config.GetContextLength(session.Agent.Model)
+	session.Agent.ContextUsage.Length = session.Config.ResolveContextLength(session.Agent.Model)
 
 	session.mutex.Unlock()
 
@@ -888,6 +891,28 @@ func (session *Session) GetAgents() []*types.Agent {
 
 }
 
+func (session *Session) GetActiveMessages() []*schemas.Message {
+
+	session.mutex.RLock()
+
+	messages := session.Agent.Messages
+	var state *types.CompactionState
+
+	if session.Agent.Compaction != nil {
+
+		tmp := *session.Agent.Compaction
+		state = &tmp
+
+	}
+
+	result := utils_compaction.BuildActiveMessages(messages, state)
+
+	session.mutex.RUnlock()
+
+	return result
+
+}
+
 func (session *Session) GetMessages(from int) []*schemas.Message {
 
 	session.mutex.RLock()
@@ -1308,14 +1333,17 @@ func (session *Session) SwitchAgent(agent *types.Agent, summary string) error {
 
 		}
 
-		if strings.TrimSpace(summary) != "" {
+		trimmed_summary := strings.TrimSpace(summary)
 
-			messages = append(messages, &schemas.Message{
-				Role:    "assistant",
-				Content: strings.TrimSpace(summary),
-				Created: schemas.NewDatetime(),
-			})
-
+		if trimmed_summary != "" {
+			agent.Compaction = &types.CompactionState{
+				Summary:         trimmed_summary,
+				SummarizedCount: 0,
+				Compactions:     1,
+				UpdatedAt:       schemas.NewDatetime(),
+			}
+		} else {
+			agent.Compaction = nil
 		}
 
 		session.mutex.Lock()
@@ -1336,6 +1364,8 @@ func (session *Session) SwitchAgent(agent *types.Agent, summary string) error {
 			if agent.Harness != nil {
 				session.Config.Harness = agent.Harness.Name
 			}
+
+			agent.ContextUsage.Length = session.Config.ResolveContextLength(agent.Model)
 
 		}
 
@@ -1363,99 +1393,91 @@ func (session *Session) SwitchRole(role string) (string, error) {
 
 		if tool != nil {
 
-			agents_tool, ok := tool.(*tools_agents.Agents)
+			messages := session.GetMessages(0)
+			history := make([]*schemas.Message, 0)
 
-			if ok == true {
+			for m := 0; m < len(messages); m++ {
 
-				messages := session.GetMessages(0)
-				history := make([]*schemas.Message, 0)
+				message := messages[m]
 
-				for m := 0; m < len(messages); m++ {
+				if message != nil && message.Role == "assistant" {
 
-					message := messages[m]
+					tool_calls, err := utils_chat.FindToolCalls(message, []string{"agents.Switch"})
 
-					if message != nil && message.Role == "assistant" {
-
-						tool_calls, err := utils_chat.FindToolCalls(message, []string{"agents.Switch"})
-
-						if err == nil && len(tool_calls) > 0 {
-							break
-						}
-
+					if err == nil && len(tool_calls) > 0 {
+						break
 					}
-
-					history = append(history, message)
 
 				}
 
-				summary, err0 := agents_tool.Summarize(history)
+				history = append(history, message)
 
-				if err0 == nil {
+			}
 
-					config := *session.Config
+			summary, err0 := session.summaryForSwitch(history)
 
-					config.Name = ""
-					config.Role = role
-					config.Harness = ""
-					config.Model = ""
-					config.Prompt = ""
-					config.Temperature = 0.0
-					config.Providers = make(map[string]types.Provider)
+			if err0 == nil {
 
-					for model, provider := range session.Config.Providers {
-						config.Providers[model] = provider
-					}
+				config := *session.Config
 
-					if types.GlobalConfig != nil {
+				config.Name = ""
+				config.Role = role
+				config.Harness = ""
+				config.Model = ""
+				config.Prompt = ""
+				config.Temperature = 0.0
+				config.Providers = make(map[string]types.Provider)
 
-						for model, provider := range types.GlobalConfig.Providers {
+				for model, provider := range session.Config.Providers {
+					config.Providers[model] = provider
+				}
 
-							_, ok := config.Providers[model]
+				if types.GlobalConfig != nil {
 
-							if ok == false {
-								config.Providers[model] = provider
-							}
+					for model, provider := range types.GlobalConfig.Providers {
 
+						_, ok := config.Providers[model]
+
+						if ok == false {
+							config.Providers[model] = provider
 						}
 
 					}
 
-					new_agent := session.Blueprints.NewAgent(&config)
+				}
 
-					if new_agent != nil {
+				new_agent := session.Blueprints.NewAgent(&config)
 
-						if session.Config.Providers == nil {
-							session.Config.Providers = make(map[string]types.Provider)
-						}
+				if new_agent != nil {
 
-						for model, provider := range config.Providers {
-							session.Config.Providers[model] = provider
-						}
+					if session.Config.Providers == nil {
+						session.Config.Providers = make(map[string]types.Provider)
+					}
 
-						err1 := session.SwitchAgent(new_agent, summary)
+					for model, provider := range config.Providers {
+						session.Config.Providers[model] = provider
+					}
 
-						if err1 == nil {
+					err1 := session.SwitchAgent(new_agent, summary)
 
-							session.InstallTools()
-							session.InstallAdapters()
-							session.rebindAgentsTool()
+					if err1 == nil {
 
-							return fmt.Sprintf("agents.Switch: Switched to agent role \"%s\".", new_agent.Role), nil
+						session.InstallTools()
+						session.InstallAdapters()
+						session.rebindAgentsTool()
 
-						} else {
-							return "", fmt.Errorf("agents.Switch: %s", err1.Error())
-						}
+						return fmt.Sprintf("agents.Switch: Switched to agent role \"%s\".", new_agent.Role), nil
 
 					} else {
-						return "", fmt.Errorf("agents.Switch: Unknown agent role \"%s\".", role)
+						return "", fmt.Errorf("agents.Switch: %s", err1.Error())
 					}
 
 				} else {
-					return "", err0
+					return "", fmt.Errorf("agents.Switch: Unknown agent role \"%s\".", role)
 				}
 
 			} else {
-				return "", fmt.Errorf("agents.Switch: Tool does not exist.")
+				return "", err0
 			}
 
 		} else {
@@ -1531,9 +1553,495 @@ func (session *Session) shrinkToolCalls() {
 	if session != nil && session.Agent != nil {
 
 		session.mutex.Lock()
-		session.Agent.Messages = utils_chat.ShrinkMessages(session.Agent.Messages)
+
+		old_messages := session.Agent.Messages
+		shrunk, removed := utils_chat.ShrinkMessagesWithRemovals(old_messages)
+
+		if len(removed) > 0 && session.Agent.Compaction != nil {
+
+			removed_set := make(map[int]bool, len(removed))
+
+			for _, index := range removed {
+				removed_set[index] = true
+			}
+
+			non_system_index := 0
+			removed_before := 0
+
+			for index, message := range old_messages {
+
+				if message != nil && message.Role != "system" {
+
+					if removed_set[index] == true && non_system_index < session.Agent.Compaction.SummarizedCount {
+						removed_before++
+					}
+
+					non_system_index++
+
+				}
+
+			}
+
+			session.Agent.Compaction.SummarizedCount -= removed_before
+
+			if session.Agent.Compaction.SummarizedCount < 0 {
+				session.Agent.Compaction.SummarizedCount = 0
+			}
+
+		}
+
+		session.Agent.Messages = shrunk
 		session.mutex.Unlock()
 
+	}
+
+}
+
+func (session *Session) compactionModel() string {
+
+	if session != nil && session.Config != nil && session.Agent != nil {
+
+		model := strings.TrimSpace(session.Config.Compaction.Model)
+
+		if model != "" && session.Config.HasProvider(model) == true {
+			return model
+		} else {
+			return session.Agent.Model
+		}
+
+	} else {
+		return ""
+	}
+
+}
+
+func (session *Session) compactionWindow(model string) int {
+
+	if session != nil && session.Config != nil {
+
+		if provider, ok := session.Config.Providers[model]; ok == true && provider.ContextLength > 0 {
+			return int(provider.ContextLength)
+		}
+
+	}
+
+	if session != nil && session.Agent != nil && session.Agent.ContextUsage.Length > 0 {
+		return session.Agent.ContextUsage.Length
+	} else {
+		return 0
+	}
+
+}
+
+func (session *Session) summarizeWithModel(system_prompt string, user_prompt string, model string) (string, int, []byte, error) {
+
+	resolved_url := session.Config.ResolveURL(model, "/chat/completions")
+	resolved_model := session.Config.ResolveModel(model)
+	resolved_token := session.Config.ResolveToken(model)
+
+	chat_request := schemas.ChatRequest{
+		Model:       resolved_model,
+		Temperature: 0.2,
+		Messages: []*schemas.Message{
+			{Role: "system", Content: system_prompt},
+			{Role: "user", Content: user_prompt},
+		},
+		Stream:     false,
+		Tools:      make([]schemas.Tool, 0),
+		ToolChoice: "",
+		Options:    nil,
+	}
+
+	chat_request = chat_request.Clone()
+
+	adapter_list := adapters.Adapterset(resolved_url, resolved_model)
+
+	for _, adapter := range adapter_list {
+		chat_request = adapter.TransformRequest(chat_request)
+	}
+
+	request_payload, err0 := json.MarshalIndent(chat_request, "", "\t")
+
+	if err0 == nil {
+
+		response, err1 := utils_chat.ChatRequestWithRetry(
+			session.client,
+			request_payload,
+			resolved_url.String(),
+			resolved_token,
+		)
+
+		if err1 == nil {
+
+			response_payload, err2 := io.ReadAll(response.Body)
+			response.Body.Close()
+
+			if err2 == nil {
+
+				if response.StatusCode != 200 {
+					return "", response.StatusCode, response_payload, fmt.Errorf("Session.Summarize: Summarizer returned HTTP %d.", response.StatusCode)
+				}
+
+				chat_response := schemas.ChatResponse{}
+				err3 := json.Unmarshal(response_payload, &chat_response)
+
+				if err3 == nil {
+
+					chat_response = chat_response.Clone()
+
+					for _, adapter := range adapter_list {
+						chat_response = adapter.TransformResponse(chat_response)
+					}
+
+					if len(chat_response.Choices) > 0 {
+						return chat_response.Choices[0].Message.Content, response.StatusCode, response_payload, nil
+					} else {
+						return "", response.StatusCode, response_payload, fmt.Errorf("Session.Summarize: Summarizer returned no choices.")
+					}
+
+				} else {
+					return "", response.StatusCode, response_payload, err3
+				}
+
+			} else {
+				return "", 0, nil, err2
+			}
+
+		} else {
+			return "", 0, nil, err1
+		}
+
+	} else {
+		return "", 0, nil, err0
+	}
+
+}
+
+func (session *Session) summarizeConversation(messages []*schemas.Message, prior_summary string, model string) (string, error) {
+
+	if len(messages) == 0 {
+
+		if strings.TrimSpace(prior_summary) != "" {
+			return strings.TrimSpace(prior_summary), nil
+		} else {
+			return "", fmt.Errorf("Session.Summarize: Nothing to summarize.")
+		}
+
+	} else {
+
+		window := session.compactionWindow(model)
+		budget := 28000
+
+		if window > 0 {
+
+			reserved := session.Config.Compaction.EffectiveBufferTokens(window) + utils_tokens.EstimateTokens(utils_compaction.SystemPrompt()) + 512
+			budget = window - reserved
+
+		}
+
+		if budget < 1024 {
+			budget = 1024
+		}
+
+		system_prompt := utils_compaction.SystemPrompt()
+		validation_retry := false
+		budget_retry := false
+		correction := false
+
+		for attempt := 0; attempt < 4; attempt++ {
+
+			prompt := utils_compaction.FitTranscriptToBudget(prior_summary, messages, budget)
+
+			if correction == true {
+				prompt = prompt + "\n\n" + utils_compaction.CorrectionPrompt()
+			}
+
+			content, status, body, err0 := session.summarizeWithModel(system_prompt, prompt, model)
+
+			if err0 == nil && status == 200 {
+
+				normalized := utils_compaction.NormalizeSummary(content)
+
+				if err1 := utils_compaction.ValidateSummary(normalized); err1 == nil {
+					return normalized, nil
+				} else if validation_retry == false {
+
+					validation_retry = true
+					correction = true
+					continue
+
+				} else {
+					return "", fmt.Errorf("Session.Summarize: Invalid summary format: %s", err1.Error())
+				}
+
+			} else if err0 != nil && status != 200 && utils_chat.IsContextLengthError(status, body) == true && budget_retry == false {
+
+				budget = budget / 2
+
+				if budget < 512 {
+					budget = 512
+				}
+
+				budget_retry = true
+				continue
+
+			} else if err0 != nil {
+				return "", err0
+			} else {
+				return "", fmt.Errorf("Session.Summarize: Could not summarize conversation.")
+			}
+
+		}
+
+		return "", fmt.Errorf("Session.Summarize: Failed to summarize conversation.")
+
+	}
+
+}
+
+func (session *Session) compactNow(keep_tokens int, allow_all bool, model string) (int, error) {
+
+	session.mutex.RLock()
+	messages := append([]*schemas.Message(nil), session.Agent.Messages...)
+	var state_copy *types.CompactionState
+
+	if session.Agent.Compaction != nil {
+
+		tmp := *session.Agent.Compaction
+		state_copy = &tmp
+
+	}
+
+	session.mutex.RUnlock()
+
+	non_system := utils_compaction.NonSystemMessages(messages)
+	start := 0
+	prior := ""
+
+	if state_copy != nil {
+
+		start = state_copy.SummarizedCount
+		prior = state_copy.Summary
+
+		if start < 0 {
+			start = 0
+		}
+
+		if start > len(non_system) {
+			start = len(non_system)
+		}
+
+	}
+
+	candidates := non_system[start:]
+
+	if len(candidates) > 0 {
+
+		cut := utils_compaction.SplitCompactionBoundary(candidates, keep_tokens)
+
+		if allow_all == true && cut <= 0 {
+			cut = len(candidates)
+		}
+
+		if cut > 0 {
+
+			summary, err0 := session.summarizeConversation(candidates[:cut], prior, model)
+
+			if err0 == nil {
+
+				session.mutex.Lock()
+
+				current_non_system := utils_compaction.NonSystemMessages(session.Agent.Messages)
+				same_history := len(session.Agent.Messages) == len(messages) && len(current_non_system) == len(non_system)
+
+				if same_history == true {
+
+					previous_compactions := 0
+
+					if session.Agent.Compaction != nil {
+						previous_compactions = session.Agent.Compaction.Compactions
+					}
+
+					session.Agent.Compaction = &types.CompactionState{
+						Summary:         summary,
+						SummarizedCount: start + cut,
+						Compactions:     previous_compactions + 1,
+						UpdatedAt:       schemas.NewDatetime(),
+					}
+
+					session.mutex.Unlock()
+
+					active := session.GetActiveMessages()
+					tool_schemas := session.GetToolSchemas()
+					estimated := utils_tokens.EstimateRequest(active, tool_schemas)
+
+					session.mutex.Lock()
+					session.Agent.ContextUsage.Tokens = estimated
+					session.mutex.Unlock()
+
+					session.notifyChange()
+
+					return cut, nil
+
+				} else {
+
+					session.mutex.Unlock()
+					return 0, fmt.Errorf("Session.Compact: Conversation changed during compaction.")
+
+				}
+
+			} else {
+				return 0, err0
+			}
+
+		} else {
+			return 0, fmt.Errorf("Session.Compact: %w", ErrorNothingToCompact)
+		}
+
+	} else {
+		return 0, fmt.Errorf("Session.Compact: %w", ErrorNothingToCompact)
+	}
+
+}
+
+func (session *Session) compactIfNeeded() error {
+
+	if session != nil && session.Agent != nil && session.Config != nil && session.Config.Compaction.Auto == true {
+
+		session.mutex.RLock()
+		window := session.Agent.ContextUsage.Length
+		observed := session.Agent.ContextUsage.Tokens
+		session.mutex.RUnlock()
+
+		if window > 0 {
+
+			threshold := session.Config.Compaction.Threshold(window)
+
+			if threshold > 0 {
+
+				active := session.GetActiveMessages()
+				tool_schemas := session.GetToolSchemas()
+				estimated := utils_tokens.EstimateRequest(active, tool_schemas)
+				current := estimated
+
+				if observed > current {
+					current = observed
+				}
+
+				if current >= threshold {
+
+					model := session.compactionModel()
+					_, err0 := session.compactNow(session.Config.Compaction.EffectiveKeepTokens(), false, model)
+
+					if err0 == nil {
+
+						session.Console.Info("Compacted conversation context.")
+
+					} else if errors.Is(err0, ErrorNothingToCompact) == false {
+
+						session.Console.Warn(fmt.Sprintf("> Compaction failed: %s", strings.TrimSpace(err0.Error())))
+
+					}
+
+				}
+
+			}
+
+		}
+
+	}
+
+	return nil
+
+}
+
+func (session *Session) Compact() error {
+
+	if session != nil && session.Agent != nil && session.Config != nil {
+
+		session.mutex.Lock()
+
+		if session.Waiting == false {
+
+			session.Waiting = true
+			session.mutex.Unlock()
+
+			defer func() {
+
+				session.mutex.Lock()
+				session.Waiting = false
+				session.mutex.Unlock()
+				session.notifyChange()
+
+				if session.Recovery != nil && session.Agent != nil && agents.IsCoordinatorRole(session.Agent.Role) == true {
+					session.Recovery.BackupSession(session)
+				}
+
+			}()
+
+			_, err0 := session.compactNow(session.Config.Compaction.EffectiveKeepTokens(), true, session.compactionModel())
+
+			if err0 == nil {
+
+				session.Console.Info("Compacted conversation context.")
+				return nil
+
+			} else {
+				return err0
+			}
+
+		} else {
+
+			session.mutex.Unlock()
+			return fmt.Errorf("Session.Compact: Session is busy, waiting for the LLM response.")
+
+		}
+
+	} else {
+		return fmt.Errorf("Session.Compact: No session available.")
+	}
+
+}
+
+func (session *Session) summaryForSwitch(messages []*schemas.Message) (string, error) {
+
+	session.mutex.RLock()
+	var state_copy *types.CompactionState
+
+	if session.Agent != nil && session.Agent.Compaction != nil {
+
+		tmp := *session.Agent.Compaction
+		state_copy = &tmp
+
+	}
+
+	session.mutex.RUnlock()
+
+	non_system := utils_compaction.NonSystemMessages(messages)
+	start := 0
+	prior := ""
+
+	if state_copy != nil {
+
+		start = state_copy.SummarizedCount
+		prior = state_copy.Summary
+
+		if start < 0 {
+			start = 0
+		}
+
+		if start > len(non_system) {
+			start = len(non_system)
+		}
+
+	}
+
+	candidates := non_system[start:]
+
+	if len(candidates) == 0 {
+		return strings.TrimSpace(prior), nil
+	} else {
+		return session.summarizeConversation(candidates, prior, session.compactionModel())
 	}
 
 }
@@ -1543,17 +2051,54 @@ func (session *Session) inferChatCompletions() error {
 	// NOTE: Keep retries of polling tools out of the request context.
 	session.shrinkToolCalls()
 
+	// NOTE: Compact proactively before approaching the model window.
+	_ = session.compactIfNeeded()
+
+	recovered := false
+
+	for {
+
+		err0 := session.inferChatCompletionsOnce()
+
+		if err0 == nil {
+
+			return nil
+
+		} else if errors.Is(err0, ErrorContextLength) == false || recovered == true || session.Config == nil || session.Config.Compaction.Auto == false {
+
+			return err0
+
+		} else {
+
+			_, err1 := session.compactNow(session.Config.Compaction.EffectiveKeepTokens(), true, session.compactionModel())
+
+			if err1 == nil {
+				recovered = true
+			} else {
+				return fmt.Errorf("Session.InferChatCompletions: Context overflow and compaction failed: %s", err1.Error())
+			}
+
+		}
+
+	}
+
+}
+
+func (session *Session) inferChatCompletionsOnce() error {
+
 	// NOTE: Resolve provider-specific URLs, model aliases and tokens
 	resolved_url := session.Config.ResolveURL(session.Agent.Model, "/chat/completions")
 	resolved_model := session.Config.ResolveModel(session.Agent.Model)
 	resolved_token := session.Config.ResolveToken(session.Agent.Model)
 
+	tool_schemas := session.GetToolSchemas()
+
 	chat_request := schemas.ChatRequest{
 		Model:       resolved_model,
 		Temperature: session.Agent.Temperature,
-		Messages:    session.GetMessages(0),
+		Messages:    session.GetActiveMessages(),
 		Stream:      false,
-		Tools:       session.GetToolSchemas(),
+		Tools:       tool_schemas,
 		ToolChoice:  "auto",
 		Options:     nil,
 		// TODO: How to set Options correctly? Is there an API for this?
@@ -1643,7 +2188,10 @@ func (session *Session) inferChatCompletions() error {
 						}
 
 					} else {
-						session.Agent.ContextUsage.Tokens = utils_chat.CalculateTokens(session.Agent.Messages)
+
+						active := utils_compaction.BuildActiveMessages(session.Agent.Messages, session.Agent.Compaction)
+						session.Agent.ContextUsage.Tokens = utils_tokens.EstimateRequest(active, tool_schemas)
+
 					}
 
 					session.mutex.Unlock()
@@ -1667,16 +2215,22 @@ func (session *Session) inferChatCompletions() error {
 			response_payload, _ := io.ReadAll(response.Body)
 			response.Body.Close()
 
-			api_error := schemas.Error{}
-			err3 := json.Unmarshal(response_payload, &api_error)
+			if utils_chat.IsContextLengthError(response.StatusCode, response_payload) == false {
 
-			if err3 == nil {
-				session.Console.Error(fmt.Sprintf("> API Error: %s", api_error.Error()))
+				api_error := schemas.Error{}
+				err3 := json.Unmarshal(response_payload, &api_error)
+
+				if err3 == nil {
+					session.Console.Error(fmt.Sprintf("> API Error: %s", api_error.Error()))
+				} else {
+					session.Console.Error(fmt.Sprintf("> Unknown Error: \n%s\n", string(response_payload)))
+				}
+
+				return fmt.Errorf("Session.InferChatCompletions: Server %s for Model %s is incompatible with OpenAPI /v1 schema.", resolved_url.String(), resolved_model)
+
 			} else {
-				session.Console.Error(fmt.Sprintf("> Unknown Error: \n%s\n", string(response_payload)))
+				return fmt.Errorf("Session.InferChatCompletions: %w: Server %s for Model %s rejected the request: %s", ErrorContextLength, resolved_url.String(), resolved_model, strings.TrimSpace(string(response_payload)))
 			}
-
-			return fmt.Errorf("Session.InferChatCompletions: Server %s for Model %s is incompatible with OpenAPI /v1 schema.", resolved_url.String(), resolved_model)
 
 		} else if err2 == nil && response.StatusCode == 401 {
 
@@ -1744,16 +2298,22 @@ func (session *Session) inferChatCompletions() error {
 
 		} else {
 
-			var api_error schemas.Error
-
 			response_payload, _ := io.ReadAll(response.Body)
 			response.Body.Close()
-			json.Unmarshal(response_payload, &api_error)
 
-			if api_error.Error() != "" {
-				return fmt.Errorf("Session.InferChatCompletions: Server %s returned unexpected HTTP error %d with message %s.", resolved_url.String(), response.StatusCode, api_error.Error())
+			if utils_chat.IsContextLengthError(response.StatusCode, response_payload) == false {
+
+				var api_error schemas.Error
+				json.Unmarshal(response_payload, &api_error)
+
+				if api_error.Error() != "" {
+					return fmt.Errorf("Session.InferChatCompletions: Server %s returned unexpected HTTP error %d with message %s.", resolved_url.String(), response.StatusCode, api_error.Error())
+				} else {
+					return fmt.Errorf("Session.InferChatCompletions: Server %s returned unexpected HTTP error %d.", resolved_url.String(), response.StatusCode)
+				}
+
 			} else {
-				return fmt.Errorf("Session.InferChatCompletions: Server %s returned unexpected HTTP error %d.", resolved_url.String(), response.StatusCode)
+				return fmt.Errorf("Session.InferChatCompletions: %w: Server %s for Model %s rejected the request: %s", ErrorContextLength, resolved_url.String(), resolved_model, strings.TrimSpace(string(response_payload)))
 			}
 
 		}

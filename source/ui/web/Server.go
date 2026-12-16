@@ -246,6 +246,10 @@ func (server *Server) Listen() error {
 		routes_session.Answer(server.Session, request, response)
 	})
 
+	http.HandleFunc("/api/session/compact", func(response http.ResponseWriter, request *http.Request) {
+		routes_session.Compact(server.Session, request, response)
+	})
+
 	// Session Interaction
 	http.HandleFunc("/api/session/calltool", func(response http.ResponseWriter, request *http.Request) {
 		routes_session.CallTool(server.Session, request, response)

@@ -11,19 +11,27 @@ func identifyAgent(request *schemas.ChatRequest) (string, string) {
 			continue
 		}
 
-		name := ""
-		role := ""
+		if strings.Contains(message.Content, "You summarize an earlier conversation") == true {
 
-		if matches := agentNamePattern.FindStringSubmatch(message.Content); len(matches) == 2 {
-			name = strings.TrimSpace(matches[1])
-		}
+			return "summarizer", "summarizer"
 
-		if matches := agentRolePattern.FindStringSubmatch(message.Content); len(matches) == 2 {
-			role = strings.TrimSpace(matches[1])
-		}
+		} else {
 
-		if name != "" && role != "" {
-			return name, role
+			name := ""
+			role := ""
+
+			if matches := agentNamePattern.FindStringSubmatch(message.Content); len(matches) == 2 {
+				name = strings.TrimSpace(matches[1])
+			}
+
+			if matches := agentRolePattern.FindStringSubmatch(message.Content); len(matches) == 2 {
+				role = strings.TrimSpace(matches[1])
+			}
+
+			if name != "" && role != "" {
+				return name, role
+			}
+
 		}
 
 	}

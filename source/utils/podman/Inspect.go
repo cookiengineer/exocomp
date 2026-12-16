@@ -17,11 +17,11 @@ func Inspect(name string, label string) (*InspectSchema, error) {
 			if containers[0].Config.Labels[labelKey] == label {
 				return &containers[0], nil
 			} else {
-				return nil, sanitizeError(name, "", output, errNotOwned)
+				return nil, sanitizeError(name, "", output, ErrorNotOwned)
 			}
 
 		} else {
-			return nil, sanitizeError(name, "", output, errNotOwned)
+			return nil, sanitizeError(name, "", output, ErrorNotOwned)
 		}
 
 	} else {

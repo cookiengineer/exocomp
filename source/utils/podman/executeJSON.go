@@ -27,7 +27,7 @@ func executeJSON(arguments []string, timeout time.Duration, name string, image s
 
 		if ctx.Err() == context.DeadlineExceeded {
 
-			return "", sanitizeError(name, image, stderr.String()+stdout.String(), errTimeout)
+			return "", sanitizeError(name, image, stderr.String()+stdout.String(), ErrorTimeout)
 
 		} else if err1 == nil {
 

@@ -49,6 +49,20 @@ func TestComplete(t *testing.T) {
 		t.Errorf("expected builtin command, got %#v", items)
 	}
 
+	items = Complete(testTools(), "/comp")
+
+	found_compact := false
+
+	for _, item := range items {
+		if item.Kind == "command" && item.Value == "/compact" {
+			found_compact = true
+		}
+	}
+
+	if found_compact == false {
+		t.Errorf("expected /compact builtin completion, got %#v", items)
+	}
+
 }
 
 func TestSessionAccept(t *testing.T) {

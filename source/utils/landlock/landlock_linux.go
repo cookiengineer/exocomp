@@ -30,8 +30,6 @@ const (
 	accessIoctlDev   = uint64(unix.LANDLOCK_ACCESS_FS_IOCTL_DEV)
 )
 
-var errUnsupported = errors.New("landlock unsupported")
-
 func landlockABI() (int, error) {
 
 	result, _, errno := unix.Syscall(
@@ -197,7 +195,7 @@ func restrictPaths(policy Policy) error {
 		access := allAccessFS(abi)
 
 		if access == 0 {
-			return errUnsupported
+			return ErrorUnsupported
 		} else {
 
 			ruleset_fd, err1 := createRuleset(abi, access)
@@ -246,7 +244,7 @@ func restrictPaths(policy Policy) error {
 		}
 
 	} else {
-		return errUnsupported
+		return ErrorUnsupported
 	}
 
 }

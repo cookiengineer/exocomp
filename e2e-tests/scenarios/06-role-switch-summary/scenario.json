@@ -19,14 +19,7 @@
     ],
     "summarizer": [
       {
-        "tool_calls": [
-          {
-            "name": "agents.Quit",
-            "arguments": {
-              "message": "my work is done\nSummary: the user wants to switch to the architect profile."
-            }
-          }
-        ]
+        "content": "## Objective\n- The user wants to switch to the architect profile.\n\n## Requirements\n- (none)\n\n## Decisions\n- Switch roles.\n\n## Work State\n### Completed\n- Requested the role switch.\n### Active\n- (none)\n### Blocked\n- (none)\n\n## Next Move\n1. Continue as architect.\n\n## Relevant Files\n- (none)\n\n## Important Context\n- (none)"
       }
     ],
     "architect": [
@@ -38,9 +31,10 @@
   "humans": [],
   "assert": {
     "lead_role": "architect",
-    "lead_contains": "Summary: the user wants to switch to the architect profile.",
+    "lead_contains": "Switched to the architect profile.",
+    "lead_compaction_contains": "switch to the architect profile",
     "mock_tools": {
-      "summarizer": ["agents.Quit"]
+      "summarizer": []
     }
   }
 }

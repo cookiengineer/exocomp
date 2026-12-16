@@ -36,6 +36,7 @@ func Config(agent *types.Agent, config *types.Config) {
 		}
 
 		fmt.Fprintf(os.Stderr, "| Debug:       %t\n", types.GlobalConfig.Debug)
+		fmt.Fprintf(os.Stderr, "| Compaction:  auto=%t keep=%d buffer=%s model=%s\n", types.GlobalConfig.Compaction.Auto, types.GlobalConfig.Compaction.EffectiveKeepTokens(), types.GlobalConfig.Compaction.Buffer, types.GlobalConfig.Compaction.Model)
 		fmt.Fprintf(os.Stderr, "| Providers:\n")
 
 		for model, provider := range types.GlobalConfig.Providers {
@@ -65,6 +66,7 @@ func Config(agent *types.Agent, config *types.Config) {
 	fmt.Fprintf(os.Stderr, "| Sandbox:     %s\n", config.Sandbox)
 	fmt.Fprintf(os.Stderr, "| URL:         %s\n", config.URL.String())
 	fmt.Fprintf(os.Stderr, "| Debug:       %t\n", config.Debug)
+	fmt.Fprintf(os.Stderr, "| Compaction:  auto=%t keep=%d buffer=%s model=%s\n", config.Compaction.Auto, config.Compaction.EffectiveKeepTokens(), config.Compaction.Buffer, config.Compaction.Model)
 	fmt.Fprintf(os.Stderr, "| Providers:\n")
 
 	for model, provider := range config.Providers {

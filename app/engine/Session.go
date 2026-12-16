@@ -174,6 +174,30 @@ func (session *Session) ReceiveAgent(agent *app_types.Agent) bool {
 	}
 }
 
+// Compact requests manual context compaction from the web API and blocks
+// until the request finished. Callers must run it inside a goroutine.
+func (session *Session) Compact() bool {
+
+	if session.Waiting == true {
+		return false
+	} else {
+
+		session.Waiting = true
+
+		response, err0 := session.Client.Create("/api/session/compact", []byte("{}"))
+
+		session.Waiting = false
+
+		if err0 != nil || response == nil {
+			return false
+		} else {
+			return response.OK
+		}
+
+	}
+
+}
+
 // SendChatRequest mirrors `Session.prototype.SendChatRequest` and blocks until
 // the request finished. Callers must run it inside a goroutine.
 func (session *Session) SendChatRequest(message *app_schemas.Message) bool {

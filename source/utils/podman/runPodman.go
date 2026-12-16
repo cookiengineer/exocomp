@@ -64,15 +64,15 @@ func runPodman(arguments []string, timeout time.Duration, idle_timeout time.Dura
 
 		if buffer.IsTruncated() == true {
 
-			return "", sanitizeError(name, image, buffer.String(), errTruncated)
+			return "", sanitizeError(name, image, buffer.String(), ErrorTruncated)
 
 		} else if ctx.Err() == context.DeadlineExceeded {
 
-			return "", sanitizeError(name, image, buffer.String(), errTimeout)
+			return "", sanitizeError(name, image, buffer.String(), ErrorTimeout)
 
 		} else if ctx.Err() == context.Canceled {
 
-			return "", sanitizeError(name, image, buffer.String(), errIdle)
+			return "", sanitizeError(name, image, buffer.String(), ErrorIdle)
 
 		} else if err1 == nil {
 

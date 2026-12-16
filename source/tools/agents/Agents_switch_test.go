@@ -1,6 +1,5 @@
 package agents
 
-import "exocomp/schemas"
 import net_url "net/url"
 import "path/filepath"
 import "strings"
@@ -118,25 +117,6 @@ func TestAgents_Call_Switch(t *testing.T) {
 
 	if !strings.Contains(err1.Error(), "Invalid parameter \"role\"") {
 		t.Errorf("Expected a role validation error, got %v", err1)
-	}
-
-}
-
-func TestAgents_Summarize(t *testing.T) {
-
-	tool := newTestAgents(t, "summarize")
-
-	result, err0 := tool.Summarize([]*schemas.Message{{
-		Role:    "user",
-		Content: "Please implement the feature.",
-	}})
-
-	if err0 != nil {
-		t.Errorf("Expected %v to be nil", err0)
-	}
-
-	if !strings.Contains(result, "The agent implemented the feature successfully.") {
-		t.Errorf("Expected summarized content, got %s", result)
 	}
 
 }

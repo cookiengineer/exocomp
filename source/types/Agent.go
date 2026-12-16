@@ -17,6 +17,7 @@ type Agent struct {
 	Prompt       string             `json:"prompt" yaml:"prompt"`
 	Temperature  float64            `json:"temperature" yaml:"temperature"`
 	Messages     []*schemas.Message `json:"messages" yaml:"messages"`
+	Compaction   *CompactionState   `json:"compaction,omitempty" yaml:"-"`
 	Sandbox      string             `json:"sandbox" yaml:"-"`
 	ContextUsage ContextUsage       `json:"context-usage" yaml:"-"`
 	Status       string             `json:"status,omitempty" yaml:"-"`
@@ -63,6 +64,13 @@ func (agent *Agent) Clone() *Agent {
 		clone := *agent
 		clone.Harness = agent.Harness.Clone()
 		clone.Messages = append([]*schemas.Message(nil), agent.Messages...)
+
+		if agent.Compaction != nil {
+
+			tmp := *agent.Compaction
+			clone.Compaction = &tmp
+
+		}
 
 		return &clone
 
@@ -171,6 +179,7 @@ func (agent Agent) MarshalJSON() ([]byte, error) {
 		AllowedImages   []string           `json:"allowed_images"`
 		AllowedTools    []string           `json:"allowed_tools"`
 		Messages        []*schemas.Message `json:"messages"`
+		Compaction      *CompactionState   `json:"compaction,omitempty"`
 		Sandbox         string             `json:"sandbox"`
 		ContextUsage    ContextUsage       `json:"context-usage"`
 		Status          string             `json:"status,omitempty"`
@@ -188,6 +197,7 @@ func (agent Agent) MarshalJSON() ([]byte, error) {
 		AllowedImages:   allowed_images,
 		AllowedTools:    allowed_tools,
 		Messages:        agent.Messages,
+		Compaction:      agent.Compaction,
 		Sandbox:         agent.Sandbox,
 		ContextUsage:    agent.ContextUsage,
 		Status:          agent.Status,
@@ -211,6 +221,7 @@ func (agent *Agent) UnmarshalJSON(data []byte) error {
 		AllowedImages   []string           `json:"allowed_images"`
 		AllowedTools    []string           `json:"allowed_tools"`
 		Messages        []*schemas.Message `json:"messages"`
+		Compaction      *CompactionState   `json:"compaction,omitempty"`
 		Sandbox         string             `json:"sandbox"`
 		ContextUsage    ContextUsage       `json:"context-usage"`
 		Status          string             `json:"status,omitempty"`
@@ -229,6 +240,7 @@ func (agent *Agent) UnmarshalJSON(data []byte) error {
 		agent.Prompt = raw.Prompt
 		agent.Temperature = raw.Temperature
 		agent.Messages = raw.Messages
+		agent.Compaction = raw.Compaction
 		agent.Sandbox = raw.Sandbox
 		agent.ContextUsage = raw.ContextUsage
 		agent.Status = raw.Status

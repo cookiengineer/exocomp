@@ -658,6 +658,37 @@ func (app *App) handleBuiltin(text string) bool {
 			app.setStatus("Commands: " + strings.Join(names, " "))
 			return true
 
+		case "/compact":
+
+			app.Footer.Clear()
+
+			if app.Session != nil && app.Session.IsWaiting() == true {
+
+				app.setStatus("Session is busy, waiting for the LLM response.")
+				return true
+
+			}
+
+			app.setStatus("Compacting conversation...")
+
+			go func() {
+
+				err := app.Session.Compact()
+
+				if err == nil {
+
+					app.setStatus("Compacted conversation context.")
+
+				} else {
+
+					app.setStatus(err.Error())
+
+				}
+
+			}()
+
+			return true
+
 		case "/clear":
 			app.Footer.Clear()
 			app.Transcript.Clear()

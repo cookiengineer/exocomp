@@ -9,6 +9,7 @@ type Builtin struct {
 // completion so both interfaces offer the same commands in the same order.
 var Builtins = []Builtin{
 	{Name: "/help", Description: "show available commands"},
+	{Name: "/compact", Description: "compact the conversation context"},
 	{Name: "/clear", Description: "clear the transcript view"},
 	{Name: "/copy", Description: "copy the composer through OSC52"},
 	{Name: "/agents", Description: "toggle the agent sidebar"},

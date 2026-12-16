@@ -61,7 +61,7 @@ func Execute(arguments []string) int {
 
 			}
 
-		} else if errors.Is(err1, errUnsupported) == true {
+		} else if errors.Is(err1, ErrorUnsupported) == true {
 
 			fmt.Fprint(os.Stderr, "landlock.Execute: Sandboxing is not supported on this system.\n")
 			return 125

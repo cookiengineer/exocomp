@@ -5,11 +5,12 @@ import "encoding/json"
 import net_url "net/url"
 
 type Provider struct {
-	Model   string       `json:"model" yaml:"model"`
-	URL     *net_url.URL `json:"url" yaml:"url"`
-	Alias   string       `json:"alias" yaml:"alias"`
-	Token   string       `json:"token" yaml:"token"`
-	Pricing Pricing      `json:"pricing" yaml:"pricing"`
+	Model         string       `json:"model" yaml:"model"`
+	URL           *net_url.URL `json:"url" yaml:"url"`
+	Alias         string       `json:"alias" yaml:"alias"`
+	Token         string       `json:"token" yaml:"token"`
+	ContextLength Tokens       `json:"context_length,omitempty" yaml:"context_length"`
+	Pricing       Pricing      `json:"pricing" yaml:"pricing"`
 }
 
 func ParseProvider(data []byte) (*Provider, error) {
@@ -49,15 +50,17 @@ func (provider Provider) MarshalJSON() ([]byte, error) {
 	}
 
 	return json.Marshal(struct {
-		Model string `json:"model,omitempty"`
-		URL   string `json:"url"`
-		Alias string `json:"alias"`
-		Token string `json:"token"`
+		Model         string `json:"model,omitempty"`
+		URL           string `json:"url"`
+		Alias         string `json:"alias"`
+		Token         string `json:"token"`
+		ContextLength Tokens `json:"context_length,omitempty"`
 	}{
-		Model: provider.Model,
-		URL:   url_str,
-		Alias: provider.Alias,
-		Token: provider.Token,
+		Model:         provider.Model,
+		URL:           url_str,
+		Alias:         provider.Alias,
+		Token:         provider.Token,
+		ContextLength: provider.ContextLength,
 	})
 
 }
@@ -65,10 +68,11 @@ func (provider Provider) MarshalJSON() ([]byte, error) {
 func (provider *Provider) UnmarshalJSON(data []byte) error {
 
 	var tmp struct {
-		Model string `json:"model"`
-		URL   string `json:"url"`
-		Alias string `json:"alias"`
-		Token string `json:"token"`
+		Model         string `json:"model"`
+		URL           string `json:"url"`
+		Alias         string `json:"alias"`
+		Token         string `json:"token"`
+		ContextLength Tokens `json:"context_length"`
 	}
 
 	err0 := json.Unmarshal(data, &tmp)
@@ -78,6 +82,7 @@ func (provider *Provider) UnmarshalJSON(data []byte) error {
 		provider.Model = tmp.Model
 		provider.Alias = tmp.Alias
 		provider.Token = tmp.Token
+		provider.ContextLength = tmp.ContextLength
 
 		tmp_url, err1 := net_url.Parse(tmp.URL)
 

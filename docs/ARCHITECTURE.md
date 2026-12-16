@@ -184,10 +184,10 @@ The helper is discovered next to the running `exocomp` binary, or via
 `EXOCOMP_SANDBOX` for development. The installer places it in the same `bin`
 folder as `exocomp` and `exocomp-agent`.
 
-`exocomp-agent` is the only JSONL child-process binary. `agents.Hire` and the
-session summarizer look for it next to the running binary first, then on `PATH`;
-`EXOCOMP_AGENT` overrides both for development. `exocomp` and `exocomp-web`
-expose only their own frontend and have no `agent` mode.
+`exocomp-agent` is the only JSONL child-process binary. `agents.Hire` looks for
+it next to the running binary first, then on `PATH`; `EXOCOMP_AGENT` overrides
+both for development. `exocomp` and `exocomp-web` expose only their own frontend
+and have no `agent` mode.
 
 Packaged programs live in `/opt/exocomp-programs/bin`.
 `PrependExocompProgramsToPath` prepends `EXOCOMP_PROGRAMS` or that default
@@ -373,11 +373,11 @@ a question emitted by a child's proxied `humans.*` tool.
 synchronously to stdout before the process exits, so the parent reliably
 observes it.
 
-`agents.Switch(role)` switches the main TTY session to another preconfigured
-profile. It is only wired in the TTY frontend; hired subprocesses expose the tool
-but receive an error. Before switching, the previous conversation is summarized
-by a summarizer subprocess. The session starts fresh with the target profile's
-system prompt and that summary as its first assistant message. Tools, programs
+`agents.Switch(role)` switches the main session to another preconfigured
+profile. Before switching, the previous conversation is summarized by the
+engine's shared context compactor using the existing checkpoint plus messages
+since that checkpoint. The session starts fresh with the target profile's system
+prompt and the summary as a synthetic conversation checkpoint. Tools, programs
 and adapters are rebuilt from the target profile so switching cannot retain
 capabilities from the previous role.
 
@@ -567,6 +567,50 @@ current effective provider URL and resolved model. Outbound requests receive
 the provider-specific form, while responses, external messages and restored
 history are normalized back before entering `Agent.Messages`.
 
+## Context Compaction
+
+`types.Agent.Messages` always stores the full transcript for the UI, recovery
+and traces. `Session.GetActiveMessages` derives the model request from system
+messages, a synthetic conversation checkpoint and the recent raw tail after
+`types.CompactionState.SummarizedCount`. The checkpoint is inserted as a
+system message and is explicitly framed as historical context.
+
+Compaction is controlled by the config block:
+
+```yaml
+compaction:
+  auto: true
+  keep: 20k
+  buffer: "15%"
+  model: ""
+```
+
+- `keep` accepts a token count or suffixes such as `20k` or `1M`.
+- `auto` compacts before a request when the estimated active request plus tool
+  schemas approaches the model window minus `buffer` (default 15%, minimum
+  16000 tokens, capped at half the window).
+- `keep.tokens` approximates the raw recent tail retained beside the summary.
+- `model` selects an optional summary model from `providers`; otherwise the
+  session model is used.
+- Hosted providers can declare `context_length` in their provider entry using
+  the same `Tokens` syntax (`128000`, `128k`, `1M`). Local servers still use
+  `/models` discovery.
+- Summaries use a fixed markdown template covering objective, requirements,
+  decisions, work state, next move, relevant files and important context.
+  Validation retries once with a correction prompt. Summary input preserves
+  tool calls, arguments and multi-line tool results, truncates long messages and
+  omits oldest exchanges when it must fit a budget.
+- Later compactions merge the previous summary with messages since the
+  checkpoint. Earlier messages remain in `Agent.Messages`.
+- A provider context-length rejection forces one compaction and retry.
+- `Session.Compact` provides manual compaction. Both frontends expose
+  `/compact` in the chat prompt, and the web API exposes
+  `POST /api/session/compact`.
+
+Compaction is not performed while an assistant tool batch is still pending.
+`shrinkToolCalls` adjusts `SummarizedCount` when it removes superseded failed
+tool calls before the checkpoint boundary.
+
 ## Utility Ownership
 
 | Package | Owns |
@@ -574,7 +618,9 @@ history are normalized back before entering `Agent.Messages`.
 | `types` | Wire and data types such as `Capability`, `Config` and `Question`. Must not import `utils/capabilities`. |
 | `blueprints` | Built-in, project and runtime agent/harness definitions, source tracking and runtime persistence. |
 | `utils/capabilities` | Capability validation, normalization, canonical paths, path and network matching, and the capability `Set`. |
-| `utils/chat` | Tool-call `Arguments` accessors, tool-call discovery, retry and token-estimation helpers. |
+| `utils/chat` | Tool-call `Arguments` accessors, tool-call discovery, retry and context-length-error helpers. |
+| `utils/tokens` | Text, byte, message and request token estimation. |
+| `utils/compaction` | Active-context checkpoint construction, structured transcript rendering, compaction boundary selection, summary budgeting and summary template validation. |
 | `utils/findings` | Finding, asset and fact IDs, text limits, redaction, sorting, query matching, evidence storage, index persistence, state locks and report rendering. |
 | `utils/chromium` | Chromium discovery, DevTools protocol transport, cookie conversion and HTTP requests. |
 | `utils/env` | Environment variable replacement and removal helpers. |

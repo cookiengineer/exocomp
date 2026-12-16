@@ -3,6 +3,7 @@ package engine
 import "exocomp/blueprints"
 import "exocomp/types"
 import utils_chat "exocomp/utils/chat"
+import utils_compaction "exocomp/utils/compaction"
 import net_http "net/http"
 import "path/filepath"
 import "sync"
@@ -76,6 +77,28 @@ func RestoreSession(playground string, backup Session, config *types.Config) *Se
 
 		for m, message := range session.Agent.Messages {
 			session.Agent.Messages[m] = session.normalizeMessage(message)
+		}
+
+		if session.Agent.Compaction != nil {
+
+			non_system := utils_compaction.NonSystemMessages(session.Agent.Messages)
+
+			if session.Agent.Compaction.SummarizedCount < 0 {
+				session.Agent.Compaction.SummarizedCount = 0
+			}
+
+			if session.Agent.Compaction.SummarizedCount > len(non_system) {
+				session.Agent.Compaction.SummarizedCount = len(non_system)
+			}
+
+		}
+
+		if session.Config != nil {
+
+			if provider, ok := session.Config.Providers[session.Agent.Model]; ok == true && provider.ContextLength > 0 {
+				session.Agent.ContextUsage.Length = int(provider.ContextLength)
+			}
+
 		}
 
 	}

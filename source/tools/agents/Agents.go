@@ -5,13 +5,11 @@ import "exocomp/blueprints"
 import "exocomp/schemas"
 import "exocomp/types"
 import utils_capabilities "exocomp/utils/capabilities"
-import utils_chat "exocomp/utils/chat"
 import utils_cli "exocomp/utils/cli"
 import utils_findings "exocomp/utils/findings"
 import utils_fmt "exocomp/utils/fmt"
 import utils_rand "exocomp/utils/rand"
 import utils_sandbox "exocomp/utils/sandbox"
-import "bytes"
 import "context"
 import "encoding/json"
 import "fmt"
@@ -36,25 +34,24 @@ type agentProcess struct {
 }
 
 type Agents struct {
-	Methods        []string
-	Playground     string
-	Sandbox        string
-	Model          string
-	URL            *net_url.URL
-	Debug          bool
-	Timeout        time.Duration
-	IdleTimeout    time.Duration
-	SummaryTimeout time.Duration
-	Capabilities   *utils_capabilities.Set
-	Blueprints     *blueprints.Store
-	OnQuit         func(report string, success bool)
-	OnSwitch       func(role string) (string, error)
-	readError      error
-	schemaMutex    sync.RWMutex
-	mutex          *sync.Mutex
-	contents       map[string]*types.Agent
-	processes      map[string]*agentProcess
-	pending        map[string]*types.Question
+	Methods      []string
+	Playground   string
+	Sandbox      string
+	Model        string
+	URL          *net_url.URL
+	Debug        bool
+	Timeout      time.Duration
+	IdleTimeout  time.Duration
+	Capabilities *utils_capabilities.Set
+	Blueprints   *blueprints.Store
+	OnQuit       func(report string, success bool)
+	OnSwitch     func(role string) (string, error)
+	readError    error
+	schemaMutex  sync.RWMutex
+	mutex        *sync.Mutex
+	contents     map[string]*types.Agent
+	processes    map[string]*agentProcess
+	pending      map[string]*types.Question
 }
 
 func NewAgents(methods []string, playground string, sandbox string, model string, url *net_url.URL, is_debug bool) *Agents {
@@ -74,23 +71,22 @@ func NewAgentsWithCapabilities(methods []string, playground string, sandbox stri
 func NewAgentsWithBlueprints(store *blueprints.Store, methods []string, playground string, sandbox string, model string, url *net_url.URL, is_debug bool, capabilities *utils_capabilities.Set) *Agents {
 
 	agents := &Agents{
-		Methods:        methods,
-		Playground:     playground,
-		Sandbox:        sandbox,
-		Model:          model,
-		URL:            url,
-		Debug:          is_debug,
-		Timeout:        30 * time.Minute,
-		IdleTimeout:    5 * time.Minute,
-		SummaryTimeout: 5 * time.Minute,
-		Capabilities:   capabilities,
-		Blueprints:     store,
-		OnQuit:         nil,
-		OnSwitch:       nil,
-		mutex:          &sync.Mutex{},
-		contents:       make(map[string]*types.Agent),
-		processes:      make(map[string]*agentProcess),
-		pending:        make(map[string]*types.Question),
+		Methods:      methods,
+		Playground:   playground,
+		Sandbox:      sandbox,
+		Model:        model,
+		URL:          url,
+		Debug:        is_debug,
+		Timeout:      30 * time.Minute,
+		IdleTimeout:  5 * time.Minute,
+		Capabilities: capabilities,
+		Blueprints:   store,
+		OnQuit:       nil,
+		OnSwitch:     nil,
+		mutex:        &sync.Mutex{},
+		contents:     make(map[string]*types.Agent),
+		processes:    make(map[string]*agentProcess),
+		pending:      make(map[string]*types.Question),
 	}
 
 	if agents.Capabilities == nil {
@@ -1457,100 +1453,6 @@ func (tool *Agents) SetAgent(agent *types.Agent) bool {
 	}
 
 	return false
-
-}
-
-func (tool *Agents) Summarize(messages []*schemas.Message) (string, error) {
-
-	prompt := strings.Join([]string{
-		"Please create a detailed technical summary of the following conversation.",
-		"Preserve the user's goals, decisions, important file paths, symbols, tool results and unfinished work.",
-		"The latest messages are the newest ones.",
-		"",
-		utils_chat.SummarizeMessages(messages, true, true, true),
-	}, "\n")
-
-	summary, err0 := tool.summarizeMessages(prompt)
-
-	if err0 == nil {
-		return summary, nil
-	} else {
-		return "", fmt.Errorf("agents.Switch: Failed to summarize previous conversation.")
-	}
-
-}
-
-func (tool *Agents) summarizeMessages(prompt string) (string, error) {
-
-	tmp, err0 := os.MkdirTemp("/tmp", "exocomp-summarizer-*")
-
-	if err0 == nil {
-
-		exe, err1 := utils_cli.FindAgentBinary()
-
-		if err1 == nil {
-
-			timeout := tool.SummaryTimeout
-
-			if timeout <= 0 {
-				timeout = 5 * time.Minute
-			}
-
-			resolved_url := ""
-
-			if tool.URL != nil {
-				resolved_url = tool.URL.String()
-			}
-
-			arguments := []string{
-				fmt.Sprintf("--name=\"%s\"", utils_rand.AgentName("summarizer")),
-				fmt.Sprintf("--role=\"%s\"", "summarizer"),
-				fmt.Sprintf("--model=\"%s\"", tool.Model),
-				fmt.Sprintf("--prompt=\"%s\"", prompt),
-				// --temperature set by agent role
-				// --playground set by cmd.Dir
-				// --sandbox set by cmd.Dir
-				fmt.Sprintf("--url=\"%s\"", resolved_url),
-			}
-
-			if tool.Debug == true {
-				arguments = append(arguments, "--debug")
-			}
-
-			ctx, cancel := context.WithTimeout(context.Background(), timeout)
-			defer cancel()
-
-			cmd := exec.CommandContext(ctx, exe, arguments...)
-			cmd.Dir = tmp
-
-			stdout_buffer := bytes.Buffer{}
-			cmd.Stdout = &stdout_buffer
-
-			err2 := cmd.Run()
-
-			if err2 == nil {
-
-				os.RemoveAll(tmp)
-
-				return parseSummaryOutput(stdout_buffer.String())
-
-			} else {
-
-				os.RemoveAll(tmp)
-				return "", fmt.Errorf("agents.Summarize: Cannot summarize messages.")
-
-			}
-
-		} else {
-
-			os.RemoveAll(tmp)
-			return "", fmt.Errorf("agents.Summarize: exocomp-agent is not installed.")
-
-		}
-
-	} else {
-		return "", fmt.Errorf("agents.Summarize: Cannot create temporary workspace.")
-	}
 
 }
 

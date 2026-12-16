@@ -10,13 +10,13 @@ func sanitizeError(name string, image string, output string, err error) error {
 
 	result := strings.ToLower(output)
 
-	if errors.Is(err, errTruncated) == true {
+	if errors.Is(err, ErrorTruncated) == true {
 		return fmt.Errorf("podman.Command: Output exceeded 16MB limit.")
-	} else if errors.Is(err, errTimeout) == true || errors.Is(err, errIdle) == true {
+	} else if errors.Is(err, ErrorTimeout) == true || errors.Is(err, ErrorIdle) == true {
 		return fmt.Errorf("podman.Command: Command timed out.")
 	} else if errors.Is(err, exec.ErrNotFound) == true || errors.Is(err, fs.ErrNotExist) == true || strings.Contains(err.Error(), "executable file not found") == true {
 		return fmt.Errorf("podman.Command: Program \"podman\" doesn't exist.")
-	} else if errors.Is(err, errNotOwned) == true {
+	} else if errors.Is(err, ErrorNotOwned) == true {
 		return fmt.Errorf("podman.Command: Container \"%s\" does not exist.", name)
 	} else if errors.Is(err, fs.ErrPermission) == true || strings.Contains(result, "permission denied") == true || strings.Contains(result, "operation not permitted") == true {
 

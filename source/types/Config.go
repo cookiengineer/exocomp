@@ -26,6 +26,7 @@ type Config struct {
 	Sandbox     string              `json:"sandbox" yaml:"sandbox"`
 	URL         *net_url.URL        `json:"url" yaml:"url"`
 	Debug       bool                `json:"debug" yaml:"debug"`
+	Compaction  CompactionConfig    `json:"compaction" yaml:"compaction"`
 	Providers   map[string]Provider `json:"providers" yaml:"providers"`
 }
 
@@ -141,6 +142,7 @@ func NewConfig(name string, role string, model string, prompt string, temperatur
 		Sandbox:     sandbox,
 		URL:         url,
 		Debug:       is_debug,
+		Compaction:  NewCompactionConfig(),
 		Providers:   providers,
 	}
 
@@ -161,7 +163,9 @@ func ParseConfig(data []byte) (*Config, error) {
 
 	} else {
 
-		config := Config{}
+		config := Config{
+			Compaction: NewCompactionConfig(),
+		}
 		err := yaml.Unmarshal(data, &config)
 
 		if err == nil {
@@ -200,15 +204,15 @@ func (config *Config) GetContextLength(model string) int {
 
 					if server_type == "llamacpp" {
 
-						return utils_api_llamacpp.GetContextLength(config.URL, config.Model)
+						return utils_api_llamacpp.GetContextLength(config.URL, model)
 
 					} else if server_type == "ollama" {
 
-						return utils_api_ollama.GetContextLength(config.URL, config.Model)
+						return utils_api_ollama.GetContextLength(config.URL, model)
 
 					} else if server_type == "vllm" {
 
-						return utils_api_vllm.GetContextLength(config.URL, config.Model)
+						return utils_api_vllm.GetContextLength(config.URL, model)
 
 					}
 
@@ -216,6 +220,26 @@ func (config *Config) GetContextLength(model string) int {
 
 			}
 
+		}
+
+	}
+
+	return 0
+
+}
+
+func (config *Config) ResolveContextLength(model string) int {
+
+	if config != nil {
+
+		provider, ok := config.Providers[model]
+
+		if ok == true && provider.ContextLength > 0 {
+			return int(provider.ContextLength)
+		} else if config.URL != nil || (ok == true && provider.URL != nil) {
+			if local := config.GetContextLength(model); local > 0 {
+				return local
+			}
 		}
 
 	}
@@ -409,6 +433,7 @@ func (config Config) MarshalJSON() ([]byte, error) {
 		Sandbox     string              `json:"sandbox"`
 		URL         string              `json:"url"`
 		Debug       bool                `json:"debug"`
+		Compaction  CompactionConfig    `json:"compaction"`
 		Providers   map[string]Provider `json:"providers,omitempty"`
 	}{
 		Name:        config.Name,
@@ -421,6 +446,7 @@ func (config Config) MarshalJSON() ([]byte, error) {
 		Sandbox:     config.Sandbox,
 		URL:         url_str,
 		Debug:       config.Debug,
+		Compaction:  config.Compaction,
 		Providers:   config.Providers,
 	})
 
@@ -428,7 +454,7 @@ func (config Config) MarshalJSON() ([]byte, error) {
 
 func (config *Config) UnmarshalJSON(data []byte) error {
 
-	var tmp struct {
+	tmp := struct {
 		Name        string              `json:"name"`
 		Role        string              `json:"role"`
 		Harness     string              `json:"harness"`
@@ -439,7 +465,10 @@ func (config *Config) UnmarshalJSON(data []byte) error {
 		Sandbox     string              `json:"sandbox"`
 		URL         string              `json:"url"`
 		Debug       bool                `json:"debug"`
+		Compaction  CompactionConfig    `json:"compaction"`
 		Providers   map[string]Provider `json:"providers"`
+	}{
+		Compaction: NewCompactionConfig(),
 	}
 
 	err0 := json.Unmarshal(data, &tmp)
@@ -455,6 +484,7 @@ func (config *Config) UnmarshalJSON(data []byte) error {
 		config.Playground = tmp.Playground
 		config.Sandbox = tmp.Sandbox
 		config.Debug = tmp.Debug
+		config.Compaction = tmp.Compaction
 		config.Providers = tmp.Providers
 
 		tmp_url, err1 := net_url.Parse(tmp.URL)
@@ -490,6 +520,7 @@ func (config *Config) MarshalYAML() ([]byte, error) {
 		Sandbox     string              `yaml:"sandbox"`
 		URL         string              `yaml:"url"`
 		Debug       bool                `yaml:"debug"`
+		Compaction  CompactionConfig    `yaml:"compaction"`
 		Providers   map[string]Provider `yaml:"providers"`
 	}{
 		Name:        config.Name,
@@ -502,6 +533,7 @@ func (config *Config) MarshalYAML() ([]byte, error) {
 		Sandbox:     config.Sandbox,
 		URL:         url_str,
 		Debug:       config.Debug,
+		Compaction:  config.Compaction,
 		Providers:   config.Providers,
 	})
 
@@ -509,7 +541,7 @@ func (config *Config) MarshalYAML() ([]byte, error) {
 
 func (config *Config) UnmarshalYAML(data []byte) error {
 
-	var tmp struct {
+	tmp := struct {
 		Name        string              `yaml:"name"`
 		Role        string              `yaml:"role"`
 		Harness     string              `yaml:"harness"`
@@ -520,7 +552,10 @@ func (config *Config) UnmarshalYAML(data []byte) error {
 		Sandbox     string              `yaml:"sandbox"`
 		URL         string              `yaml:"url"`
 		Debug       bool                `yaml:"debug"`
+		Compaction  CompactionConfig    `yaml:"compaction"`
 		Providers   map[string]Provider `yaml:"providers"`
+	}{
+		Compaction: NewCompactionConfig(),
 	}
 
 	err0 := yaml.Unmarshal(data, &tmp)
@@ -536,6 +571,7 @@ func (config *Config) UnmarshalYAML(data []byte) error {
 		config.Playground = tmp.Playground
 		config.Sandbox = tmp.Sandbox
 		config.Debug = tmp.Debug
+		config.Compaction = tmp.Compaction
 		config.Providers = tmp.Providers
 
 		tmp_url, err1 := net_url.Parse(tmp.URL)

@@ -728,6 +728,37 @@ func (chat *Chat) handleBuiltin(text string) bool {
 			chat.renderFooter()
 			return true
 
+		case "/compact":
+
+			if chat.Session.Waiting == true {
+
+				chat.footerStatus = "Session is busy, waiting for the LLM response."
+				chat.renderFooter()
+				return true
+
+			}
+
+			chat.footerStatus = "Compacting conversation..."
+			chat.renderFooter()
+
+			go func() {
+
+				ok := chat.Session.Compact()
+				chat.Session.Update()
+				chat.RenderAll()
+
+				if ok == true {
+					chat.footerStatus = "Compacted conversation context."
+				} else {
+					chat.footerStatus = "Compaction failed."
+				}
+
+				chat.renderFooter()
+
+			}()
+
+			return true
+
 		case "/clear":
 			if agent := chat.Session.GetAgent(chat.Session.Agent); agent != nil {
 				agent.Messages = nil

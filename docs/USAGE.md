@@ -83,6 +83,34 @@ The override is used only when the directory exists. If `EXOCOMP_PROGRAMS` is
 unset, the default is `/opt/exocomp-programs/bin`. If the selected directory
 does not exist, `PATH` is left unchanged.
 
+## Context Compaction
+
+Long sessions compact automatically before the active conversation approaches
+the model context window. Type `/compact` in the TTY or web chat prompt to
+compact manually (or `POST /api/session/compact` in the web API).
+
+Compaction settings live in the config file:
+
+```yaml
+compaction:
+  auto: true
+  keep: 20k
+  buffer: "15%"
+  model: ""
+providers:
+  deepseek-v4-pro:cloud:
+    context_length: 128k
+```
+
+`keep` and `context_length` accept plain token counts or suffixes such as `20k`
+or `1M`. `buffer` accepts a percentage or token count. Hosted providers should
+set `context_length` so automatic compaction knows the model window; local
+llama.cpp, Ollama and vLLM servers are discovered through `/models`. Set
+`compaction.auto: false` to disable automatic pre-request compaction and
+context-overflow recovery; manual `/compact` still works. The full transcript
+remains visible and recoverable; earlier messages are summarized into a
+checkpoint while a recent raw tail is kept for exact detail.
+
 ## Browser and Session Usage
 
 The `browser` tool requires a locally installed Chromium. It opens headless

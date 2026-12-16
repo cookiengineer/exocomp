@@ -2,6 +2,7 @@ package engine
 
 import "exocomp/schemas"
 import "exocomp/types"
+import "strings"
 import "testing"
 
 func TestSession_SwitchAgent(t *testing.T) {
@@ -33,8 +34,8 @@ func TestSession_SwitchAgent(t *testing.T) {
 		t.Errorf("Expected the switched agent to be installed")
 	}
 
-	if len(session.Agent.Messages) != 2 {
-		t.Fatalf("Expected 2 messages after switch, got %d", len(session.Agent.Messages))
+	if len(session.Agent.Messages) != 1 {
+		t.Fatalf("Expected 1 system message after switch, got %d", len(session.Agent.Messages))
 	}
 
 	if session.Agent.Messages[0].Role != "system" {
@@ -45,12 +46,22 @@ func TestSession_SwitchAgent(t *testing.T) {
 		t.Errorf("Expected the new system prompt, got %s", session.Agent.Messages[0].Content)
 	}
 
-	if session.Agent.Messages[1].Role != "assistant" {
-		t.Errorf("Expected second message role %q, got %q", "assistant", session.Agent.Messages[1].Role)
+	if session.Agent.Compaction == nil {
+		t.Fatalf("Expected a compaction checkpoint after switch")
 	}
 
-	if session.Agent.Messages[1].Content != "The previous conversation summary." {
-		t.Errorf("Expected the history summary, got %s", session.Agent.Messages[1].Content)
+	if session.Agent.Compaction.Summary != "The previous conversation summary." {
+		t.Errorf("Expected the history summary, got %s", session.Agent.Compaction.Summary)
+	}
+
+	active := session.GetActiveMessages()
+
+	if len(active) != 2 {
+		t.Fatalf("Expected system prompt and checkpoint in active messages, got %d", len(active))
+	}
+
+	if active[1].Role != "system" || strings.Contains(active[1].Content, "The previous conversation summary.") == false {
+		t.Errorf("Expected a synthetic checkpoint message, got %#v", active[1])
 	}
 
 	if session.Config.Name != "Peanut Coder" {
