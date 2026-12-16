@@ -35,6 +35,7 @@ func BuildWebApp(base_dir string) {
 					filepath.Join(public_dir, "assets.html"),
 					filepath.Join(public_dir, "facts.html"),
 					filepath.Join(public_dir, "findings.html"),
+					filepath.Join(public_dir, "samples.html"),
 					filepath.Join(public_dir, "main.wasm"),
 					filepath.Join(public_dir, "wasm_exec.js"),
 					filepath.Join(public_dir, "wasm_init.js"),

@@ -28,6 +28,7 @@ func CopyWebAssets(base_dir string, public_dir string, design_dir string) error 
 				{filepath.Join(base_dir, "app", "public", "assets.html"), filepath.Join(public_dir, "assets.html"), false},
 				{filepath.Join(base_dir, "app", "public", "facts.html"), filepath.Join(public_dir, "facts.html"), false},
 				{filepath.Join(base_dir, "app", "public", "findings.html"), filepath.Join(public_dir, "findings.html"), false},
+				{filepath.Join(base_dir, "app", "public", "samples.html"), filepath.Join(public_dir, "samples.html"), false},
 				{filepath.Join(base_dir, "app", "public", "wasm_init.js"), filepath.Join(public_dir, "wasm_init.js"), false},
 				{filepath.Join(base_dir, "app", "public", "app"), filepath.Join(public_dir, "app"), true},
 				{design_dir, filepath.Join(public_dir, "design"), true},
