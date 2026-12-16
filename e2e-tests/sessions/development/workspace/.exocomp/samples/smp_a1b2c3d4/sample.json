@@ -1,0 +1,186 @@
+{
+	"id": "smp_a1b2c3d4",
+	"sha256": "958e000963722083149d99a11ae3a793f3e0199ff7dc910eb9cf843c3d26d69e",
+	"size": 64,
+	"filename": "dropper.bin",
+	"format": "elf",
+	"source": "phishing attachment",
+	"scope": "engagement",
+	"family": "DemoLoader",
+	"classification": "trojan",
+	"tags": [
+		"loader",
+		"elf"
+	],
+	"asset_ids": [
+		"ast_12345678"
+	],
+	"finding_ids": [
+		"fnd_12345678"
+	],
+	"original_artifact_id": "art_11111111",
+	"artifacts": [
+		{
+			"id": "art_11111111",
+			"kind": "original",
+			"title": "dropper.bin",
+			"filename": "dropper.bin",
+			"content_type": "application/octet-stream",
+			"sha256": "958e000963722083149d99a11ae3a793f3e0199ff7dc910eb9cf843c3d26d69e",
+			"size": 64,
+			"tags": [],
+			"created_at": "2026-12-10 09:00:00"
+		},
+		{
+			"id": "art_22222222",
+			"kind": "metadata",
+			"title": "Extracted strings and configuration hints",
+			"filename": "strings.txt",
+			"content_type": "text/plain",
+			"sha256": "50ea3aaeca76eccd93dfc19c33cfaa09bea1390052258eba867e23011d13a0d1",
+			"size": 33,
+			"parent_artifact_id": "art_11111111",
+			"tags": [
+				"strings"
+			],
+			"created_at": "2026-12-10 09:05:00"
+		},
+		{
+			"id": "art_33333333",
+			"kind": "yara",
+			"title": "DemoLoader YARA rule",
+			"filename": "demo-loader.yar",
+			"content_type": "text/plain",
+			"sha256": "46b87c83df71c3fb26a57a1cc5c6d10904096d8942a6d1db50e74a2ff25ca4e1",
+			"size": 78,
+			"parent_artifact_id": "art_11111111",
+			"tags": [
+				"detection"
+			],
+			"created_at": "2026-12-10 09:10:00"
+		}
+	],
+	"analysis": {
+		"summary": "ELF loader that reads a fallback C2 domain from embedded strings and attempts user-assisted execution.",
+		"summary_confidence": "observed",
+		"behaviors": [
+			{
+				"id": "beh_11111111",
+				"category": "execution",
+				"title": "Reads fallback C2 configuration from embedded strings",
+				"description": "The binary references update.example.test and port 443 in plain text.",
+				"trigger": "Process start",
+				"preconditions": "Sample is copied to the sandbox before inspection.",
+				"confidence": "observed",
+				"artifact_ids": [
+					"art_11111111",
+					"art_22222222"
+				],
+				"ttp_ids": [
+					"ttp_11111111"
+				],
+				"created_at": "2026-12-10 09:20:00",
+				"updated_at": "2026-12-10 09:20:00"
+			}
+		],
+		"iocs": [
+			{
+				"id": "ioc_11111111",
+				"type": "domain",
+				"value": "update.example.test",
+				"context": "Fallback C2 domain extracted from strings artifact.",
+				"confidence": "inferred",
+				"tags": [
+					"c2"
+				],
+				"artifact_ids": [
+					"art_22222222"
+				],
+				"created_at": "2026-12-10 09:25:00",
+				"updated_at": "2026-12-10 09:25:00"
+			}
+		],
+		"ttps": [
+			{
+				"id": "ttp_11111111",
+				"technique_id": "T1059",
+				"name": "Command and Scripting Interpreter",
+				"description": "Loader executes a command interpreter based on configuration.",
+				"confidence": "inferred",
+				"artifact_ids": [
+					"art_22222222"
+				],
+				"behavior_ids": [
+					"beh_11111111"
+				],
+				"created_at": "2026-12-10 09:30:00",
+				"updated_at": "2026-12-10 09:30:00"
+			}
+		],
+		"configurations": [
+			{
+				"id": "cfg_11111111",
+				"category": "c2",
+				"name": "Fallback C2 endpoint",
+				"description": "Host and port discovered in embedded strings.",
+				"fields": {
+					"host": "update.example.test",
+					"port": "443"
+				},
+				"confidence": "inferred",
+				"artifact_ids": [
+					"art_22222222"
+				],
+				"created_at": "2026-12-10 09:35:00",
+				"updated_at": "2026-12-10 09:35:00"
+			}
+		],
+		"exploits": [
+			{
+				"id": "exp_11111111",
+				"kind": "technique",
+				"title": "User-assisted execution through masqueraded attachment",
+				"description": "Delivery relies on the recipient opening the attachment.",
+				"trigger": "User opens the file",
+				"preconditions": "The user executes the dropped file.",
+				"primitive_class": "user_execution",
+				"confidence": "observed",
+				"artifact_ids": [
+					"art_11111111"
+				],
+				"behavior_ids": [
+					"beh_11111111"
+				],
+				"created_at": "2026-12-10 09:40:00",
+				"updated_at": "2026-12-10 09:40:00"
+			}
+		],
+		"detections": [
+			{
+				"id": "det_11111111",
+				"format": "yara",
+				"title": "DemoLoader YARA rule",
+				"description": "Matches the fallback C2 domain string in the original sample.",
+				"artifact_id": "art_33333333",
+				"confidence": "observed",
+				"created_at": "2026-12-10 09:45:00",
+				"updated_at": "2026-12-10 09:45:00"
+			}
+		],
+		"limitations": [
+			{
+				"id": "lim_11111111",
+				"description": "No dynamic execution was performed.",
+				"impact": "Behavior and network use are inferred from static inspection.",
+				"confidence": "observed",
+				"artifact_ids": [
+					"art_22222222"
+				],
+				"created_at": "2026-12-10 09:50:00",
+				"updated_at": "2026-12-10 09:50:00"
+			}
+		]
+	},
+	"created_at": "2026-12-10 09:00:00",
+	"updated_at": "2026-12-12 10:30:00"
+}

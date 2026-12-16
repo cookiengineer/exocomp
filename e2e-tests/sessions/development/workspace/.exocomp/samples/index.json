@@ -1,0 +1,64 @@
+[
+	{
+		"id": "smp_c3d4e5f6",
+		"sha256": "1978d9d31c6a9c6fa6ee2e0ede9fd8dd1661f8a9f3ef0a3cf764f531ece712f6",
+		"size": 512,
+		"filename": "installer.exe",
+		"format": "pe",
+		"source": "malware samples share",
+		"classification": "suspicious",
+		"tags": [
+			"pe",
+			"unreviewed"
+		],
+		"artifact_count": 1,
+		"behavior_count": 0,
+		"ioc_count": 0,
+		"ttp_count": 0,
+		"detection_count": 0,
+		"created_at": "2026-12-12 16:20:00",
+		"updated_at": "2026-12-14 15:05:00"
+	},
+	{
+		"id": "smp_b2c3d4e5",
+		"sha256": "eadef7418e14af08d4dab416d408d94121199f49e60eed1caa7a6bec3b16ebe0",
+		"size": 51,
+		"filename": "invoice.pdf",
+		"format": "pdf",
+		"source": "email attachment",
+		"family": "PhishKit",
+		"classification": "phishing",
+		"tags": [
+			"pdf",
+			"phishing"
+		],
+		"artifact_count": 2,
+		"behavior_count": 1,
+		"ioc_count": 1,
+		"ttp_count": 0,
+		"detection_count": 0,
+		"created_at": "2026-12-11 14:15:00",
+		"updated_at": "2026-12-13 11:45:00"
+	},
+	{
+		"id": "smp_a1b2c3d4",
+		"sha256": "958e000963722083149d99a11ae3a793f3e0199ff7dc910eb9cf843c3d26d69e",
+		"size": 64,
+		"filename": "dropper.bin",
+		"format": "elf",
+		"source": "phishing attachment",
+		"family": "DemoLoader",
+		"classification": "trojan",
+		"tags": [
+			"loader",
+			"elf"
+		],
+		"artifact_count": 3,
+		"behavior_count": 1,
+		"ioc_count": 1,
+		"ttp_count": 1,
+		"detection_count": 1,
+		"created_at": "2026-12-10 09:00:00",
+		"updated_at": "2026-12-12 10:30:00"
+	}
+]

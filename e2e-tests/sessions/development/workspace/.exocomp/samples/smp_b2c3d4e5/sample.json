@@ -1,0 +1,107 @@
+{
+	"id": "smp_b2c3d4e5",
+	"sha256": "eadef7418e14af08d4dab416d408d94121199f49e60eed1caa7a6bec3b16ebe0",
+	"size": 51,
+	"filename": "invoice.pdf",
+	"format": "pdf",
+	"source": "email attachment",
+	"scope": "engagement",
+	"family": "PhishKit",
+	"classification": "phishing",
+	"tags": [
+		"pdf",
+		"phishing"
+	],
+	"asset_ids": [],
+	"finding_ids": [],
+	"original_artifact_id": "art_44444444",
+	"artifacts": [
+		{
+			"id": "art_44444444",
+			"kind": "original",
+			"title": "invoice.pdf",
+			"filename": "invoice.pdf",
+			"content_type": "application/pdf",
+			"sha256": "eadef7418e14af08d4dab416d408d94121199f49e60eed1caa7a6bec3b16ebe0",
+			"size": 51,
+			"tags": [],
+			"created_at": "2026-12-11 14:15:00"
+		},
+		{
+			"id": "art_55555555",
+			"kind": "configuration",
+			"title": "Extracted submission configuration",
+			"filename": "submission.json",
+			"content_type": "application/json",
+			"sha256": "0d3ee6a24fea9dde459f375fe4429fb94806c58314daf4a34ab4e487e48ebf25",
+			"size": 61,
+			"parent_artifact_id": "art_44444444",
+			"tags": [
+				"config"
+			],
+			"created_at": "2026-12-11 14:20:00"
+		}
+	],
+	"analysis": {
+		"summary": "PDF lure that references a credential collection endpoint.",
+		"summary_confidence": "inferred",
+		"behaviors": [
+			{
+				"id": "beh_22222222",
+				"category": "credential_access",
+				"title": "Collects submitted credentials through a remote form",
+				"description": "Configuration references a login collection endpoint.",
+				"trigger": "Victim opens the PDF lure",
+				"preconditions": "Victim submits the linked form.",
+				"confidence": "inferred",
+				"artifact_ids": [
+					"art_55555555"
+				],
+				"ttp_ids": [],
+				"created_at": "2026-12-11 14:25:00",
+				"updated_at": "2026-12-11 14:25:00"
+			}
+		],
+		"iocs": [
+			{
+				"id": "ioc_22222222",
+				"type": "url",
+				"value": "https://login.example.test/collect",
+				"context": "Submission endpoint from extracted configuration.",
+				"confidence": "inferred",
+				"tags": [
+					"phishing"
+				],
+				"artifact_ids": [
+					"art_55555555"
+				],
+				"created_at": "2026-12-11 14:30:00",
+				"updated_at": "2026-12-11 14:30:00"
+			}
+		],
+		"ttps": [],
+		"configurations": [
+			{
+				"id": "cfg_22222222",
+				"category": "config",
+				"name": "Credential collection endpoint",
+				"description": "HTTP POST destination used by the lure.",
+				"fields": {
+					"method": "POST",
+					"url": "https://login.example.test/collect"
+				},
+				"confidence": "inferred",
+				"artifact_ids": [
+					"art_55555555"
+				],
+				"created_at": "2026-12-11 14:35:00",
+				"updated_at": "2026-12-11 14:35:00"
+			}
+		],
+		"exploits": [],
+		"detections": [],
+		"limitations": []
+	},
+	"created_at": "2026-12-11 14:15:00",
+	"updated_at": "2026-12-13 11:45:00"
+}

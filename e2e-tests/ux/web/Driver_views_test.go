@@ -255,6 +255,37 @@ func TestSessionFixtureDevelopmentViews(t *testing.T) {
 
 }
 
+func TestSessionFixtureDevelopmentSamplesView(t *testing.T) {
+
+	process := startSessionFixtureServer(t, "development", "reverser")
+	driver := openPage(t, process)
+
+	openView(t, driver, "samples")
+
+	if err := driver.WaitEval("document.querySelectorAll('sample-table tr[data-key]').length === 3 && document.querySelector('sample-table').innerText.includes('dropper.bin') && document.querySelector('sample-table').innerText.includes('DemoLoader') && document.querySelector('sample-table').innerText.includes('PhishKit') && document.querySelector('header ul li[data-state=\"active\"] a').dataset.view === 'samples'", 10*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("(() => { const rows = Array.from(document.querySelectorAll('sample-table tr[data-key]')); const row = rows.find(item => item.innerText.includes('dropper.bin')); row.click(); const dialog = document.querySelector('dialog[data-name=\"sample-detail\"]'); return dialog.open && dialog.innerText.includes('smp_a1b2c3d4') && dialog.innerText.includes('DemoLoader') && dialog.innerText.includes('64 B'); })()", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("(() => { document.querySelector('dialog[data-name=\"sample-detail\"] button[data-action=\"close\"]').click(); return true; })()", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("(() => { const select = document.querySelector('samples-sidebar select[data-filter=\"format\"]'); select.value = 'pe'; select.dispatchEvent(new Event('change', {bubbles:true})); const table = document.querySelector('sample-table'); return document.querySelectorAll('sample-table tr[data-key]').length === 1 && table.innerText.includes('installer.exe') && table.innerText.includes('dropper.bin') === false; })()", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := driver.WaitEval("(() => { const select = document.querySelector('samples-sidebar select[data-filter=\"format\"]'); select.value = 'all'; select.dispatchEvent(new Event('change', {bubbles:true})); const input = document.querySelector('samples-sidebar input[data-filter=\"query\"]'); input.value = 'PhishKit'; input.dispatchEvent(new Event('input', {bubbles:true})); const table = document.querySelector('sample-table'); return document.querySelectorAll('sample-table tr[data-key]').length === 1 && table.innerText.includes('invoice.pdf') && table.innerText.includes('installer.exe') === false; })()", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+
+	captureScreenshot(t, driver, "session-development-samples.png")
+
+}
+
 func TestSessionFixturePentestViews(t *testing.T) {
 
 	process := startSessionFixtureServer(t, "pentest", "pentest-lead")

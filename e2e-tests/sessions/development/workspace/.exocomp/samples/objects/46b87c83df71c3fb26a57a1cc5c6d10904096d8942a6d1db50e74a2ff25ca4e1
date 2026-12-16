@@ -1,0 +1,1 @@
+rule DemoLoader_Strings { strings: $a = "update.example.test" condition: $a }

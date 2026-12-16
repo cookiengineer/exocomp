@@ -5,7 +5,8 @@ They contain a coordinator session, hired agents, and tool state so the data
 views can be exercised without running agents or a model first.
 
 - `development/` uses a `software-lead` coordinator and contains bug reports,
-  changelog entries, requirements, and development agents.
+  changelog entries, requirements, development agents, and a mockup malware
+  samples dataset under `.exocomp/samples/`.
 - `pentest/` uses a `pentest-lead` coordinator and contains assets, facts,
   findings with evidence, and pentest agents.
 

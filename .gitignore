@@ -7,6 +7,8 @@
 
 # Ignore runtime session state (may contain credentials)
 .exocomp/
+!/e2e-tests/sessions/*/workspace/.exocomp/
+!/e2e-tests/sessions/*/workspace/.exocomp/**
 
 # Ignore vendor
 /vendor/*
