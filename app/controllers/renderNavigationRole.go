@@ -7,6 +7,32 @@ import "strings"
 
 import "github.com/cookiengineer/gooey/components/app"
 
+func resolveNavigationRole(role string) string {
+
+	selected_role := strings.TrimSpace(role)
+
+	if selected_role == "" {
+		selected_role = "software-lead"
+	}
+
+	return selected_role
+
+}
+
+func navigationRoleAllows(roles string, role string) bool {
+
+	for _, candidate := range strings.Split(roles, ",") {
+
+		if strings.TrimSpace(candidate) == role {
+			return true
+		}
+
+	}
+
+	return false
+
+}
+
 func renderNavigationRole(main *app.Main, config *app_types.Config) {
 
 	role := ""
@@ -15,11 +41,7 @@ func renderNavigationRole(main *app.Main, config *app_types.Config) {
 		role = config.Role
 	}
 
-	normalized := role
-
-	if normalized != "pentest-lead" {
-		normalized = "software-lead"
-	}
+	selected_role := resolveNavigationRole(role)
 
 	if main == nil || main.Header == nil || main.Header.Component == nil || main.Header.Component.Element == nil {
 		return
@@ -29,26 +51,8 @@ func renderNavigationRole(main *app.Main, config *app_types.Config) {
 
 	for _, item := range items {
 
-		item_role := item.GetAttribute("data-role")
 		item_roles := item.GetAttribute("data-roles")
-		visible := false
-
-		if item_roles != "" {
-
-			for _, candidate := range strings.Split(item_roles, ",") {
-
-				if strings.TrimSpace(candidate) == role {
-
-					visible = true
-					break
-
-				}
-
-			}
-
-		} else if item_role == "both" || item_role == normalized {
-			visible = true
-		}
+		visible := navigationRoleAllows(item_roles, selected_role)
 
 		if visible == true {
 			item.RemoveAttribute("hidden")

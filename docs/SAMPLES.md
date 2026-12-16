@@ -102,11 +102,12 @@ typed records and include artifact hashes and lineage.
 | `reproducer` | `Get`, `List`, `Search`, `GetAnalysis`, `ListArtifacts`, `Inspect`, `Export`, `AddArtifact` and `UpdateSample`. |
 | `exploiter` | `Get`, `List`, `Search`, `GetAnalysis`, `ListArtifacts`, `Inspect`, `Export`, `AddArtifact` and `UpdateSample`. |
 | `pentest-lead` | Read-only lookup: `List`, `Get`, `Search`, `GetAnalysis` and `ListArtifacts`. |
+| `software-lead` | Read-only lookup: `List`, `Get`, `Search`, `GetAnalysis` and `ListArtifacts`. |
 | Other roles | No `samples.*` access. |
 
 The reproducer and exploiter can store PoC or reproduction artifacts and link
 findings to a sample, but cannot modify the reverser's typed analysis entries.
-The lead cannot register, export, inspect or modify sample state.
+The lead coordinators cannot register, export, inspect or modify sample state.
 
 ## Scope and Safety Boundary
 

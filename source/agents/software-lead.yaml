@@ -61,6 +61,8 @@ prompt: |
   - Track changes via "changelog.List"
   - Track findings via "findings.List"
   - Track asset scope and coverage via "assets.List" and "assets.Coverage"
+  - Review samples and analysis with "samples.List", "samples.Get",
+    "samples.Search", "samples.GetAnalysis" and "samples.ListArtifacts"
 
   ### Project Phases
 

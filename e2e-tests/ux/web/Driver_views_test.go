@@ -143,10 +143,11 @@ func TestSessionFixtureStandaloneViewPages(t *testing.T) {
 		view       string
 		expression string
 	}{
-		{"agents.html", "agents", "document.querySelectorAll('agent-timeline .agent-lane').length === 3 && document.querySelector('header ul li[data-state=\"active\"] a').dataset.view === 'agents'"},
+		{"agents.html", "agents", "Array.from(document.querySelectorAll('header ul li:not([hidden])')).map(li => li.innerText).join(',') === 'Chat,Agents,Bugs,Changelog,Requirements,Assets,Findings,Samples' && document.querySelectorAll('agent-timeline .agent-lane').length === 3 && document.querySelector('header ul li[data-state=\"active\"] a').dataset.view === 'agents'"},
 		{"bugs.html", "bugs", "document.querySelectorAll('bug-table tr[data-key]').length === 5 && document.querySelector('header ul li[data-state=\"active\"] a').dataset.view === 'bugs'"},
 		{"changelog.html", "changelog", "document.querySelectorAll('changelog-table tr[data-key]').length === 9 && document.querySelector('header ul li[data-state=\"active\"] a').dataset.view === 'changelog'"},
 		{"requirements.html", "requirements", "document.querySelector('requirement-table').innerText.includes('Fibonacci') && document.querySelector('header ul li[data-state=\"active\"] a').dataset.view === 'requirements'"},
+		{"samples.html", "samples", "document.querySelectorAll('sample-table tr[data-key]').length === 3 && document.querySelector('header ul li[data-state=\"active\"] a').dataset.view === 'samples'"},
 	}
 
 	for _, page := range pages {
@@ -310,6 +311,59 @@ func TestSessionFixtureDevelopmentSamplesView(t *testing.T) {
 	}
 
 	captureScreenshot(t, driver, "session-development-samples.png")
+
+}
+
+func TestSessionFixtureSamplesViewForCoordinatorRoles(t *testing.T) {
+
+	for _, role := range []string{"software-lead", "pentest-lead"} {
+
+		t.Run(role, func(t *testing.T) {
+
+			process := startSessionFixtureServerWithoutSession(t, "development", role)
+			driver := openPage(t, process)
+
+			openView(t, driver, "samples")
+
+			expression := "Array.from(document.querySelectorAll('header ul li:not([hidden])')).some(li => li.innerText === 'Samples') && document.querySelectorAll('sample-table tr[data-key]').length === 3 && document.querySelector('header ul li[data-state=\"active\"] a').dataset.view === 'samples'"
+
+			if err := driver.WaitEval(expression, 10*time.Second); err != nil {
+				t.Fatal(err)
+			}
+
+		})
+
+	}
+
+}
+
+func TestSessionFixtureRoleNavigation(t *testing.T) {
+
+	cases := []struct {
+		role   string
+		labels string
+	}{
+		{"coder", "Chat,Agents,Bugs,Changelog,Requirements"},
+		{"reverser", "Chat,Agents,Changelog,Assets,Facts,Samples"},
+		{"summarizer", "Chat,Agents"},
+	}
+
+	for _, testcase := range cases {
+
+		t.Run(testcase.role, func(t *testing.T) {
+
+			process := startSessionFixtureServerWithoutSession(t, "development", testcase.role)
+			driver := openPage(t, process)
+
+			expression := "Array.from(document.querySelectorAll('header ul li:not([hidden])')).map(li => li.innerText).join(',') === '" + testcase.labels + "'"
+
+			if err := driver.WaitEval(expression, 10*time.Second); err != nil {
+				t.Fatal(err)
+			}
+
+		})
+
+	}
 
 }
 

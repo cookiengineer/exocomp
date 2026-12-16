@@ -925,13 +925,13 @@ func TestActivitySidebarFollowsAgentRole(t *testing.T) {
 
 	}
 
-	if err := driver.WaitEval("Array.from(document.querySelectorAll('body > header > ul li:not([hidden])')).map(li => li.innerText).join(',') === 'Chat,Agents,Assets,Facts,Findings'", 5*time.Second); err != nil {
+	if err := driver.WaitEval("Array.from(document.querySelectorAll('body > header > ul li:not([hidden])')).map(li => li.innerText).join(',') === 'Chat,Agents,Assets,Facts,Findings,Samples'", 5*time.Second); err != nil {
 
 		t.Fatal(err)
 
 	}
 
-	if err := driver.WaitEval("Array.from(document.querySelectorAll('body > header > ul li:not([hidden])')).map(li => li.innerText).join(',') === 'Chat,Agents,Assets,Facts,Findings'", 5*time.Second); err != nil {
+	if err := driver.WaitEval("Array.from(document.querySelectorAll('body > header > ul li:not([hidden])')).map(li => li.innerText).join(',') === 'Chat,Agents,Assets,Facts,Findings,Samples'", 5*time.Second); err != nil {
 
 		t.Fatal(err)
 
@@ -957,7 +957,7 @@ func TestHeaderNavigationAndNoHireDialog(t *testing.T) {
 		return title.startsWith('Agent:')
 			&& title.includes('Model:')
 			&& title.includes('Sandbox:')
-			&& labels.join(',') === 'Chat,Agents,Bugs,Changelog,Requirements'
+			&& labels.join(',') === 'Chat,Agents,Bugs,Changelog,Requirements,Assets,Findings,Samples'
 			&& children.join(',') === 'DIV,UL,DIV'
 			&& centered
 			&& hire === null
