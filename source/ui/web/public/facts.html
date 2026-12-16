@@ -38,6 +38,7 @@
 				<li data-role="pentest-lead"><a data-view="assets" href="/assets.html">Assets</a></li>
 				<li data-state="active" data-role="pentest-lead"><a data-view="facts" href="/facts.html">Facts</a></li>
 				<li data-role="pentest-lead"><a data-view="findings" href="/findings.html">Findings</a></li>
+				<li data-roles="reverser,reproducer,exploiter,pentest-lead" hidden><a data-view="samples" href="/samples.html">Samples</a></li>
 			</ul>
 			<div></div>
 		</header>
@@ -152,6 +153,17 @@
 			<section data-name="findings" data-label="Findings" data-path="/findings.html">
 				<findings-sidebar data-placeholder="Search findings ..."></findings-sidebar>
 				<finding-table data-empty="No findings recorded yet."></finding-table>
+			</section>
+			<section data-name="samples" data-label="Samples" data-path="/samples.html">
+				<samples-sidebar data-placeholder="Search samples ..."></samples-sidebar>
+				<sample-table data-empty="No samples recorded yet."></sample-table>
+				<dialog data-name="sample-detail">
+					<article>
+						<button data-action="close"></button>
+						<h3>Sample</h3>
+						<div data-name="detail"></div>
+					</article>
+				</dialog>
 			</section>
 		</main>
 		<script src="wasm_exec.js"></script>

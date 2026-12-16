@@ -1648,6 +1648,8 @@ func (chat *Chat) renderNavigation() {
 		role = chat.Config.Role
 	}
 
+	selected_role := role
+
 	if role != "pentest-lead" {
 		role = "software-lead"
 	}
@@ -1662,8 +1664,27 @@ func (chat *Chat) renderNavigation() {
 	for _, item := range items {
 
 		item_role := item.GetAttribute("data-role")
+		item_roles := item.GetAttribute("data-roles")
+		visible := false
 
-		if item_role == "both" || item_role == role {
+		if item_roles != "" {
+
+			for _, candidate := range strings.Split(item_roles, ",") {
+
+				if strings.TrimSpace(candidate) == selected_role {
+
+					visible = true
+					break
+
+				}
+
+			}
+
+		} else if item_role == "both" || item_role == role {
+			visible = true
+		}
+
+		if visible == true {
 			item.RemoveAttribute("hidden")
 		} else {
 			item.SetAttribute("hidden", "")

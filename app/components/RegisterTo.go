@@ -25,5 +25,7 @@ func RegisterTo(document *components.Document) {
 	document.Register("facts-sidebar", components.WrapComponent(ToFactsSidebar))
 	document.Register("finding-table", components.WrapComponent(ToFindingTable))
 	document.Register("findings-sidebar", components.WrapComponent(ToFindingsSidebar))
+	document.Register("sample-table", components.WrapComponent(ToSampleTable))
+	document.Register("samples-sidebar", components.WrapComponent(ToSamplesSidebar))
 
 }

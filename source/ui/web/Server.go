@@ -226,6 +226,10 @@ func (server *Server) Listen() error {
 		routes_session.Findings(server.Session, request, response)
 	})
 
+	http.HandleFunc("/api/session/samples", func(response http.ResponseWriter, request *http.Request) {
+		routes_session.Samples(server.Session, request, response)
+	})
+
 	http.HandleFunc("/api/session/console", func(response http.ResponseWriter, request *http.Request) {
 		routes_session.Console(server.Session, request, response)
 	})

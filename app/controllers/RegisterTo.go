@@ -41,4 +41,8 @@ func RegisterTo(main *app.Main, config *app_types.Config) {
 		return NewFindings(main, view, config)
 	}))
 
+	main.RegisterController("samples", app.WrapController(func(main *app.Main, view interfaces.View) *Samples {
+		return NewSamples(main, view, config)
+	}))
+
 }

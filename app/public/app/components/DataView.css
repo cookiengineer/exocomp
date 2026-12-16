@@ -8,7 +8,8 @@ body > main > section[data-name="changelog"][data-state="active"],
 body > main > section[data-name="requirements"][data-state="active"],
 body > main > section[data-name="assets"][data-state="active"],
 body > main > section[data-name="facts"][data-state="active"],
-body > main > section[data-name="findings"][data-state="active"] {
+body > main > section[data-name="findings"][data-state="active"],
+body > main > section[data-name="samples"][data-state="active"] {
 	display: grid;
 	grid-template-columns: 220px minmax(0, 1fr);
 	grid-template-rows: minmax(0, 1fr);
@@ -21,7 +22,8 @@ changelog-sidebar,
 requirements-sidebar,
 assets-sidebar,
 facts-sidebar,
-findings-sidebar {
+findings-sidebar,
+samples-sidebar {
 	display: flex;
 	grid-column: 1;
 	flex-direction: column;
@@ -48,7 +50,8 @@ changelog-table,
 requirement-table,
 asset-table,
 fact-table,
-finding-table {
+finding-table,
+sample-table {
 	display: block;
 	grid-column: 2;
 	min-width: 0px;
@@ -152,7 +155,8 @@ changelog-table table,
 requirement-table table,
 asset-table table,
 fact-table table,
-finding-table table {
+finding-table table,
+sample-table table {
 	width: 100%;
 	margin: 0px;
 	padding: 0px;
@@ -170,7 +174,8 @@ changelog-table thead th,
 requirement-table thead th,
 asset-table thead th,
 fact-table thead th,
-finding-table thead th {
+finding-table thead th,
+sample-table thead th {
 	position: sticky;
 	top: 0px;
 	z-index: 1;
@@ -192,7 +197,8 @@ changelog-table tbody td,
 requirement-table tbody td,
 asset-table tbody td,
 fact-table tbody td,
-finding-table tbody td {
+finding-table tbody td,
+sample-table tbody td {
 	margin: 0px;
 	padding: 6px 8px;
 	color: var(--main-color);
@@ -222,7 +228,8 @@ changelog-table tbody tr[data-key],
 requirement-table tbody tr[data-key],
 asset-table tbody tr[data-key],
 fact-table tbody tr[data-key],
-finding-table tbody tr[data-key] {
+finding-table tbody tr[data-key],
+sample-table tbody tr[data-key] {
 	cursor: pointer;
 }
 
@@ -231,7 +238,8 @@ changelog-table tbody tr[data-key]:hover,
 requirement-table tbody tr[data-key]:hover,
 asset-table tbody tr[data-key]:hover,
 fact-table tbody tr[data-key]:hover,
-finding-table tbody tr[data-key]:hover {
+finding-table tbody tr[data-key]:hover,
+sample-table tbody tr[data-key]:hover {
 	background: var(--background-raised);
 }
 
@@ -240,7 +248,8 @@ changelog-table tbody tr[data-key]:focus-visible,
 requirement-table tbody tr[data-key]:focus-visible,
 asset-table tbody tr[data-key]:focus-visible,
 fact-table tbody tr[data-key]:focus-visible,
-finding-table tbody tr[data-key]:focus-visible {
+finding-table tbody tr[data-key]:focus-visible,
+sample-table tbody tr[data-key]:focus-visible {
 	outline: 1px solid var(--accent);
 	outline-offset: -1px;
 }
@@ -262,6 +271,7 @@ requirement-table .empty,
 asset-table .empty,
 fact-table .empty,
 finding-table .empty,
+sample-table .empty,
 agent-timeline .empty {
 	margin: 0px;
 	padding: 16px 0px;
@@ -306,7 +316,8 @@ agent-timeline .empty {
 [data-role="fact-kind"],
 [data-role="asset-type"],
 [data-role="entry-type"],
-[data-role="finding-status"] {
+[data-role="finding-status"],
+[data-role="sample-format"] {
 	color: var(--accent);
 }
 
@@ -360,7 +371,8 @@ dialog[data-name$="-detail"] article h3 {
 	body > main > section[data-name="requirements"][data-state="active"],
 	body > main > section[data-name="assets"][data-state="active"],
 	body > main > section[data-name="facts"][data-state="active"],
-	body > main > section[data-name="findings"][data-state="active"] {
+	body > main > section[data-name="findings"][data-state="active"],
+body > main > section[data-name="samples"][data-state="active"] {
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: auto minmax(0, 1fr);
 	}
@@ -371,7 +383,8 @@ dialog[data-name$="-detail"] article h3 {
 	requirements-sidebar,
 	assets-sidebar,
 	facts-sidebar,
-	findings-sidebar {
+	findings-sidebar,
+	samples-sidebar {
 		grid-column: 1;
 		flex-direction: row;
 		flex-wrap: wrap;
@@ -394,7 +407,8 @@ dialog[data-name$="-detail"] article h3 {
 	requirement-table,
 	asset-table,
 	fact-table,
-	finding-table {
+	finding-table,
+	sample-table {
 		grid-column: 1;
 		padding: 12px;
 	}
