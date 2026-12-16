@@ -147,6 +147,13 @@
 		"source": "./cmd/proxify"
 	},
 	{
+		"name": "pwettify",
+		"folder": "pwettify",
+		"repository": "https://github.com/cookiengineer/pwettify.git",
+		"version": "v0.0.1",
+		"source": "./cmds/pwettify"
+	},
+	{
 		"name": "subfinder",
 		"folder": "subfinder",
 		"repository": "https://github.com/projectdiscovery/subfinder.git",

@@ -24,6 +24,7 @@ func bundledProgramNames() []string {
 		"notify",
 		"nuclei",
 		"proxify",
+		"pwettify",
 		"subfinder",
 		"tlsx",
 		"uncover",

@@ -113,7 +113,7 @@ The packages use a split install layout:
 
 - `exocomp` installs `exocomp`, `exocomp-agent`, `exocomp-sandbox`,
   `exocomp-web` and `agimus` into `/usr/local/bin`.
-- `exocomp-programs` installs the 26 bundled programs into
+- `exocomp-programs` installs the 27 bundled programs into
   `/opt/exocomp-programs/bin`.
 - `exocomp` adds `/opt/exocomp-programs/bin` to its own `PATH` at startup.
   The programs do not shadow native commands in the user's shell.
@@ -193,3 +193,21 @@ The manifest also pins `ffuf`, `gitleaks`, `gosec`, `grpcurl` and
 
 `gosec` is pinned to `v2.22.0`, the newest release without the AI SDK
 dependencies. `fingerprintx` is archived upstream and pinned exactly.
+
+## pwettify
+
+`pwettify` `v0.0.1` is pinned in `toolchain/programs.json` and allowed for the
+`reverser` role. It is the standalone malware reverse-engineering prettifier
+from [`cookiengineer/pwettify`](https://github.com/cookiengineer/pwettify) and
+is released under AGPL-3.0. The existing packaging metadata stage copies its
+license alongside the other bundled programs.
+
+- `pwettify format <path>` prints a prettified text-like file to stdout and
+  refuses container formats.
+- `pwettify unwrap <path>` extracts containers into the current working
+  directory. Archives and encoded payloads are decoded recursively, with
+  `_pwettified` output paths and raw binary entries left untouched.
+- If an unwrap target already exists, pass `--overwrite` only for a dedicated
+  disposable analysis directory; otherwise the command prompts interactively.
+- The reverser materializes samples under `./work`, preserves original evidence,
+  and runs `pwettify` on copies inside the sandbox.

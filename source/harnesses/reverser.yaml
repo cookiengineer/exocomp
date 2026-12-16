@@ -17,6 +17,7 @@ allowed-programs:
   - hexdump
   - ltrace
   - objdump
+  - pwettify
   - rasm2
   - readelf
   - strace
