@@ -16,6 +16,7 @@ import "exocomp/tools/humans"
 import "exocomp/tools/processes"
 import "exocomp/tools/programs"
 import "exocomp/tools/requirements"
+import "exocomp/tools/samples"
 import "exocomp/tools/shell"
 import "exocomp/tools/skills"
 import "exocomp/tools/websites"
@@ -41,6 +42,7 @@ func TestToolSchemas_DoNotMentionInternalState(t *testing.T) {
 		processes.ProcessesSchema,
 		programs.ProgramsSchema,
 		requirements.RequirementsSchema,
+		samples.SamplesSchema,
 		shell.ShellSchema,
 		skills.SkillsSchema,
 		websites.WebsitesSchema,
@@ -124,7 +126,7 @@ func TestToolset_RegistersStateTools(t *testing.T) {
 
 	playground := t.TempDir()
 
-	registered := testToolset(playground, []string{"assets.Add", "assets.Import", "browser.Open", "facts.Add", "findings.Import", "processes.Start"})
+	registered := testToolset(playground, []string{"assets.Add", "assets.Import", "browser.Open", "facts.Add", "findings.Import", "processes.Start", "samples.Get"})
 
 	names := make(map[string]bool)
 
@@ -158,6 +160,10 @@ func TestToolset_RegistersStateTools(t *testing.T) {
 
 	if names["processes"] == false {
 		t.Errorf("Expected processes tool to be registered")
+	}
+
+	if names["samples"] == false {
+		t.Errorf("Expected samples tool to be registered")
 	}
 
 }

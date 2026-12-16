@@ -81,5 +81,14 @@ allowed-tools:
   - programs.Execute
   - programs.List
   - programs.Stat
+  - samples.Get
+  - samples.List
+  - samples.Search
+  - samples.UpdateSample
+  - samples.AddArtifact
+  - samples.ListArtifacts
+  - samples.Inspect
+  - samples.Export
+  - samples.GetAnalysis
   - files.Write
   - files.WriteSymbol

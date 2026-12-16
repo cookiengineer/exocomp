@@ -50,6 +50,7 @@ source/
     processes/          processes.*          detached long-running commands
     programs/      programs.*      installed and playground-defined program execution
     requirements/  requirements.*  implementation specifications
+    samples/       samples.*       immutable samples, artifacts and typed malware analysis
     shell/         shell.*         interactive PTY sessions
     skills/        skills.*        Agent Skills
     websites/      websites.*      Reader Mode fetching
@@ -276,6 +277,7 @@ The state stores are deliberately separate:
 | `facts` | Observations, negative results, constraints, hypotheses, tooling limits and scope notes. Facts have a `kind`. |
 | `findings` | Vulnerability claims with severity, `vuln_class`, evidence and a verification status. |
 | `processes` | Detached execution metadata and logs. |
+| `samples` | Immutable malware samples, derived artifacts and typed static analysis records. |
 | `browser` | Browser sessions, cookies, page state and recent network requests. |
 | `harnesses` | Runtime harness definitions under `.exocomp/harnesses/`. |
 | agent profiles | Runtime `agents.Define` profiles under `.exocomp/agents/`. |
@@ -435,6 +437,10 @@ before the first `.`).
   merges their evidence and fields into a primary finding. `findings.Import`
   parses nuclei JSONL artifacts and creates candidate findings. `findings.Export`
   copies findings, evidence, reports or stored scan artifacts into `./work`.
+- `samples.*` stores immutable samples under `<playground>/.exocomp/samples/`
+  with content-addressed objects, artifact lineage and typed analysis records.
+  Static inspection uses Go's `debug/pe`, `debug/elf` and `debug/macho` packages
+  and never executes a sample. The store is not a detonation sandbox.
 - `facts.*` stores observations, negative results and constraints under
   `<playground>/.exocomp/facts/index.json`. Observed facts require evidence;
   inferred and unverified facts do not. Facts have a kind (`observation`,
@@ -578,6 +584,7 @@ history are normalized back before entering `Agent.Messages`.
 | `utils/programbuild` | Go source validation and sandboxed program builds. |
 | `utils/programstore` | Defined-program registry, binary artifact cache, overwrite policy and integrity verification. |
 | `utils/sandbox` | Sandbox path validation and process execution. |
+| `utils/samples` | Sample object store, typed analysis persistence, report rendering and static PE/ELF/Mach-O inspection. |
 | `utils/sarif` | SARIF 2.1.0 document types, JSON marshal/unmarshal and neutral result views. |
 | `utils/shell` | Generic shell parsing, formatting, terminal filtering, process groups, signals and shell environments. |
 | `utils/slices` | Order-preserving and sorted unique string helpers. |

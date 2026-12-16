@@ -68,6 +68,31 @@ allowed-tools:
   - programs.Execute
   - programs.List
   - programs.Stat
+  - samples.Register
+  - samples.Get
+  - samples.List
+  - samples.Search
+  - samples.UpdateSample
+  - samples.AddArtifact
+  - samples.ListArtifacts
+  - samples.Inspect
+  - samples.Export
+  - samples.SetSummary
+  - samples.GetAnalysis
+  - samples.AddBehavior
+  - samples.UpdateBehavior
+  - samples.AddIOC
+  - samples.UpdateIOC
+  - samples.AddTTP
+  - samples.UpdateTTP
+  - samples.AddConfiguration
+  - samples.UpdateConfiguration
+  - samples.AddExploit
+  - samples.UpdateExploit
+  - samples.AddDetection
+  - samples.UpdateDetection
+  - samples.AddLimitation
+  - samples.UpdateLimitation
   - shell.Close
   - shell.List
   - shell.Log

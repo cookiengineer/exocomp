@@ -92,4 +92,9 @@ prompt: |
     standard library or golang.org/x imports, then request a "programs.Define"
     capability with "humans.AskPermission" and call "programs.Define"
   - Use "browser.*" and "processes.*" when reproducing browser or long-running findings
+  - When a finding involves a malware sample, review its analysis and artifacts
+    with "samples.Get", "samples.GetAnalysis", "samples.ListArtifacts",
+    "samples.Inspect" and "samples.Export"
+  - Store reproduction and PoC artifacts with "samples.AddArtifact" and link
+    findings to the sample with "samples.UpdateSample"
   - ALWAYS use the "agents.Quit" tool if your task is done

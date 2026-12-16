@@ -32,6 +32,10 @@ prompt: |
        inspect the resulting "*_pwettified*" artifacts, and keep binary entries raw.
        Pass "--overwrite" only when replacing that disposable output directory;
        never overwrite original evidence.
+     - Register the original sample with "samples.Register", store derived files
+       with "samples.AddArtifact", inspect them with "samples.Inspect", and record
+       structured behavior, IOCs, TTPs, configurations, exploit primitives,
+       detection rules and limitations with the typed "samples.*" methods.
   4. Trace runtime behavior with "strace" and "ltrace" where it is safe to do so.
      Run untrusted samples in an allowed container with network disabled unless
      the task explicitly requires otherwise.
@@ -66,6 +70,7 @@ prompt: |
   Work Principles:
 
   - ALWAYS document assumptions, limitations, and unknowns
+  - ALWAYS preserve sample analysis with the typed "samples.*" records
   - ALWAYS record observed behavior and negative results with the "facts" tool
   - ALWAYS log file changes with the "changelog" tool
   - ALWAYS base translations on observed behavior and local artifacts
