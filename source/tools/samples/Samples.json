@@ -1,0 +1,483 @@
+[
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.Register",
+			"description": "Register a sandbox file as an immutable malware sample. The tool hashes and stores the original file and returns the existing sample ID when the SHA-256 is already registered.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"path": {"type": "string", "description": "Sandbox-relative path to the sample file."},
+					"source": {"type": "string", "description": "Optional provenance or source label."},
+					"scope": {"type": "string", "description": "Optional authorization or engagement scope reference."},
+					"family": {"type": "string", "description": "Optional malware family or classification label."},
+					"classification": {"type": "string", "description": "Optional classification, e.g. trojan, loader or ransomware."},
+					"tags": {"type": "array", "items": {"type": "string"}, "description": "Optional tags."},
+					"asset_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional related asset identifiers."},
+					"finding_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional related finding identifiers."}
+				},
+				"required": ["path"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.Get",
+			"description": "Return one sample record with artifacts, typed analysis entries and linked identifiers as JSON.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"id": {"type": "string", "description": "Sample identifier, e.g. \"smp_4a91c2e0\"."}
+				},
+				"required": ["id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.List",
+			"description": "List registered samples with compact summaries.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"family": {"type": "string", "description": "Optional family filter."},
+					"format": {"type": "string", "description": "Optional format filter, e.g. pe, elf, macho, zip, text."},
+					"tag": {"type": "string", "description": "Optional tag filter."},
+					"asset_id": {"type": "string", "description": "Optional linked asset identifier filter."},
+					"finding_id": {"type": "string", "description": "Optional linked finding identifier filter."},
+					"limit": {"type": "integer", "minimum": 1, "maximum": 200, "description": "Maximum number of samples to return. Defaults to 50."}
+				},
+				"required": []
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.Search",
+			"description": "Search samples across metadata, artifacts and typed analysis entries.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"query": {"type": "string", "description": "Case-insensitive search text."},
+					"limit": {"type": "integer", "minimum": 1, "maximum": 200, "description": "Maximum number of samples to return. Defaults to 50."}
+				},
+				"required": ["query"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.UpdateSample",
+			"description": "Update mutable sample metadata. Hashes, size and stored artifacts are immutable. Omitted fields stay unchanged.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"source": {"type": "string", "description": "Optional updated source or provenance."},
+					"scope": {"type": "string", "description": "Optional updated authorization or scope reference."},
+					"family": {"type": "string", "description": "Optional updated family label."},
+					"classification": {"type": "string", "description": "Optional updated classification."},
+					"tags": {"type": "array", "items": {"type": "string"}, "description": "Optional replacement tags."},
+					"asset_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional replacement linked asset identifiers."},
+					"finding_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional replacement linked finding identifiers."}
+				},
+				"required": ["sample_id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.AddArtifact",
+			"description": "Store an immutable derived artifact for a sample, such as an unpacked or formatted file, configuration, trace, detection rule or PoC.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"path": {"type": "string", "description": "Sandbox-relative path to the artifact file."},
+					"kind": {
+						"type": "string",
+						"enum": ["original", "unpacked", "formatted", "configuration", "disassembly", "metadata", "pcap", "trace", "filesystem_diff", "process_tree", "memory_snapshot", "yara", "sigma", "poc", "report", "other"],
+						"description": "Artifact kind."
+					},
+					"title": {"type": "string", "description": "Optional artifact title. Defaults to the filename."},
+					"parent_artifact_id": {"type": "string", "description": "Optional parent artifact identifier for lineage."},
+					"tags": {"type": "array", "items": {"type": "string"}, "description": "Optional artifact tags."}
+				},
+				"required": ["sample_id", "path", "kind"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.ListArtifacts",
+			"description": "List stored artifacts for one sample with hashes and lineage.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."}
+				},
+				"required": ["sample_id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.Inspect",
+			"description": "Statically inspect the original sample or one stored artifact without executing it. Returns hashes, format, section entropy and PE/ELF/Mach-O metadata.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"artifact_id": {"type": "string", "description": "Optional artifact identifier. Defaults to the original sample artifact."}
+				},
+				"required": ["sample_id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.Export",
+			"description": "Export a sample, artifact, analysis JSON or report into the sandbox. Returns a sandbox-relative path, hash and size.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"type": {"type": "string", "enum": ["sample", "artifact", "analysis", "report"], "description": "What to export."},
+					"id": {"type": "string", "description": "Sample identifier."},
+					"artifact_id": {"type": "string", "description": "Artifact identifier, required for type \"artifact\"."},
+					"format": {"type": "string", "enum": ["markdown", "json"], "default": "markdown", "description": "Report format for type \"report\". Defaults to markdown."},
+					"path": {"type": "string", "description": "Optional sandbox-relative destination path."}
+				},
+				"required": ["type", "id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.SetSummary",
+			"description": "Set or update the sample analysis summary and confidence.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"summary": {"type": "string", "description": "Structured summary text of the sample behavior and purpose."},
+					"confidence": {"type": "string", "enum": ["observed", "inferred", "unverified"], "description": "Optional confidence. Defaults to inferred."}
+				},
+				"required": ["sample_id", "summary"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.GetAnalysis",
+			"description": "Return the typed analysis records for one sample as JSON.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."}
+				},
+				"required": ["sample_id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.AddBehavior",
+			"description": "Append a typed behavior or capability observation to a sample analysis.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"category": {"type": "string", "enum": ["execution", "persistence", "privilege_escalation", "defense_evasion", "credential_access", "discovery", "lateral_movement", "collection", "command_and_control", "exfiltration", "impact", "propagation", "anti_analysis", "other"], "description": "Behavior category."},
+					"title": {"type": "string", "description": "Short behavior title."},
+					"description": {"type": "string", "description": "Optional behavior detail."},
+					"trigger": {"type": "string", "description": "Optional trigger or condition."},
+					"preconditions": {"type": "string", "description": "Optional preconditions."},
+					"confidence": {"type": "string", "enum": ["observed", "inferred", "unverified"], "default": "inferred", "description": "Optional confidence."},
+					"artifact_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional supporting artifact identifiers."},
+					"ttp_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional linked TTP entry identifiers."}
+				},
+				"required": ["sample_id", "category", "title"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.UpdateBehavior",
+			"description": "Update a typed behavior record by identifier. Omitted fields stay unchanged.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"id": {"type": "string", "description": "Behavior identifier."},
+					"category": {"type": "string", "enum": ["execution", "persistence", "privilege_escalation", "defense_evasion", "credential_access", "discovery", "lateral_movement", "collection", "command_and_control", "exfiltration", "impact", "propagation", "anti_analysis", "other"], "description": "Optional updated category."},
+					"title": {"type": "string", "description": "Optional updated title."},
+					"description": {"type": "string", "description": "Optional updated description."},
+					"trigger": {"type": "string", "description": "Optional updated trigger."},
+					"preconditions": {"type": "string", "description": "Optional updated preconditions."},
+					"confidence": {"type": "string", "enum": ["observed", "inferred", "unverified"], "description": "Optional updated confidence."},
+					"artifact_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional replacement artifact identifiers."},
+					"ttp_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional replacement TTP entry identifiers."}
+				},
+				"required": ["sample_id", "id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.AddIOC",
+			"description": "Append a typed indicator of compromise to a sample analysis.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"type": {"type": "string", "enum": ["sha256", "md5", "sha1", "domain", "ipv4", "ipv6", "url", "uri", "path", "filename", "mutex", "registry_key", "user_agent", "email", "certificate", "other"], "description": "IOC type."},
+					"value": {"type": "string", "description": "IOC value."},
+					"context": {"type": "string", "description": "Optional context or meaning."},
+					"confidence": {"type": "string", "enum": ["observed", "inferred", "unverified"], "default": "inferred", "description": "Optional confidence."},
+					"tags": {"type": "array", "items": {"type": "string"}, "description": "Optional tags."},
+					"artifact_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional supporting artifact identifiers."}
+				},
+				"required": ["sample_id", "type", "value"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.UpdateIOC",
+			"description": "Update a typed IOC record by identifier. Omitted fields stay unchanged.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"id": {"type": "string", "description": "IOC identifier."},
+					"type": {"type": "string", "enum": ["sha256", "md5", "sha1", "domain", "ipv4", "ipv6", "url", "uri", "path", "filename", "mutex", "registry_key", "user_agent", "email", "certificate", "other"], "description": "Optional updated type."},
+					"value": {"type": "string", "description": "Optional updated value."},
+					"context": {"type": "string", "description": "Optional updated context."},
+					"confidence": {"type": "string", "enum": ["observed", "inferred", "unverified"], "description": "Optional updated confidence."},
+					"tags": {"type": "array", "items": {"type": "string"}, "description": "Optional replacement tags."},
+					"artifact_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional replacement artifact identifiers."}
+				},
+				"required": ["sample_id", "id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.AddTTP",
+			"description": "Append a MITRE ATT&CK technique mapping to a sample analysis.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"technique_id": {"type": "string", "description": "ATT&CK technique ID, e.g. T1059 or T1059.001."},
+					"name": {"type": "string", "description": "Optional technique name."},
+					"description": {"type": "string", "description": "Optional mapping rationale."},
+					"confidence": {"type": "string", "enum": ["observed", "inferred", "unverified"], "default": "inferred", "description": "Optional confidence."},
+					"artifact_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional supporting artifact identifiers."},
+					"behavior_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional linked behavior identifiers."}
+				},
+				"required": ["sample_id", "technique_id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.UpdateTTP",
+			"description": "Update a typed ATT&CK technique mapping by identifier. Omitted fields stay unchanged.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"id": {"type": "string", "description": "TTP identifier."},
+					"technique_id": {"type": "string", "description": "Optional updated ATT&CK technique ID."},
+					"name": {"type": "string", "description": "Optional updated technique name."},
+					"description": {"type": "string", "description": "Optional updated rationale."},
+					"confidence": {"type": "string", "enum": ["observed", "inferred", "unverified"], "description": "Optional updated confidence."},
+					"artifact_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional replacement artifact identifiers."},
+					"behavior_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional replacement behavior identifiers."}
+				},
+				"required": ["sample_id", "id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.AddConfiguration",
+			"description": "Append a typed configuration, C2, protocol or crypto observation to a sample analysis.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"category": {"type": "string", "enum": ["config", "c2", "protocol", "crypto", "other"], "description": "Configuration category."},
+					"name": {"type": "string", "description": "Short configuration entry name."},
+					"description": {"type": "string", "description": "Optional description."},
+					"fields": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Optional structured key/value fields."},
+					"confidence": {"type": "string", "enum": ["observed", "inferred", "unverified"], "default": "inferred", "description": "Optional confidence."},
+					"artifact_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional supporting artifact identifiers."}
+				},
+				"required": ["sample_id", "category", "name"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.UpdateConfiguration",
+			"description": "Update a typed configuration entry by identifier. Omitted fields stay unchanged.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"id": {"type": "string", "description": "Configuration identifier."},
+					"category": {"type": "string", "enum": ["config", "c2", "protocol", "crypto", "other"], "description": "Optional updated category."},
+					"name": {"type": "string", "description": "Optional updated name."},
+					"description": {"type": "string", "description": "Optional updated description."},
+					"fields": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Optional replacement fields."},
+					"confidence": {"type": "string", "enum": ["observed", "inferred", "unverified"], "description": "Optional updated confidence."},
+					"artifact_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional replacement artifact identifiers."}
+				},
+				"required": ["sample_id", "id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.AddExploit",
+			"description": "Append a typed exploit or technique primitive with trigger and preconditions to a sample analysis.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"kind": {"type": "string", "enum": ["exploit", "technique"], "description": "Primitive kind."},
+					"title": {"type": "string", "description": "Short primitive title."},
+					"description": {"type": "string", "description": "Optional detail."},
+					"trigger": {"type": "string", "description": "Optional trigger."},
+					"preconditions": {"type": "string", "description": "Optional preconditions."},
+					"primitive_class": {"type": "string", "description": "Optional primitive class, e.g. command_injection or token_theft."},
+					"confidence": {"type": "string", "enum": ["observed", "inferred", "unverified"], "default": "inferred", "description": "Optional confidence."},
+					"artifact_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional supporting artifact identifiers."},
+					"behavior_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional linked behavior identifiers."}
+				},
+				"required": ["sample_id", "kind", "title"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.UpdateExploit",
+			"description": "Update a typed exploit or technique primitive by identifier. Omitted fields stay unchanged.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"id": {"type": "string", "description": "Exploit identifier."},
+					"kind": {"type": "string", "enum": ["exploit", "technique"], "description": "Optional updated kind."},
+					"title": {"type": "string", "description": "Optional updated title."},
+					"description": {"type": "string", "description": "Optional updated description."},
+					"trigger": {"type": "string", "description": "Optional updated trigger."},
+					"preconditions": {"type": "string", "description": "Optional updated preconditions."},
+					"primitive_class": {"type": "string", "description": "Optional updated primitive class."},
+					"confidence": {"type": "string", "enum": ["observed", "inferred", "unverified"], "description": "Optional updated confidence."},
+					"artifact_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional replacement artifact identifiers."},
+					"behavior_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional replacement behavior identifiers."}
+				},
+				"required": ["sample_id", "id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.AddDetection",
+			"description": "Append a typed detection rule reference to a sample analysis. The rule content must first be stored as a yara, sigma or other artifact.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"format": {"type": "string", "enum": ["yara", "sigma", "other"], "description": "Detection format."},
+					"title": {"type": "string", "description": "Short detection title."},
+					"description": {"type": "string", "description": "Optional description."},
+					"artifact_id": {"type": "string", "description": "Artifact identifier containing the rule content."},
+					"confidence": {"type": "string", "enum": ["observed", "inferred", "unverified"], "default": "inferred", "description": "Optional confidence."}
+				},
+				"required": ["sample_id", "format", "title", "artifact_id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.UpdateDetection",
+			"description": "Update a typed detection record by identifier. Omitted fields stay unchanged.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"id": {"type": "string", "description": "Detection identifier."},
+					"format": {"type": "string", "enum": ["yara", "sigma", "other"], "description": "Optional updated format."},
+					"title": {"type": "string", "description": "Optional updated title."},
+					"description": {"type": "string", "description": "Optional updated description."},
+					"artifact_id": {"type": "string", "description": "Optional updated rule artifact identifier."},
+					"confidence": {"type": "string", "enum": ["observed", "inferred", "unverified"], "description": "Optional updated confidence."}
+				},
+				"required": ["sample_id", "id"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.AddLimitation",
+			"description": "Append a typed analysis limitation or negative result to a sample analysis.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"description": {"type": "string", "description": "Limitation or negative result description."},
+					"impact": {"type": "string", "description": "Optional impact on confidence or coverage."},
+					"confidence": {"type": "string", "enum": ["observed", "inferred", "unverified"], "default": "inferred", "description": "Optional confidence."},
+					"artifact_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional supporting artifact identifiers."}
+				},
+				"required": ["sample_id", "description"]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "samples.UpdateLimitation",
+			"description": "Update a typed limitation record by identifier. Omitted fields stay unchanged.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"sample_id": {"type": "string", "description": "Sample identifier."},
+					"id": {"type": "string", "description": "Limitation identifier."},
+					"description": {"type": "string", "description": "Optional updated description."},
+					"impact": {"type": "string", "description": "Optional updated impact."},
+					"confidence": {"type": "string", "enum": ["observed", "inferred", "unverified"], "description": "Optional updated confidence."},
+					"artifact_ids": {"type": "array", "items": {"type": "string"}, "description": "Optional replacement artifact identifiers."}
+				},
+				"required": ["sample_id", "id"]
+			}
+		}
+	}
+]

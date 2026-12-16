@@ -15,6 +15,7 @@ import "exocomp/tools/humans"
 import "exocomp/tools/processes"
 import "exocomp/tools/programs"
 import "exocomp/tools/requirements"
+import "exocomp/tools/samples"
 import "exocomp/tools/shell"
 import "exocomp/tools/skills"
 import "exocomp/tools/websites"
@@ -119,6 +120,9 @@ func Toolset(
 
 		case "requirements":
 			tool = requirements.NewRequirements(allowed_methods, playground, sandbox)
+
+		case "samples":
+			tool = samples.NewSamples(allowed_methods, playground, sandbox, agent_name)
 
 		case "shell":
 			tool = shell.NewShellWithCapabilities(allowed_methods, playground, sandbox, allowed_programs, capabilities)
