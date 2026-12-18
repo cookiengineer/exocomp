@@ -1,14 +1,32 @@
 
 # TODO
 
+## C2 Follow-ups
+
+- [ ] EICAR and EDR detection test fixtures (authorized engagement validation)
+- [ ] TinyGo implant build spike and smaller stripped templates
+- [ ] Interactive shell sessions over C2 streams
+- [ ] Windows and macOS implant targets
+
 ## Alternative Programs
 
 Maybe we should build alternative programs in separate repositories for:
 
-- [ ] sqlmap
-- [ ] XSStrike
-- [ ] xsser
-- [ ] jwt_tool
+- [ ] https://github.com/mandiant/gopacket
+- [ ] https://github.com/cerberauth/jwtop
+- [ ] https://github.com/cookiengineer/gosql
+- [ ] https://github.com/miglen/wafgo
+- [ ] https://github.com/Escape-Technologies/goctopus
+- [ ] https://github.com/Hackmanit/TInjA
+- [ ] https://github.com/praetorian-inc/brutus
+- [ ] https://github.com/BishopFox/cloudfox
+
+
+## Implement CLI Programs in separate projects
+
+- [ ] Needs rewrite as a Go CLI program (and remove the Web UI) https://github.com/JoshuaMart/WebSec0
+- [ ] Write xsstrike alternative
+
 
 ## source/engine/Session
 
