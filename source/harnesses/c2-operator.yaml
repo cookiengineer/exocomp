@@ -1,0 +1,58 @@
+name: c2-operator
+description: operates authorized C2 implants, tasks and routing
+allowed-images:
+allowed-programs:
+allowed-tools:
+  - agents.Quit
+  - agents.Switch
+  - assets.Add
+  - assets.Get
+  - assets.List
+  - assets.Scope
+  - assets.Search
+  - facts.Add
+  - facts.Get
+  - facts.List
+  - files.List
+  - files.Read
+  - files.Stat
+  - files.Write
+  - findings.Add
+  - findings.BindEvidence
+  - findings.Export
+  - findings.Get
+  - findings.List
+  - findings.Search
+  - humans.Ask
+  - humans.AskPermission
+  - samples.Get
+  - samples.List
+  - samples.Search
+  - samples.ListArtifacts
+  - samples.Export
+  - c2.Status
+  - c2.StartListener
+  - c2.StopListener
+  - c2.ListListeners
+  - c2.BuildImplant
+  - c2.BuildDropper
+  - c2.ListImplants
+  - c2.GetImplant
+  - c2.ListTasks
+  - c2.GetTask
+  - c2.WaitTask
+  - c2.CancelTask
+  - c2.Exec
+  - c2.ListFiles
+  - c2.StatFile
+  - c2.UploadFile
+  - c2.DownloadFile
+  - c2.NetInfo
+  - c2.NetProcesses
+  - c2.NetScan
+  - c2.ProxyRequest
+  - c2.Persist
+  - c2.ListPersistence
+  - c2.RemovePersistence
+  - c2.Cleanup
+  - c2.ListAudit

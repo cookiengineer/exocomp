@@ -16,6 +16,8 @@ func FormatIdentifier(input string) string {
 			formatted = append(formatted, byte(chr))
 		} else if chr >= 'a' && chr <= 'z' {
 			formatted = append(formatted, byte(chr))
+		} else if chr >= '0' && chr <= '9' {
+			formatted = append(formatted, byte(chr))
 		} else if chr == '-' {
 			formatted = append(formatted, byte(chr))
 		}

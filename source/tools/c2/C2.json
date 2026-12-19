@@ -1,0 +1,704 @@
+[
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.Status",
+			"description": "Return exocomp-c2d daemon status including active implants, listeners and task counts.",
+			"parameters": {
+				"type": "object",
+				"properties": {},
+				"required": []
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.StartListener",
+			"description": "Start a C2 listener. Requires c2.Operate.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Optional listener name."
+					},
+					"transport": {
+						"type": "string",
+						"enum": [
+							"https",
+							"wss",
+							"mtls"
+						],
+						"description": "Transport protocol."
+					},
+					"bind": {
+						"type": "string",
+						"description": "Bind address, e.g. 127.0.0.1 or 0.0.0.0."
+					},
+					"port": {
+						"type": "integer",
+						"description": "TCP port; 0 picks an ephemeral port."
+					},
+					"path": {
+						"type": "string",
+						"description": "HTTP path for beacon endpoints."
+					},
+					"domain": {
+						"type": "string",
+						"description": "Public domain or hostname."
+					},
+					"acme": {
+						"type": "boolean",
+						"description": "Use embedded ACME/autocert for certificates."
+					},
+					"acme_email": {
+						"type": "string",
+						"description": "ACME account email."
+					},
+					"acme_staging": {
+						"type": "boolean",
+						"description": "Use Let's Encrypt staging directory."
+					},
+					"cert_file": {
+						"type": "string",
+						"description": "Optional TLS certificate file."
+					},
+					"key_file": {
+						"type": "string",
+						"description": "Optional TLS key file."
+					}
+				},
+				"required": [
+					"transport"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.StopListener",
+			"description": "Stop a running C2 listener.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Listener identifier."
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.ListListeners",
+			"description": "List configured C2 listeners.",
+			"parameters": {
+				"type": "object",
+				"properties": {},
+				"required": []
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.BuildImplant",
+			"description": "Build and register a C2 implant artifact for an authorized asset. Requires c2.Operate for the asset.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"asset_id": {
+						"type": "string",
+						"description": "In-scope asset identifier."
+					},
+					"listener_id": {
+						"type": "string",
+						"description": "Listener identifier the implant connects to."
+					},
+					"os": {
+						"type": "string",
+						"enum": [
+							"linux",
+							"freebsd",
+							"openbsd",
+							"netbsd"
+						],
+						"description": "Target operating system."
+					},
+					"arch": {
+						"type": "string",
+						"enum": [
+							"amd64",
+							"arm64"
+						],
+						"description": "Target architecture."
+					},
+					"name": {
+						"type": "string",
+						"description": "Optional implant name."
+					},
+					"label": {
+						"type": "string",
+						"description": "Optional deployment label."
+					},
+					"install_path": {
+						"type": "string",
+						"description": "Optional intended install path."
+					},
+					"sleep_seconds": {
+						"type": "integer",
+						"description": "Beacon sleep interval in seconds."
+					},
+					"jitter_percent": {
+						"type": "integer",
+						"description": "Jitter percentage."
+					},
+					"kill_date": {
+						"type": "string",
+						"description": "Optional RFC3339 kill date."
+					}
+				},
+				"required": [
+					"asset_id",
+					"listener_id"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.BuildDropper",
+			"description": "Build an embedded PHP, Python or Bash dropper that installs a previously built implant sample. Requires c2.Operate for the asset and network.Lateral for the target scope.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"asset_id": {
+						"type": "string",
+						"description": "In-scope asset identifier."
+					},
+					"implant_sample_id": {
+						"type": "string",
+						"description": "Sample ID returned by c2.BuildImplant."
+					},
+					"language": {
+						"type": "string",
+						"enum": [
+							"php",
+							"python",
+							"bash"
+						],
+						"description": "Dropper language."
+					},
+					"path": {
+						"type": "string",
+						"description": "Optional target executable path."
+					}
+				},
+				"required": [
+					"asset_id",
+					"implant_sample_id",
+					"language"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.ListImplants",
+			"description": "List C2 implants for assets the caller may operate.",
+			"parameters": {
+				"type": "object",
+				"properties": {},
+				"required": []
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.GetImplant",
+			"description": "Return one C2 implant.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Implant identifier."
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.ListTasks",
+			"description": "List recent C2 tasks for operated assets.",
+			"parameters": {
+				"type": "object",
+				"properties": {},
+				"required": []
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.GetTask",
+			"description": "Return one C2 task.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Task identifier."
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.WaitTask",
+			"description": "Wait for a task to finish or timeout.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Task identifier."
+					},
+					"timeout_seconds": {
+						"type": "integer",
+						"description": "Maximum wait in seconds."
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.CancelTask",
+			"description": "Cancel a pending or running task.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Task identifier."
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.Exec",
+			"description": "Execute a shell command through an implant and return the task.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"implant_id": {
+						"type": "string",
+						"description": "Implant identifier."
+					},
+					"command": {
+						"type": "string",
+						"description": "Shell command."
+					},
+					"timeout_seconds": {
+						"type": "integer",
+						"description": "Optional execution timeout."
+					},
+					"wait_seconds": {
+						"type": "integer",
+						"description": "Seconds to wait before returning the task ID."
+					}
+				},
+				"required": [
+					"implant_id",
+					"command"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.ListFiles",
+			"description": "List a directory through an implant.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"implant_id": {
+						"type": "string",
+						"description": "Implant identifier."
+					},
+					"path": {
+						"type": "string",
+						"description": "Directory path."
+					},
+					"wait_seconds": {
+						"type": "integer",
+						"description": "Seconds to wait."
+					}
+				},
+				"required": [
+					"implant_id",
+					"path"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.StatFile",
+			"description": "Stat a file through an implant.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"implant_id": {
+						"type": "string",
+						"description": "Implant identifier."
+					},
+					"path": {
+						"type": "string",
+						"description": "File path."
+					},
+					"wait_seconds": {
+						"type": "integer",
+						"description": "Seconds to wait."
+					}
+				},
+				"required": [
+					"implant_id",
+					"path"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.UploadFile",
+			"description": "Write a file through an implant.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"implant_id": {
+						"type": "string",
+						"description": "Implant identifier."
+					},
+					"path": {
+						"type": "string",
+						"description": "Destination path."
+					},
+					"content": {
+						"type": "string",
+						"description": "File content."
+					},
+					"base64": {
+						"type": "boolean",
+						"description": "Content is base64 encoded."
+					},
+					"wait_seconds": {
+						"type": "integer",
+						"description": "Seconds to wait."
+					}
+				},
+				"required": [
+					"implant_id",
+					"path",
+					"content"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.DownloadFile",
+			"description": "Read a file through an implant.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"implant_id": {
+						"type": "string",
+						"description": "Implant identifier."
+					},
+					"path": {
+						"type": "string",
+						"description": "File path."
+					},
+					"wait_seconds": {
+						"type": "integer",
+						"description": "Seconds to wait."
+					}
+				},
+				"required": [
+					"implant_id",
+					"path"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.NetInfo",
+			"description": "Return host identity and network interface information from an implant.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"implant_id": {
+						"type": "string",
+						"description": "Implant identifier."
+					},
+					"wait_seconds": {
+						"type": "integer",
+						"description": "Seconds to wait."
+					}
+				},
+				"required": [
+					"implant_id"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.NetProcesses",
+			"description": "Return process table information from an implant.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"implant_id": {
+						"type": "string",
+						"description": "Implant identifier."
+					},
+					"wait_seconds": {
+						"type": "integer",
+						"description": "Seconds to wait."
+					}
+				},
+				"required": [
+					"implant_id"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.NetScan",
+			"description": "Run a TCP connect scan from an implant. Requires network.Lateral for the target host.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"implant_id": {
+						"type": "string",
+						"description": "Implant identifier."
+					},
+					"host": {
+						"type": "string",
+						"description": "Target host."
+					},
+					"ports": {
+						"type": "array",
+						"items": {
+							"type": "integer"
+						},
+						"description": "TCP ports to probe."
+					},
+					"wait_seconds": {
+						"type": "integer",
+						"description": "Seconds to wait."
+					}
+				},
+				"required": [
+					"implant_id",
+					"host",
+					"ports"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.ProxyRequest",
+			"description": "Route an HTTP request through an implant. Requires network.Lateral for the target host.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"implant_id": {
+						"type": "string",
+						"description": "Implant identifier."
+					},
+					"method": {
+						"type": "string",
+						"description": "HTTP method."
+					},
+					"url": {
+						"type": "string",
+						"description": "Target URL."
+					},
+					"headers": {
+						"type": "object",
+						"description": "Optional request headers.",
+						"additionalProperties": true
+					},
+					"body": {
+						"type": "string",
+						"description": "Optional request body."
+					},
+					"wait_seconds": {
+						"type": "integer",
+						"description": "Seconds to wait."
+					}
+				},
+				"required": [
+					"implant_id",
+					"url"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.Persist",
+			"description": "Install persistence through an implant. Requires c2.Persist or c2.Operate for the asset.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"implant_id": {
+						"type": "string",
+						"description": "Implant identifier."
+					},
+					"backend": {
+						"type": "string",
+						"enum": [
+							"cron",
+							"systemd"
+						],
+						"description": "Persistence backend."
+					},
+					"name": {
+						"type": "string",
+						"description": "Entry or unit name."
+					},
+					"command": {
+						"type": "string",
+						"description": "Command to persist."
+					},
+					"wait_seconds": {
+						"type": "integer",
+						"description": "Seconds to wait."
+					}
+				},
+				"required": [
+					"implant_id",
+					"backend",
+					"name"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.ListPersistence",
+			"description": "List recorded persistence entries for operated assets.",
+			"parameters": {
+				"type": "object",
+				"properties": {},
+				"required": []
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.RemovePersistence",
+			"description": "Remove recorded persistence entries through the implant. Requires persistence permission for the asset.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"implant_id": {
+						"type": "string",
+						"description": "Implant identifier."
+					},
+					"wait_seconds": {
+						"type": "integer",
+						"description": "Seconds to wait."
+					}
+				},
+				"required": [
+					"implant_id"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.Cleanup",
+			"description": "Remove persistence, close streams and clean up an implant.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"implant_id": {
+						"type": "string",
+						"description": "Implant identifier."
+					},
+					"wait_seconds": {
+						"type": "integer",
+						"description": "Seconds to wait."
+					}
+				},
+				"required": [
+					"implant_id"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "c2.ListAudit",
+			"description": "List recent C2 audit events for operated assets.",
+			"parameters": {
+				"type": "object",
+				"properties": {},
+				"required": []
+			}
+		}
+	}
+]

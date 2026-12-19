@@ -36,7 +36,8 @@ parent artifact for lineage:
 
 `original`, `unpacked`, `formatted`, `configuration`, `disassembly`,
 `metadata`, `pcap`, `trace`, `filesystem_diff`, `process_tree`,
-`memory_snapshot`, `yara`, `sigma`, `poc`, `report`, `other`.
+`memory_snapshot`, `yara`, `sigma`, `poc`, `report`, `implant`, `dropper`,
+`shellcode`, `c2_profile`, `other`.
 
 Identical content is deduplicated in the object store. Adding the same content
 with the same kind and parent returns the existing artifact ID. Artifact records

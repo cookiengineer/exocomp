@@ -426,6 +426,7 @@ before the first `.`).
   without host paths. There is no push or port-publishing API. `podman` must not
   be added to `allowed-programs`, otherwise `programs.Execute` could bypass these
   checks.
+- `c2.*` manages C2 listeners, implant builds, typed tasks, persistence and audit through the standalone `exocomp-c2d` daemon. State lives under `<playground>/.exocomp/c2/`. `implants.*` exposes existing implants as local SOCKS routes for agents. See [C2.md](./C2.md).
 - `findings.*` stores one JSON file per finding plus an index under
   `<playground>/.exocomp/findings/`. Evidence artifacts live under
   `<playground>/.exocomp/evidence/<finding-id>/` with SHA-256 hashes. Inline

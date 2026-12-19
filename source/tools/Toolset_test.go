@@ -6,6 +6,7 @@ import "exocomp/tools/agents"
 import "exocomp/tools/assets"
 import "exocomp/tools/browser"
 import "exocomp/tools/bugs"
+import tools_c2 "exocomp/tools/c2"
 import "exocomp/tools/changelog"
 import "exocomp/tools/containers"
 import "exocomp/tools/facts"
@@ -13,6 +14,7 @@ import "exocomp/tools/files"
 import "exocomp/tools/findings"
 import tools_harnesses "exocomp/tools/harnesses"
 import "exocomp/tools/humans"
+import "exocomp/tools/implants"
 import "exocomp/tools/processes"
 import "exocomp/tools/programs"
 import "exocomp/tools/requirements"
@@ -32,6 +34,7 @@ func TestToolSchemas_DoNotMentionInternalState(t *testing.T) {
 		assets.AssetsSchema,
 		browser.BrowserSchema,
 		bugs.BugsSchema,
+		tools_c2.C2Schema,
 		changelog.ChangelogSchema,
 		containers.ContainersSchema,
 		facts.FactsSchema,
@@ -39,6 +42,7 @@ func TestToolSchemas_DoNotMentionInternalState(t *testing.T) {
 		findings.FindingsSchema,
 		tools_harnesses.HarnessesSchema,
 		humans.HumansSchema,
+		implants.ImplantsSchema,
 		processes.ProcessesSchema,
 		programs.ProgramsSchema,
 		requirements.RequirementsSchema,

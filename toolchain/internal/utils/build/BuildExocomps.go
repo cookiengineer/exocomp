@@ -46,6 +46,11 @@ func BuildExocomps(base_dir string, operating_system string, architecture string
 				source: "./cmds/exocomp-web/main.go",
 			},
 			{
+				name:   "exocomp-c2d",
+				output: filepath.Join(exocomps_dir, "exocomp-c2d"),
+				source: "./cmds/exocomp-c2d/main.go",
+			},
+			{
 				name:   "exocomp",
 				output: filepath.Join(build_dir, operating_system, "exocomp"),
 				source: "./cmds/exocomp/main.go",
@@ -69,6 +74,11 @@ func BuildExocomps(base_dir string, operating_system string, architecture string
 				name:   "exocomp-web",
 				output: filepath.Join(build_dir, operating_system, "exocomp-web"),
 				source: "./cmds/exocomp-web/main.go",
+			},
+			{
+				name:   "exocomp-c2d",
+				output: filepath.Join(build_dir, operating_system, "exocomp-c2d"),
+				source: "./cmds/exocomp-c2d/main.go",
 			},
 		}
 

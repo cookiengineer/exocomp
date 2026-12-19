@@ -230,6 +230,10 @@ func (server *Server) Listen() error {
 		routes_session.Samples(server.Session, request, response)
 	})
 
+	http.HandleFunc("/api/session/c2", func(response http.ResponseWriter, request *http.Request) {
+		routes_session.C2(server.Session, request, response)
+	})
+
 	http.HandleFunc("/api/session/console", func(response http.ResponseWriter, request *http.Request) {
 		routes_session.Console(server.Session, request, response)
 	})

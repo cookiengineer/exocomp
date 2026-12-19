@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>Exocomp - C2</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="stylesheet" href="/design/index.css" />
+		<link rel="stylesheet" href="/app/index.css" />
+	</head>
+	<body>
+		<header>
+			<div><label data-name="title">Exocomp - C2</label></div>
+			<ul>
+				<li><a href="/">Chat</a></li>
+				<li><a href="/agents.html">Agents</a></li>
+				<li><a href="/assets.html">Assets</a></li>
+				<li><a href="/facts.html">Facts</a></li>
+				<li><a href="/findings.html">Findings</a></li>
+				<li><a href="/samples.html">Samples</a></li>
+				<li data-state="active"><a href="/c2.html">C2</a></li>
+			</ul>
+			<div></div>
+		</header>
+		<main>
+			<section data-name="c2">
+				<h2>C2 daemon status</h2>
+				<pre id="c2-status">Loading...</pre>
+				<h2>Active and inactive implants</h2>
+				<pre id="c2-implants">Loading...</pre>
+				<h2>Tasks</h2>
+				<pre id="c2-tasks">Loading...</pre>
+				<h2>Listeners</h2>
+				<pre id="c2-listeners">Loading...</pre>
+				<h2>Persistence</h2>
+				<pre id="c2-persistence">Loading...</pre>
+				<h2>Audit</h2>
+				<pre id="c2-audit">Loading...</pre>
+			</section>
+		</main>
+		<script src="/c2.js"></script>
+	</body>
+</html>

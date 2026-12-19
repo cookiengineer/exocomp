@@ -69,6 +69,7 @@ policy and state stores.
 | [webresearcher](./source/agents/webresearcher.yaml) | worker      | `huihui_ai/Qwen3.8-abliterated:27b` | researches writeups, documentation and advisories        |
 | [summarizer](./source/agents/summarizer.yaml)       | worker      | `huihui_ai/Qwen3.8-abliterated:27b` | summarizes long texts and conversations                  |
 | [exploiter](./source/agents/exploiter.yaml)         | worker      | `huihui_ai/Qwen3.8-abliterated:27b` | implements exploits in CGo code                          |
+| [c2-operator](./source/agents/c2-operator.yaml)     | worker      | `huihui_ai/Qwen3.8-abliterated:27b` | operates authorized C2 implants, tasks and routing       |
 | [reproducer](./source/agents/reproducer.yaml)       | worker      | `huihui_ai/Qwen3.8-abliterated:27b` | reproduces findings as Go unit tests and PoCs            |
 | [reverser](./source/agents/reverser.yaml)           | worker      | `huihui_ai/Qwen3.8-abliterated:27b` | translates binaries or code into Go/CGo code             |
 | [threathunter](./source/agents/threathunter.yaml)   | worker      | `huihui_ai/Qwen3.8-abliterated:27b` | discovers vulnerabilities in infrastructure              |
@@ -194,6 +195,7 @@ for workers. Both are tested successfully for exploit and reverse-engineering wo
 | [API.md](./docs/API.md)                   | REST API of the web frontend                                                |
 | [SERVERS.md](./docs/SERVERS.md)           | llama.cpp, ollama and vLLM setup                                            |
 | [TOOLCHAIN.md](./docs/TOOLCHAIN.md)       | Build, test, lint, packaging and bundled programs                           |
+| [C2.md](./docs/C2.md)                     | Self-hosted C2 daemon, implants, droppers, capabilities and routing         |
 | [TESTING.md](./docs/TESTING.md)           | Unit, end-to-end and live agent test suites                                 |
 | [CODESTYLE.md](./docs/CODESTYLE.md)       | Linter-enforced code style                                                  |
 | [LIMITATIONS.md](./docs/LIMITATIONS.md)   | Known operational and security limitations                                  |

@@ -251,3 +251,57 @@ func TestCapabilityPathHelpers(t *testing.T) {
 	}
 
 }
+
+func TestCapabilityNormalizeC2(t *testing.T) {
+
+	normalized, err0 := Normalize(Capability{Type: CapabilityC2Operate, Scope: "ast_12345678"})
+
+	if err0 != nil || normalized.Scope != "ast_12345678" {
+		t.Fatalf("Expected asset-scoped capability, got %+v err=%v", normalized, err0)
+	}
+
+	for _, scope := range []string{"", "acme", "ast_1234", "ast_1234567z"} {
+
+		_, err1 := Normalize(Capability{Type: CapabilityC2Operate, Scope: scope})
+
+		if err1 == nil {
+			t.Errorf("Expected scope %q to be rejected", scope)
+		}
+
+	}
+
+	set := NewSet()
+	err2 := set.Grant([]Capability{
+		{Type: CapabilityC2Operate, Scope: "ast_12345678"},
+		{Type: CapabilityNetworkLateral, Scope: "10.0.0.0/8"},
+	})
+
+	if err2 != nil {
+		t.Fatalf("Expected %v to be nil", err2)
+	}
+
+	if set.HasC2Operate("ast_12345678") == false {
+		t.Errorf("Expected c2.Operate grant")
+	}
+
+	if set.HasC2Persist("ast_12345678") == false {
+		t.Errorf("Expected c2.Operate to imply c2.Persist for the same asset")
+	}
+
+	if set.HasC2Persist("ast_87654321") == true {
+		t.Errorf("Expected no persistence grant for another asset")
+	}
+
+	if set.CanLateral("10.1.2.3") == false || set.CanLateral("192.168.1.1") == true {
+		t.Errorf("Expected network.Lateral CIDR enforcement")
+	}
+
+	if set.CanConnect("10.1.2.3") == true {
+		t.Errorf("Expected network.Lateral not to grant local network.Connect")
+	}
+
+	if set.Covers(Capability{Type: CapabilityC2Persist, Scope: "ast_12345678"}) == false {
+		t.Errorf("Expected c2.Operate to cover c2.Persist")
+	}
+
+}

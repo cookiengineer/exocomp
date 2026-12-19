@@ -26,6 +26,7 @@ func InstallExocomp(prefix string) error {
 		"exocomp-agent",
 		"exocomp-sandbox",
 		"exocomp-web",
+		"exocomp-c2d",
 	}
 
 	for _, program := range programs {

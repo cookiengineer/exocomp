@@ -1,0 +1,75 @@
+[
+	{
+		"type": "function",
+		"function": {
+			"name": "implants.List",
+			"description": "List active implants and local SOCKS proxies that can be routed through, filtered by the caller's network.Lateral permission.",
+			"parameters": {
+				"type": "object",
+				"properties": {},
+				"required": []
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "implants.Get",
+			"description": "Return one implant and its local proxy bindings from implants.List.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Implant identifier."
+					}
+				},
+				"required": [
+					"id"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "implants.Connect",
+			"description": "Bind a local SOCKS5 proxy port that routes traffic through an implant. Requires network.Lateral for the implant asset and network.Connect for 127.0.0.1.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"implant_id": {
+						"type": "string",
+						"description": "Implant identifier."
+					},
+					"ttl_seconds": {
+						"type": "integer",
+						"description": "Optional proxy lifetime in seconds."
+					}
+				},
+				"required": [
+					"implant_id"
+				]
+			}
+		}
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "implants.Disconnect",
+			"description": "Close a local SOCKS5 proxy created by implants.Connect.",
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"proxy_id": {
+						"type": "string",
+						"description": "Local proxy identifier."
+					}
+				},
+				"required": [
+					"proxy_id"
+				]
+			}
+		}
+	}
+]

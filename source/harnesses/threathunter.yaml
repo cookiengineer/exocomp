@@ -94,3 +94,7 @@ allowed-tools:
   - websites.Fetch
   - websites.List
   - websites.Stat
+  - implants.List
+  - implants.Get
+  - implants.Connect
+  - implants.Disconnect

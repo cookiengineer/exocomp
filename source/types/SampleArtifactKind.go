@@ -18,6 +18,10 @@ const (
 	SampleArtifactKindSigma          SampleArtifactKind = "sigma"
 	SampleArtifactKindPoC            SampleArtifactKind = "poc"
 	SampleArtifactKindReport         SampleArtifactKind = "report"
+	SampleArtifactKindImplant        SampleArtifactKind = "implant"
+	SampleArtifactKindDropper        SampleArtifactKind = "dropper"
+	SampleArtifactKindShellcode      SampleArtifactKind = "shellcode"
+	SampleArtifactKindC2Profile      SampleArtifactKind = "c2_profile"
 	SampleArtifactKindOther          SampleArtifactKind = "other"
 )
 
@@ -40,6 +44,10 @@ func (kind SampleArtifactKind) IsValid() bool {
 		SampleArtifactKindSigma,
 		SampleArtifactKindPoC,
 		SampleArtifactKindReport,
+		SampleArtifactKindImplant,
+		SampleArtifactKindDropper,
+		SampleArtifactKindShellcode,
+		SampleArtifactKindC2Profile,
 		SampleArtifactKindOther:
 		return true
 

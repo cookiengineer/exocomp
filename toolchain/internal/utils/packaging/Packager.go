@@ -233,6 +233,7 @@ func (packager *Packager) coreBinaries() []string {
 		"exocomp-agent",
 		"exocomp-sandbox",
 		"exocomp-web",
+		"exocomp-c2d",
 		"agimus",
 	}
 

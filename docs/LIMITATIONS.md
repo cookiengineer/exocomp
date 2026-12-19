@@ -68,6 +68,20 @@ compaction and provider-native encrypted compaction are not implemented.
 Automatic recovery retries a context-length rejection once; a second rejection
 is returned as an error.
 
+## C2 daemon and implant routing
+
+- `c2.Operate` grants operational control for one asset and implies persistence
+  permission for that asset unless the capability model is tightened later.
+- `network.Lateral` is enforced for traffic that goes through the C2 daemon or
+  local SOCKS proxy. It does not by itself grant sandbox network access; CLI
+  tools also need `network.Connect` for the local proxy address. Because the OS
+  sandbox is all-or-nothing, raw programs granted network access are not
+  restricted to the proxy.
+- C2 server keys, admin credentials and implant registry data are persisted
+  under `.exocomp/c2/`. Protect the playground directory accordingly.
+- ACME/autocert requires reachable domains and ports (typically 443) from the
+  public internet to the daemon host.
+
 ## Other known limitations
 
 - The tester role has `files.Write` and is therefore trusted by prompt, not by a

@@ -8,7 +8,7 @@ import "runtime"
 func InstallExocomp(base_dir string) error {
 
 	build_dir := filepath.Join(base_dir, "build")
-	programs := []string{"exocomp", "exocomp-agent", "exocomp-sandbox", "exocomp-web", "agimus"}
+	programs := []string{"exocomp", "exocomp-agent", "exocomp-sandbox", "exocomp-web", "exocomp-c2d", "agimus"}
 	prefix := ""
 
 	if runtime.GOOS == "darwin" {

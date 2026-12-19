@@ -1,5 +1,6 @@
 package capabilities
 
+import "exocomp/types"
 import utils_slices "exocomp/utils/slices"
 import "net"
 import "sort"
@@ -237,6 +238,146 @@ func (set *Set) CanConnectIP(ip net.IP) bool {
 	}
 }
 
+func (set *Set) HasC2Operate(asset_id string) bool {
+
+	if set != nil && types.IsAssetID(asset_id) == true {
+
+		set.mutex.RLock()
+		defer set.mutex.RUnlock()
+
+		for _, capability := range set.capabilities {
+
+			if capability.Type == CapabilityC2Operate && capability.Scope == asset_id {
+				return true
+			}
+
+		}
+
+		return false
+
+	} else {
+		return false
+	}
+
+}
+
+func (set *Set) HasC2Persist(asset_id string) bool {
+
+	if set != nil && types.IsAssetID(asset_id) == true {
+
+		set.mutex.RLock()
+		defer set.mutex.RUnlock()
+
+		for _, capability := range set.capabilities {
+
+			if capability.Scope == asset_id && (capability.Type == CapabilityC2Persist || capability.Type == CapabilityC2Operate) {
+				return true
+			}
+
+		}
+
+		return false
+
+	} else {
+		return false
+	}
+
+}
+
+func (set *Set) CanLateral(host string) bool {
+
+	if set != nil {
+
+		host = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(host), "."))
+
+		if host != "" {
+
+			host_ip := net.ParseIP(host)
+
+			set.mutex.RLock()
+			defer set.mutex.RUnlock()
+
+			for _, capability := range set.capabilities {
+
+				if capability.Type == CapabilityNetworkLateral {
+
+					if host_ip != nil {
+
+						if NetworkContains(capability.Scope, host_ip) == true {
+							return true
+						}
+
+					} else if capability.Scope == host {
+						return true
+					}
+
+				}
+
+			}
+
+			return false
+
+		} else {
+			return false
+		}
+
+	} else {
+		return false
+	}
+
+}
+
+func (set *Set) CanLateralIP(ip net.IP) bool {
+
+	if set != nil && ip != nil {
+
+		set.mutex.RLock()
+		defer set.mutex.RUnlock()
+
+		for _, capability := range set.capabilities {
+
+			if capability.Type == CapabilityNetworkLateral {
+
+				if NetworkContains(capability.Scope, ip) == true {
+					return true
+				}
+
+			}
+
+		}
+
+		return false
+
+	} else {
+		return false
+	}
+
+}
+
+func (set *Set) LateralScopes() []Capability {
+
+	result := make([]Capability, 0)
+
+	if set != nil {
+
+		set.mutex.RLock()
+
+		for _, capability := range set.capabilities {
+
+			if capability.Type == CapabilityNetworkLateral {
+				result = append(result, capability)
+			}
+
+		}
+
+		set.mutex.RUnlock()
+
+	}
+
+	return result
+
+}
+
 func (set *Set) Covers(capability Capability) bool {
 
 	if set != nil {
@@ -260,10 +401,16 @@ func (set *Set) Covers(capability Capability) bool {
 
 				}
 
-				if normalized.Type == CapabilityFilesRead && existing.Type == CapabilityFilesWrite {
+				if normalized.Type == CapabilityC2Persist && existing.Type == CapabilityC2Operate && existing.Scope == normalized.Scope {
+					return true
+				} else {
 
-					if IsPathWithin(existing.Scope, normalized.Scope) == true {
-						return true
+					if normalized.Type == CapabilityFilesRead && existing.Type == CapabilityFilesWrite {
+
+						if IsPathWithin(existing.Scope, normalized.Scope) == true {
+							return true
+						}
+
 					}
 
 				}

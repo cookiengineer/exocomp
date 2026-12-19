@@ -65,3 +65,8 @@ The server matches the answer to the question text and appends the result with
 `source/ui/web/routes/session/Messages.go` defines a message handler, but
 `Server.Listen` does not register it. The web client reads messages from
 `/api/session/agents`.
+
+## C2 Snapshot
+
+`GET /api/session/c2` returns the observation snapshot used by `/c2.html`:
+daemon status, implants, tasks, listeners, persistence ledger and audit events.

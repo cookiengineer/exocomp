@@ -37,6 +37,24 @@ func permissionSummary(granted []types.Capability, denied []types.Capability) st
 			lines = append(lines, "NOTE: network.Connect enables outbound network access for every sandboxed program; the scoped host is enforced for websites.* only.")
 		}
 
+		has_c2_operate := false
+
+		for _, capability := range granted {
+
+			if capability.Type == types.CapabilityC2Operate {
+				has_c2_operate = true
+			}
+
+			if capability.Type == types.CapabilityNetworkLateral {
+				lines = append(lines, "NOTE: network.Lateral is enforced by the C2 proxy and implant routing boundary, not by the OS sandbox for raw programs.")
+			}
+
+		}
+
+		if has_c2_operate == true {
+			lines = append(lines, "NOTE: c2.Operate on an asset also permits C2 persistence on that asset.")
+		}
+
 	} else {
 		lines = append(lines, "humans.AskPermission: No capabilities granted.")
 	}

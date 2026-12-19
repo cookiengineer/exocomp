@@ -1,5 +1,6 @@
 package capabilities
 
+import "exocomp/types"
 import "fmt"
 import "net"
 import "os"
@@ -88,7 +89,7 @@ func Normalize(capability Capability) (Capability, error) {
 			return Capability{}, err0
 		}
 
-	case CapabilityNetworkConnect:
+	case CapabilityNetworkConnect, CapabilityNetworkLateral:
 
 		scope := strings.ToLower(strings.TrimSpace(capability.Scope))
 
@@ -126,6 +127,25 @@ func Normalize(capability Capability) (Capability, error) {
 
 		} else {
 			return Capability{}, fmt.Errorf("capabilities.Normalize: Invalid scope: Host is empty.")
+		}
+
+	case CapabilityC2Operate, CapabilityC2Persist:
+
+		scope := strings.TrimSpace(capability.Scope)
+
+		if scope != "" {
+
+			if types.IsAssetID(scope) == true {
+				return Capability{
+					Type:  capability.Type,
+					Scope: scope,
+				}, nil
+			} else {
+				return Capability{}, fmt.Errorf("capabilities.Normalize: Invalid scope \"%s\": Use an asset ID only.", capability.Scope)
+			}
+
+		} else {
+			return Capability{}, fmt.Errorf("capabilities.Normalize: Invalid scope: Asset ID is empty.")
 		}
 
 	default:

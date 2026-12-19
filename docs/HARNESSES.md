@@ -24,6 +24,8 @@ store, so tool and agent lookups use the same active catalog.
 - **Harness**: the tool, program, image and capability surface.
 - **Agent profile**: the model, prompt, temperature and harness reference.
 
+`c2-operator` is a worker harness for authorized C2 operations and routing. See [C2.md](./C2.md).
+
 Built-in harness names are immutable. Project agent profiles may override a
 built-in profile while keeping its built-in identity.
 
@@ -78,6 +80,8 @@ agent characteristics, not part of the tool surface.
 | `default-sandbox` | Optional sandbox-relative default folder for `agents.Hire`. |
 | `timeout-seconds` | Optional hard lifetime limit. |
 | `idle-timeout-seconds` | Optional idle limit. |
+
+`c2-operator` is a worker harness for authorized C2 operations and routing. See [C2.md](./C2.md).
 
 Built-in harness names are immutable. Project and runtime harnesses cannot
 override them.

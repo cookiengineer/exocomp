@@ -5,6 +5,7 @@ import "exocomp/tools/agents"
 import "exocomp/tools/assets"
 import "exocomp/tools/browser"
 import "exocomp/tools/bugs"
+import tools_c2 "exocomp/tools/c2"
 import "exocomp/tools/changelog"
 import "exocomp/tools/containers"
 import "exocomp/tools/facts"
@@ -12,6 +13,7 @@ import "exocomp/tools/files"
 import "exocomp/tools/findings"
 import tools_harnesses "exocomp/tools/harnesses"
 import "exocomp/tools/humans"
+import "exocomp/tools/implants"
 import "exocomp/tools/processes"
 import "exocomp/tools/programs"
 import "exocomp/tools/requirements"
@@ -91,6 +93,9 @@ func Toolset(
 		case "bugs":
 			tool = bugs.NewBugs(allowed_methods, playground, sandbox)
 
+		case "c2":
+			tool = tools_c2.NewC2(allowed_methods, playground, sandbox, agent_name, capabilities)
+
 		case "changelog":
 			tool = changelog.NewChangelog(allowed_methods, playground, sandbox)
 
@@ -111,6 +116,9 @@ func Toolset(
 
 		case "humans":
 			tool = humans.NewHumansWithCapabilities(allowed_methods, playground, sandbox, agent_name, capabilities)
+
+		case "implants":
+			tool = implants.NewImplants(allowed_methods, playground, sandbox, agent_name, capabilities)
 
 		case "processes":
 			tool = processes.NewProcesses(allowed_methods, playground, sandbox, allowed_programs, agent_name, capabilities)

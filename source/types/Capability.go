@@ -6,6 +6,9 @@ const (
 	CapabilityFilesRead       = "files.Read"
 	CapabilityFilesWrite      = "files.Write"
 	CapabilityNetworkConnect  = "network.Connect"
+	CapabilityNetworkLateral  = "network.Lateral"
+	CapabilityC2Operate       = "c2.Operate"
+	CapabilityC2Persist       = "c2.Persist"
 	CapabilityProgramsDefine  = "programs.Define"
 	CapabilityHarnessesDefine = "harnesses.Define"
 )
